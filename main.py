@@ -1,8 +1,9 @@
 """Ponto de entrada do WF Overlay.
 
-Abre a janela do overlay sobre o jogo e o ícone na bandeja. Ciclos do mundo e
-Baro já vêm da API pública; as demais fontes (tela, EE.log) ainda não estão
-ligadas aos painéis.
+Abre a janela do overlay sobre o jogo e o ícone na bandeja. Ciclos do mundo,
+Baro e a tabela de drops vêm de APIs públicas. O mapa atual vem do EE.log
+(quando a regex estiver calibrada) ou da escolha manual pela bandeja. A leitura
+de tela (riven, preço) ainda não está ligada aos painéis.
 
 Uso:
     python main.py          acompanha a janela do jogo
@@ -13,12 +14,14 @@ from __future__ import annotations
 
 import signal
 import sys
+import threading
 from datetime import UTC, datetime, timedelta
 
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from config import DEFAULT_CONFIG, Config
-from core.drops import Drop
+from core.drops import Drop, DropTableLoader, Mission, Rotation, default_cache_dir
+from core.eelog import EELogTail, MissionMatcher, MissionWatcher, default_log_path
 from core.game_window import Rect, find_game_rect, to_logical
 from core.market import ItemPrice
 from core.riven import RivenGrade
@@ -29,6 +32,7 @@ from core.worldstate import (
     WorldStateClient,
     WorldStatePoller,
 )
+from ui.mission import MissionController
 from ui.overlay import OverlayWindow
 from ui.signals import OverlaySignals
 from ui.tracker import GameWindowTracker, qt_screens
@@ -50,7 +54,10 @@ def emit_demo_data(signals: OverlaySignals) -> None:
     """Dados inventados, só para ver os painéis sem o jogo."""
     signals.riven_changed.emit(RivenGrade("(demo) nota do roll aparece aqui"))
     signals.price_changed.emit(ItemPrice("(demo) Item", 15))
-    signals.drops_changed.emit("(demo) Missão", [Drop("(demo) Item A", 0.25), Drop("(demo) Item B", 0.05)])
+    demo_drops = (Drop("(demo) Item A", "Common", 25.0), Drop("(demo) Item B", "Rare", 5.0))
+    signals.drops_changed.emit(
+        Mission("(demo) Planeta", "(demo) Missão", "modo", False, (Rotation("A", demo_drops),))
+    )
     now = datetime.now(UTC)
     signals.cycles_changed.emit([WorldCycle("(demo) Ciclo", "estado", now + timedelta(minutes=26))])
     signals.baro_changed.emit(
@@ -64,6 +71,34 @@ def publish_world(signals: OverlaySignals, state: WorldState) -> None:
     signals.cycles_changed.emit(list(state.cycles))
     signals.baro_changed.emit(state.baro)
     signals.world_note_changed.emit(f"⚠ {state.error}" if state.error else "")
+
+
+def start_mission_tracking(
+    config: Config, signals: OverlaySignals, tray: TrayIcon, app: QApplication
+) -> MissionController:
+    """Liga mapa atual e drops: tabela em segundo plano, EE.log se calibrado."""
+    matcher = MissionMatcher(config.eelog_mission_pattern)
+    controller = MissionController(signals, log_calibrated=matcher.calibrated, parent=app)
+    tray.pick_mission_requested.connect(controller.choose_manually)
+
+    loader = DropTableLoader(default_cache_dir())
+    threading.Thread(
+        target=lambda: controller.table_loaded.emit(loader.load()),
+        name="wf-overlay-drops",
+        daemon=True,
+    ).start()
+
+    log_path = config.eelog_path or default_log_path()
+    if matcher.calibrated and log_path is not None:
+        watcher = MissionWatcher(
+            EELogTail(log_path),
+            matcher,
+            controller.mission_detected.emit,
+            controller.log_status_changed.emit,
+        )
+        app.aboutToQuit.connect(watcher.stop)
+        watcher.start()
+    return controller
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -95,6 +130,7 @@ def main(argv: list[str] | None = None) -> int:
         poller = WorldStatePoller(WorldStateClient(), lambda state: publish_world(signals, state))
         app.aboutToQuit.connect(poller.stop)
         poller.start()
+        start_mission_tracking(config, signals, tray, app)
     tracker.start()
     return app.exec()
 
