@@ -1,0 +1,42 @@
+[
+{
+"text": "ParisPrime String",
+"score": 0.979,
+"box": [
+929,
+369,
+127,
+22
+]
+},
+{
+"text": "AlternoxPrimeReceiver",
+"score": 0.994,
+"box": [
+547,
+370,
+165,
+19
+]
+},
+{
+"text": "SybarisPrimeBlueprint",
+"score": 0.993,
+"box": [
+731,
+371,
+160,
+19
+]
+},
+{
+"text": "BurstonPrimeReceiver",
+"score": 0.995,
+"box": [
+368,
+372,
+160,
+17
+]
+}
+]

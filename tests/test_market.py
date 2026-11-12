@@ -1,7 +1,9 @@
+import json
 from pathlib import Path
 
 import pytest
 
+from core.game_window import Rect
 from core.http import HttpError
 from core.market import (
     ITEMS_URL,
@@ -13,6 +15,7 @@ from core.market import (
     parse_items,
     parse_lowest_sell,
 )
+from core.ocr import TextLine
 
 FIXTURES = Path(__file__).parent / "fixtures"
 # Respostas reais da API v2 (2026-11-12). Itens: recorte. Ordens: nomes de
@@ -69,18 +72,106 @@ def test_parse_items_rejects_unusable_body(body: bytes) -> None:
         parse_items(body)
 
 
-def test_match_lines_exact_noisy_and_wrapped() -> None:
-    items = parse_items(ITEMS)
-    assert items.match_lines(["ruido", "Braton Prime Barrel", "x1"]).slug == "braton_prime_barrel"
-    assert items.match_lines(["Brat0n Prime Barre1"]).slug == "braton_prime_barrel"
-    assert items.match_lines(["Mag Prime Chassis", "Blueprint"]).slug == "mag_prime_chassis_blueprint"
-    assert items.match_lines(["Arcane", "Energize"]).slug == "arcane_energize"
+def line(text: str, left: int, top: int, width: int = 150, height: int = 20) -> TextLine:
+    return TextLine(text, 1.0, Rect(left, top, width, height))
 
 
-def test_match_lines_ignores_unrelated_text() -> None:
+def ocr_fixture(name: str) -> list[TextLine]:
+    raw = json.loads((FIXTURES / name).read_text())
+    return [TextLine(item["text"], item["score"], Rect(*item["box"])) for item in raw]
+
+
+def test_locate_exact_noisy_and_without_spaces() -> None:
     items = parse_items(ITEMS)
-    assert items.match_lines([]) is None
-    assert items.match_lines(["Inventory", "Sell", "12,345", "Mag"]) is None
+    found = items.locate([line("ruido", 0, 0), line("BratonPrimeBarrel", 10, 50), line("Brat0n Prime St0ck", 300, 50)])
+    assert [(item.slug, box.left) for item, box in found] == [
+        ("braton_prime_barrel", 10),
+        ("braton_prime_stock", 300),
+    ]
+
+
+def test_locate_joins_name_wrapped_in_two_lines() -> None:
+    items = parse_items(ITEMS)
+    found = items.locate([line("Mag Prime Chassis", 100, 300), line("Blueprint", 130, 318, 90)])
+    assert [item.slug for item, _ in found] == ["mag_prime_chassis_blueprint"]
+    assert found[0][1] == Rect(100, 300, 150, 38)
+
+
+def test_locate_ignores_unrelated_text() -> None:
+    items = parse_items(ITEMS)
+    assert items.locate([]) == []
+    assert items.locate([line("Inventory", 0, 0), line("12,345", 0, 40), line("Mag", 0, 80)]) == []
+
+
+def test_nearest_picks_the_name_closest_to_the_cursor() -> None:
+    items = parse_items(ITEMS)
+    lines = [line("Braton Prime Barrel", 0, 100), line("Braton Prime Stock", 400, 100)]
+    assert items.nearest(lines, (60, 90)).slug == "braton_prime_barrel"
+    assert items.nearest(lines, (480, 90)).slug == "braton_prime_stock"
+    assert items.nearest([line("nada", 0, 0)], (0, 0)) is None
+
+
+# Saída real do RapidOCR em prints do jogo (1440x900, inglês). A lista de itens
+# vem do recorte real da API mais os itens que aparecem nos prints.
+PRINT_ITEMS = parse_items(
+    json.dumps(
+        {
+            "data": [
+                {"slug": slug, "i18n": {"en": {"name": name}}}
+                for name, slug in [
+                    ("Burston Prime Receiver", "burston_prime_receiver"),
+                    ("Burston Prime Set", "burston_prime_set"),
+                    ("Alternox Prime Receiver", "alternox_prime_receiver"),
+                    ("Sybaris Prime Blueprint", "sybaris_prime_blueprint"),
+                    ("Paris Prime String", "paris_prime_string"),
+                    ("Harrow Chassis Blueprint", "harrow_chassis_blueprint"),
+                    ("Ayatan Cyan Star", "ayatan_cyan_star"),
+                    ("Burning Wasp", "burning_wasp"),
+                    ("Finishing Touch", "finishing_touch"),
+                    ("Ammo Case", "ammo_case"),
+                ]
+            ]
+        }
+    ).encode()
+)
+
+
+def test_real_relic_reward_screen() -> None:
+    lines = ocr_fixture("ocr_relic_rewards.json")
+    assert sorted(l.text for l in lines) == [
+        "AlternoxPrimeReceiver",
+        "BurstonPrimeReceiver",
+        "ParisPrime String",
+        "SybarisPrimeBlueprint",
+    ]
+    assert sorted(item.name for item, _ in PRINT_ITEMS.locate(lines)) == [
+        "Alternox Prime Receiver",
+        "Burston Prime Receiver",
+        "Paris Prime String",
+        "Sybaris Prime Blueprint",
+    ]
+    # cursor sobre o primeiro e o último ícone da fileira de recompensas
+    assert PRINT_ITEMS.nearest(lines, (447, 300)).name == "Burston Prime Receiver"
+    assert PRINT_ITEMS.nearest(lines, (992, 300)).name == "Paris Prime String"
+
+
+def test_real_mission_reward_grid_with_wrapped_names() -> None:
+    lines = ocr_fixture("ocr_mission_rewards.json")
+    names = sorted(item.name for item, _ in PRINT_ITEMS.locate(lines))
+    assert names == [
+        "Ammo Case",
+        "Ayatan Cyan Star",
+        "Burning Wasp",
+        "Burston Prime Receiver",  # "Burston Prime" + "Receiver" em duas linhas
+        "Finishing Touch",
+        "Harrow Chassis Blueprint",  # "Harrow-Chassis" + "Blueprint"
+    ]
+    assert PRINT_ITEMS.nearest(lines, (1021, 255)).name == "Burston Prime Receiver"
+    # Cursor sobre "Void Traces", que não é vendável: sem limite de distância o
+    # vizinho "Burning Wasp" seria escolhido; com o limite, nada.
+    assert PRINT_ITEMS.nearest(lines, (886, 400)).name == "Burning Wasp"
+    assert PRINT_ITEMS.nearest(lines, (886, 400), max_dx=100, max_dy=135) is None
+    assert PRINT_ITEMS.nearest(lines, (1021, 255), max_dx=100, max_dy=135).name == "Burston Prime Receiver"
 
 
 def test_lowest_sell_from_real_response() -> None:

@@ -95,7 +95,7 @@ class MissionController(QObject):
         mission = self._table.find(self._name) if self._table and self._name else None
         notes = [self._table_note]
         if self._name and self._table and mission is None:
-            notes.append(f"missão não reconhecida: {self._name}")
+            notes.append(f"sem tabela de drops para: {self._name}")
         if mission is None:
             # Sem missão na tela: explica por que o log não ajudou e o que fazer.
             if self._log_note:

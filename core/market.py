@@ -13,13 +13,16 @@ from __future__ import annotations
 import difflib
 import json
 import os
+import re
 import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from core.game_window import Rect
 from core.http import HttpError, http_get
+from core.ocr import TextLine
 
 ITEMS_URL = "https://api.warframe.market/v2/items"
 TOP_ORDERS_URL = "https://api.warframe.market/v2/orders/item/{slug}/top"
@@ -52,8 +55,30 @@ class ItemPrice:
     error: str | None = None
 
 
+_NOT_ALNUM = re.compile(r"[^a-z0-9]+")
+
+
 def _normalize(text: str) -> str:
-    return " ".join(text.split()).casefold()
+    """Só letras e dígitos, em minúsculas: o OCR come espaços ("ParisPrime String")."""
+    return _NOT_ALNUM.sub("", text.casefold())
+
+
+def _union(a: Rect, b: Rect) -> Rect:
+    left, top = min(a.left, b.left), min(a.top, b.top)
+    right = max(a.left + a.width, b.left + b.width)
+    bottom = max(a.top + a.height, b.top + b.height)
+    return Rect(left, top, right - left, bottom - top)
+
+
+def _stacked(upper: TextLine, lower: TextLine) -> bool:
+    """Diz se lower é a linha logo abaixo de upper (nome quebrado em duas linhas)."""
+    step = lower.box.top - upper.box.top
+    center_gap = abs(
+        (upper.box.left + upper.box.width / 2) - (lower.box.left + lower.box.width / 2)
+    )
+    return 0 < step < 2.2 * upper.box.height and center_gap < 0.6 * max(
+        upper.box.width, lower.box.width
+    )
 
 
 class MarketItems:
@@ -68,32 +93,63 @@ class MarketItems:
     def find(self, name: str) -> MarketItem | None:
         return self._by_name.get(_normalize(name))
 
-    def match_lines(self, lines: list[str], cutoff: float = 0.85) -> MarketItem | None:
-        """Acha o item citado nas linhas lidas da tela, tolerando erros de OCR.
+    def _match(self, text: str, cutoff: float) -> MarketItem | None:
+        key = _normalize(text)
+        if len(key) < MIN_NAME_LENGTH:
+            return None
+        if key in self._by_name:
+            return self._by_name[key]
+        close = difflib.get_close_matches(key, self._by_name, n=1, cutoff=cutoff)
+        return self._by_name[close[0]] if close else None
 
-        Testa cada linha e cada par de linhas vizinhas (nomes quebrados em
-        duas linhas). Fica com o candidato mais parecido; no empate, o nome
-        mais longo.
+    def locate(self, lines: list[TextLine], cutoff: float = 0.85) -> list[tuple[MarketItem, Rect]]:
+        """Itens citados nas linhas do OCR, com a posição de cada nome.
+
+        Nomes quebrados em duas linhas ("Burston Prime" / "Receiver") são
+        testados primeiro, para a metade de cima não casar sozinha com outro
+        item parecido.
         """
-        cleaned = [_normalize(line) for line in lines]
-        candidates = [c for c in cleaned if len(c) >= MIN_NAME_LENGTH]
-        candidates += [
-            f"{a} {b}" for a, b in zip(cleaned, cleaned[1:]) if a and b
-        ]
-        best: tuple[float, int, MarketItem] | None = None
-        for candidate in candidates:
-            if candidate in self._by_name:
-                score, name = 1.0, candidate
-            else:
-                close = difflib.get_close_matches(candidate, self._by_name, n=1, cutoff=cutoff)
-                if not close:
+        found: list[tuple[MarketItem, Rect]] = []
+        used: set[int] = set()
+        for i, upper in enumerate(lines):
+            for j, lower in enumerate(lines):
+                if i == j or i in used or j in used or not _stacked(upper, lower):
                     continue
-                name = close[0]
-                score = difflib.SequenceMatcher(None, candidate, name).ratio()
-            key = (score, len(name), self._by_name[name])
-            if best is None or key[:2] > best[:2]:
-                best = key
-        return best[2] if best else None
+                item = self._match(f"{upper.text} {lower.text}", cutoff)
+                if item is not None:
+                    found.append((item, _union(upper.box, lower.box)))
+                    used.update((i, j))
+        for i, line in enumerate(lines):
+            if i in used:
+                continue
+            item = self._match(line.text, cutoff)
+            if item is not None:
+                found.append((item, line.box))
+        return found
+
+    def nearest(
+        self,
+        lines: list[TextLine],
+        point: tuple[float, float],
+        max_dx: float = float("inf"),
+        max_dy: float = float("inf"),
+        cutoff: float = 0.85,
+    ) -> MarketItem | None:
+        """O item cujo nome está mais perto do ponto (o cursor), ou None.
+
+        max_dx/max_dy limitam a distância até o centro do nome: com o cursor
+        sobre um item que não é vendável, o vizinho não deve ser escolhido.
+        """
+        best: tuple[float, MarketItem] | None = None
+        for item, box in self.locate(lines, cutoff):
+            dx = (box.left + box.width / 2) - point[0]
+            dy = (box.top + box.height / 2) - point[1]
+            if abs(dx) > max_dx or abs(dy) > max_dy:
+                continue
+            distance = dx * dx + dy * dy
+            if best is None or distance < best[0]:
+                best = (distance, item)
+        return best[1] if best else None
 
 
 def parse_items(body: bytes) -> MarketItems:
