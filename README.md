@@ -30,6 +30,16 @@ Detalhes em [docs/REGRAS.md](docs/REGRAS.md). O que está pronto e o que falta: 
 
 ## Como rodar
 
+### No Windows, sem terminal
+
+1. Instale o [Python 3.12](https://www.python.org/downloads/) marcando "Add python.exe to PATH".
+2. Duplo clique em `instalar.bat` (uma vez só; baixa as dependências para a pasta `.venv`).
+3. Duplo clique em `iniciar.bat` para abrir o overlay, ou em `iniciar_demo.bat` para ver os painéis sem o jogo.
+
+A janela preta que fica aberta mostra erros, se houver; fechá-la encerra o overlay.
+
+### Pelo terminal
+
 ```bash
 pip install -r requirements.txt
 ```

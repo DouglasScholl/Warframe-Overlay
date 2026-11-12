@@ -18,6 +18,7 @@ Atualizado em 2026-11-12. Este arquivo acompanha o que está pronto e o que falt
 | Avaliador de riven (cálculo) | `core/riven.py`, `core/riven_data.py`, `docs/RIVEN.md` | Ranges e nota a partir de dados do WFCD; gatilho sem repetição. **Não ligado**: falta ler o card |
 | Preço no warframe.market | `core/market.py` | API v2: lista de itens em cache de 24 h, menor venda online, 3 req/s, cache de preço de 60 s |
 | Fluxo de hover | `core/hover.py`, `ui/cursor.py` | Cursor lido pelo Qt, OCR ao redor dele quando o mouse para, preço no painel. **Nunca rodou com tela real** |
+| Atalhos para Windows | `instalar.bat`, `iniciar.bat`, `iniciar_demo.bat` | Criam o `.venv` e abrem o overlay com duplo clique. **Nunca executados** (escritos em Linux) |
 | Mapa e drops na tela | `ui/mission.py` | Escolha manual pela bandeja (plano B) funcionando |
 
 ## Falta implementar (MVP)
@@ -41,6 +42,7 @@ Atualizado em 2026-11-12. Este arquivo acompanha o que está pronto e o que falt
 
 Tudo abaixo só rodou em Linux sem tela, com dublês nos testes:
 
+- Os arquivos `.bat`.
 - Click-through, transparência e ícone da bandeja no Windows.
 - `find_game_rect` (ctypes/Win32) e a conversão de DPI com escala diferente de 100% ou mais de um monitor.
 - Captura com `mss`.
@@ -65,6 +67,7 @@ Tudo abaixo só rodou em Linux sem tela, com dublês nos testes:
 - **Hover e CPU**: o OCR roda a cada parada do mouse dentro do jogo, em qualquer tela. Avaliar um atalho ou detecção de tela (inventário/recompensa) para não gastar CPU em missão.
 - **Market, itens com rank** (mods, arcanos): a API devolve o campo `rank` em cada oferta e o overlay mostra o menor preço entre todos os ranks, normalmente o do rank 0.
 - **Market**: sem nova tentativa em erro (o erro fica 60 s em cache); só PC, sem filtro de plataforma/crossplay; não mostra quantidade nem média.
+- **Distribuição**: ainda exige Python instalado. Próximo passo combinado: `.exe` com PyInstaller gerado pelo GitHub Actions em Windows (o CI também rodaria os testes no Windows pela primeira vez).
 - **Config em arquivo**: hoje a config é só código (`DEFAULT_CONFIG`); não há `config.toml`.
 - **`requirements.txt` sem versões fixadas.** Testado com PySide6 6.12, mss 10.2, rapidocr-onnxruntime 1.4.4, Python 3.12.
 - **Riven**: as constantes da fórmula (multiplicadores e ±10%) vêm da wiki e não foram conferidas contra um riven real; ver "Suposições a validar" em `docs/RIVEN.md`. Kitguns e armas de companheiros não são avaliados (não constam em `/weapons` do WFCD).
