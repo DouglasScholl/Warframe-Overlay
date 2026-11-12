@@ -9,7 +9,7 @@ Implementado em `core/riven.py` e `core/riven_data.py`.
 | Dados (disposição das armas, valores-base e nomes dos stats) | Pronto, vindo do WFCD |
 | Cálculo de range e nota | Pronto, **ainda não conferido contra um riven real** |
 | Gatilho automático sem repetição (`RivenTrigger`) | Pronto |
-| Detectar o card na tela e extrair arma, stats e rank do OCR | **Pendente: precisa de prints reais em 1080p** |
+| Detectar o card na tela e extrair arma, stats e rank do OCR | **Pendente: precisa de prints reais em 1440x900** |
 
 ## De onde vêm os dados
 
