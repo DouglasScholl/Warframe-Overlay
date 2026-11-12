@@ -9,6 +9,7 @@ class OverlaySignals(QObject):
     """Único canal de entrada de dados da UI. Emita None para limpar um painel."""
 
     riven_changed = Signal(object)  # RivenGrade | None
+    riven_note_changed = Signal(str)  # aviso curto do riven; "" limpa
     price_changed = Signal(object)  # ItemPrice | None
     drops_changed = Signal(object)  # Mission | None
     drops_note_changed = Signal(str)  # aviso curto de mapa/drops; "" limpa

@@ -67,6 +67,7 @@ class OverlayWindow(QWidget):
     def connect_signals(self, signals: OverlaySignals) -> None:
         """Liga cada sinal de dados ao painel correspondente."""
         signals.riven_changed.connect(self.riven.update_grade)
+        signals.riven_note_changed.connect(self.riven.set_note)
         signals.price_changed.connect(self.market.update_price)
         signals.drops_changed.connect(self.drops.update_mission)
         signals.drops_note_changed.connect(self.drops.set_note)

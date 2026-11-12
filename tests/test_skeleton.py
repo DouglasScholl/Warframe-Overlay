@@ -9,6 +9,7 @@ MODULES = [
     "core.ocr",
     "core.eelog",
     "core.riven",
+    "core.riven_data",
     "core.market",
     "core.worldstate",
     "core.drops",
