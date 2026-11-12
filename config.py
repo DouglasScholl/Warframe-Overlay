@@ -1,7 +1,7 @@
 """Configuração do WF Overlay.
 
-Regiões de tela são frações (0 a 1) do monitor, com base em 1920x1080, para
-funcionar em outras resoluções após calibração. Aqui não há lógica de negócio.
+Regiões de tela são frações (0 a 1) da janela do jogo, calibradas em 1440x900
+(16:10). Outras resoluções ficam como não verificadas. Aqui não há lógica de negócio.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ MAX_READS_PER_SECOND = 3.0
 
 
 def _default_regions() -> dict[str, Region]:
-    # PENDENTE: calibrar com prints reais em 1920x1080.
+    # PENDENTE: calibrar com prints reais em 1440x900.
     # Até lá, cada região cobre a tela inteira (nenhum layout foi inventado).
     return {
         "riven": FULL_SCREEN,

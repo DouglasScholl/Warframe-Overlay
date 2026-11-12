@@ -30,13 +30,24 @@ Atualizado em 2026-11-12. Este arquivo acompanha o que está pronto e o que falt
 
 ## Precisa do Douglas
 
-- [ ] **Prints reais 1920x1080, jogo em inglês**:
+- [ ] **Trocar o idioma do jogo para inglês** (o log de 2026-11-12 mostra `-language:pt`). Decidido manter o projeto em inglês.
+- [ ] **Prints reais em 1440x900, jogo em inglês, PNG, tela inteira**:
   - **card de riven**, de preferência 3 ou 4 diferentes: um com maldição, um sem, um de rank menor que 8 e um com "Damage to (facção)". Servem para calibrar a região, escrever a regex e **validar a fórmula** (os valores reais têm de cair nos ranges calculados);
   - item sob o cursor na tela de recompensa de relíquia e no inventário.
-- [ ] **Trecho real do `EE.log`** cobrindo a entrada em uma missão (de preferência duas missões diferentes, e a volta para a nave), para calibrar a regex e saber como o nome do log se relaciona com o da tabela de drops (ex.: "Hydron (Sedna)").
+- [ ] **`EE.log` de uma sessão com missões**: o log recebido em 2026-11-12 cobre só o login e a nave (cerca de 6 minutos, sem entrar em missão), então a regex continua sem calibrar. Precisa de um log com duas missões diferentes e a volta para a nave, com o jogo já em inglês. Antes de enviar, apagar as linhas com dados pessoais (ver abaixo).
 - [ ] **Print da tela onde aparece o nome da missão**, para o plano B por OCR.
 - [ ] **Testar no Windows** (conta de teste): `python main.py --demo` e `python main.py` com o jogo aberto.
 - [ ] Confirmar o **título exato da janela do jogo** (`game_window_title`, hoje `"Warframe"` por suposição).
+
+## O que o primeiro EE.log real mostrou (2026-11-12)
+
+O conteúdo do log não foi guardado no repositório, porque traz dados pessoais.
+
+- **Formato da linha**: `<segundos desde o início> <categoria> [<nível>]: <mensagem>`, por exemplo `6.223 Game [Info]: ...`. Algumas linhas são continuação da anterior e vêm sem esse prefixo. O tempo é relativo ao início do jogo, não é hora do relógio.
+- **Dados pessoais presentes**: usuário e nome do computador do Windows, nome da conta e do clã, IP local e IP público (linhas `public address`), caminho da pasta de perfil. Qualquer amostra que vá para testes precisa ser limpa antes.
+- **Carregamento de nível**: aparecem linhas como `Game [Info]: ServerFramework:OpenLevel - <caminho do nível>` e `Sys [Info]: ===[ Game successfully connected to: <caminho do nível> ]===`. Só foram vistas para a nave; falta ver como ficam em uma missão.
+- **Nós identificados por ID**: uma linha de script mostra um nó como `ClanNode21 (<planeta> - <nó>)`, com o nome traduzido para o idioma do jogo. Se as missões aparecerem com esse ID, vale mais casar pelo ID do que pelo nome (independe de idioma), o que pede uma tabela pública de ID para nó.
+- **Ambiente do Douglas**: borderless, DX11, monitor 1440x900, jogo em português, cliente Steam.
 
 ## Nunca testado em ambiente real
 
@@ -52,6 +63,7 @@ Tudo abaixo só rodou em Linux sem tela, com dublês nos testes:
 
 ## Pendências técnicas
 
+- **Resolução**: a calibração será feita em 1440x900 (16:10). Em 16:9 a interface do jogo pode se posicionar diferente; 1920x1080 fica como não verificado.
 - **Regiões**: `riven` e `item_hover` cobrem a tela inteira (placeholder). Tela inteira leva ~600 ms de OCR, acima do orçamento de 2 a 3 leituras por segundo; um recorte de 576x346 levou ~345 ms (4 vCPUs, imagem sintética).
 - **`OcrWorker` não está ligado** ao `main.py`: falta o módulo que consome as linhas (riven, preço).
 - **Detecção de mudança por hash exato**: se o fundo do jogo se mexer atrás do texto, toda leitura conta como mudança. Avaliar com prints se precisa de comparação tolerante.
