@@ -1,11 +1,12 @@
 import pytest
 
-from config import DEFAULT_CONFIG, FULL_SCREEN, Config, Region
+from config import DEFAULT_CONFIG, Config, Region
 
 
 def test_default_config() -> None:
     assert DEFAULT_CONFIG.reads_per_second == 2.0
-    assert DEFAULT_CONFIG.regions == {"riven": FULL_SCREEN, "item_hover": FULL_SCREEN}
+    assert DEFAULT_CONFIG.regions == {"riven": Region(0.03, 0.36, 0.94, 0.48)}
+    assert DEFAULT_CONFIG.hover_box == (0.22, 0.34)
 
 
 @pytest.mark.parametrize(
@@ -36,12 +37,16 @@ def test_window_tracking_defaults_and_validation() -> None:
         Config(window_poll_ms=10)
 
 
-def test_mission_pattern_is_not_invented_by_default() -> None:
-    assert DEFAULT_CONFIG.eelog_mission_pattern is None
+def test_mission_patterns_are_calibrated_by_default() -> None:
+    assert DEFAULT_CONFIG.eelog_mission_pattern is not None
+    assert DEFAULT_CONFIG.eelog_mission_end_pattern is not None
     assert DEFAULT_CONFIG.eelog_path is None
+    assert Config(eelog_mission_pattern=None).eelog_mission_pattern is None
 
 
 def test_mission_pattern_is_validated() -> None:
     Config(eelog_mission_pattern=r"x (?P<mission>.+)")
     with pytest.raises(ValueError):
         Config(eelog_mission_pattern=r"sem grupo (.+)")
+    with pytest.raises(ValueError):
+        Config(eelog_mission_end_pattern=r"(sem fechar")

@@ -1,0 +1,43 @@
+6.273 Game [Info]: ServerFramework:OpenLevel - /Lotus/Levels/Proc/PlayerShip/AeAg.lp
+13.082 Sys [Info]: ===[ Game successfully connected to: /Lotus/Levels/Proc/PlayerShip/AeAg.lp ]===
+65.043 Script [Info]: MapRedux.lua: MapRedux::NodeRollOver SolNode89 - MARIANA
+65.070 Script [Info]: MapRedux.lua: MapRedux::NodeRollOver SolNode89 - MARIANA
+65.833 Script [Info]: MapRedux.lua: Confirm sector SolNode89
+65.834 Script [Info]: ThemedSquadOverlay.lua: Sector: SolNode89
+65.834 Script [Info]: ThemedSquadOverlay.lua: Pending mission: SolNode89
+65.835 Script [Info]: ThemedSquadOverlay.lua: Cached mission name=Mariana (Earth) (SolNode89)
+70.628 Script [Info]: MapRedux.lua: MapRedux::NodeRollOver SolNode89 - MARIANA
+70.725 Script [Info]: ThemedSquadOverlay.lua: Mission name: Mariana (Earth)
+70.902 Game [Info]: ServerFramework:OpenLevel - /Lotus/Levels/Proc/Grineer/GrineerOceanExterminateAnywhere/CxAZEiEiwnquqqqA.lp
+75.253 Sys [Info]: ===[ Game successfully connected to: /Lotus/Levels/Proc/Grineer/GrineerOceanExterminateAnywhere/CxAZEiEiwnquqqqA.lp ]===
+75.348 Script [Info]: MissionIntro.lua: MissionName: MARIANA
+111.315 Script [Info]: TopMenu.lua: Abort: host/no session
+111.750 Game [Info]: ServerFramework:OpenLevel - /Lotus/Levels/Proc/PlayerShip/AeAg.lp
+116.579 Sys [Info]: ===[ Game successfully connected to: /Lotus/Levels/Proc/PlayerShip/AeAg.lp ]===
+117.335 Script [Info]: EndOfMatch.lua: Initialize
+127.464 Script [Info]: MapRedux.lua: Confirm sector SolNode228
+127.465 Script [Info]: ThemedSquadOverlay.lua: Sector: SolNode228
+127.465 Script [Info]: ThemedSquadOverlay.lua: Pending mission: SolNode228
+127.467 Script [Info]: ThemedSquadOverlay.lua: Cached mission name=Plains of Eidolon (Earth) (SolNode228)
+132.359 Script [Info]: ThemedSquadOverlay.lua: Mission name: Plains of Eidolon (Earth)
+132.534 Game [Info]: ServerFramework:OpenLevel - /Lotus/Levels/Proc/TheNewWar/PartOne/PostWarEidolonLandscape/S0nAEk1JbXiggCBBgA.lp
+141.527 Sys [Info]: ===[ Game successfully connected to: /Lotus/Levels/Proc/TheNewWar/PartOne/PostWarEidolonLandscape/S0nAEk1JbXiggCBBgA.lp ]===
+153.022 Script [Info]: TopMenu.lua: Abort: host/no session
+153.577 Game [Info]: ServerFramework:OpenLevel - /Lotus/Levels/Proc/TheNewWar/PartOne/PostWarOstronTown/DgA.lp
+158.388 Sys [Info]: ===[ Game successfully connected to: /Lotus/Levels/Proc/TheNewWar/PartOne/PostWarOstronTown/DgA.lp ]===
+158.687 Script [Info]: EndOfMatch.lua: Initialize
+166.084 Script [Info]: TopMenu.lua: Abort: in hub (1)
+166.264 Game [Info]: ServerFramework:OpenLevel - /Lotus/Levels/Proc/PlayerShip/AeAg.lp
+171.079 Sys [Info]: ===[ Game successfully connected to: /Lotus/Levels/Proc/PlayerShip/AeAg.lp ]===
+522.619 Script [Info]: MapRedux.lua: Confirm sector SolNode309_ActiveMission
+522.620 Script [Info]: ThemedSquadOverlay.lua: Sector: SolNode309
+522.620 Script [Info]: ThemedSquadOverlay.lua: Pending mission: SolNode309_ActiveMission
+522.620 Script [Info]: ThemedSquadOverlay.lua: Cached mission name=Yuvarium (Lua) - Omnia Fissure (SolNode309)
+532.961 Sys [Info]: ===[ Game successfully connected to: /Lotus/Levels/Proc/Orokin/OrokinMoonSurvivalVoidEclipse/idlGVqAISCOytQi1mKi3EXjIhp5J6jvCrDn5wYEhiZACEIAgAEAQgAEAAAAA.lp ]===
+583.517 Script [Info]: EndOfMatch.lua: Initialize
+610.392 Script [Info]: EndOfMatch.lua: Initialize
+726.826 Script [Info]: EndOfMatch.lua: Initialize
+831.411 Script [Info]: EndOfMatch.lua: Initialize
+955.260 Script [Info]: EndOfMatch.lua: Initialize
+965.479 Game [Info]: ServerFramework:OpenLevel - /Lotus/Levels/Proc/PlayerShip/AeAy.lp
+972.841 Sys [Info]: ===[ Game successfully connected to: /Lotus/Levels/Proc/PlayerShip/AeAy.lp ]===

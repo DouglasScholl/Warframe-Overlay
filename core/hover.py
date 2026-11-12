@@ -24,6 +24,12 @@ log = logging.getLogger(__name__)
 
 Point = tuple[int, int]
 
+# Distância máxima, em fração da janela do jogo, entre o cursor e o centro do
+# nome do item. Medido em prints 1440x900: o nome fica na mesma coluna do ícone
+# (células de ~135 px) e até ~110 px abaixo do centro dele.
+NAME_MAX_DX = 0.07
+NAME_MAX_DY = 0.15
+
 
 class CursorState:
     """Última posição do cursor em pixels nativos, compartilhada entre threads."""
@@ -98,7 +104,13 @@ class HoverReader:
         if not self._detector.changed("hover", image):
             return
         lines = self._engine.read_preprocessed(preprocess(image, self._engine.settings))
-        self._show(self._items.match_lines([line.text for line in lines]))
+        # As posições do OCR são relativas ao recorte; o cursor também.
+        point = (cursor[0] - box.left, cursor[1] - box.top)
+        self._show(
+            self._items.nearest(
+                lines, point, NAME_MAX_DX * game.width, NAME_MAX_DY * game.height
+            )
+        )
 
     def _show(self, item: MarketItem | None) -> None:
         if item == self._current:

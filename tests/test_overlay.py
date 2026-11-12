@@ -45,10 +45,10 @@ def test_signals_fill_panels(qapp) -> None:
     overlay.connect_signals(signals)
 
     stats = (
-        StatGrade("Critical Chance", "%", 200.5, False, 180.4, 220.5, 50.1, True),
-        StatGrade("Zoom", "%", -80.0, True, 40.0, 49.0, 0.0, False),
+        StatGrade("Critical Chance", "%", 200.5, False, 180.4, 220.5, 50.1),
+        StatGrade("Damage to Grineer", "", -0.05, True, 0.04, 0.05, 0.0),
     )
-    signals.riven_changed.emit(RivenGrade("Braton", 1.35, stats, 25.05, False))
+    signals.riven_changed.emit(RivenGrade("Braton", 1.35, 1.21, False, 8, True, stats, 25.05))
     signals.price_changed.emit(ItemPrice("Item X", 15))
     signals.drops_changed.emit(
         Mission("Planeta", "Nó", "Modo", False, (Rotation("A", (Drop("Item A", "Rare", 7.69),)),))
@@ -60,9 +60,10 @@ def test_signals_fill_panels(qapp) -> None:
     )
 
     assert overlay.riven.text() == (
-        "Braton · disposição 1.35 · nota 25\n"
+        "Braton · rank 8 (deduzido) · nota ~25\n"
+        "⚠ disposição oficial 1.35 não bate com o card; usei 1.21 (nota aproximada)\n"
         "+200.5% Critical Chance: 50  (bônus, 180.4 a 220.5)\n"
-        "-80% Zoom: 0  (maldição, 40.0 a 49.0)  ⚠ fora do range"
+        "-0.05 Damage to Grineer: 0  (maldição, 0.04 a 0.05)"
     )
     assert overlay.market.text() == "Item X: 15p"
     assert overlay.drops.text() == "Nó (Planeta) · Modo\nRotação A\n  Item A  7.69%"

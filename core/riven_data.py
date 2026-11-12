@@ -33,7 +33,13 @@ CACHE_MAX_AGE_SECONDS = 24 * 3600
 
 # "|val|% <DT_FIRE_COLOR>Heat" -> unidade "%" e nome "Heat".
 _TEMPLATE = re.compile(r"^\|\w+\|(?P<unit>[%s]?)\s*(?:<[^>]+>)?\s*(?P<name>.+)$")
-_PARENTHETICAL = re.compile(r"\s*\([^)]*\)")
+_PARENTHETICAL = re.compile(r"\s*[(（].*$")
+_NOT_ALNUM = re.compile(r"[^a-z0-9]+")
+
+
+def normalize(text: str) -> str:
+    """Só letras e dígitos, em minúsculas: o OCR come espaços e pontuação."""
+    return _NOT_ALNUM.sub("", text.casefold())
 
 
 class RivenDataError(Exception):
@@ -108,12 +114,17 @@ class RivenData:
         self._stats = stats
         # Por tipo de riven: nome exibido (e variante sem parênteses) -> stat.
         self._names: dict[str, dict[str, StatInfo]] = {}
+        self._all_names: set[str] = set()
         for riven_type, by_tag in stats.items():
             names: dict[str, StatInfo] = {}
             for stat in by_tag.values():
-                names.setdefault(stat.name.casefold(), stat)
-                names.setdefault(_PARENTHETICAL.sub("", stat.name).casefold(), stat)
+                names.setdefault(normalize(stat.name), stat)
+                names.setdefault(normalize(_PARENTHETICAL.sub("", stat.name)), stat)
             self._names[riven_type] = names
+            self._all_names.update(names)
+        self._weapon_keys = sorted(
+            ((normalize(w.name), w) for w in weapons.values()), key=lambda kv: -len(kv[0])
+        )
 
     def weapon_names(self) -> list[str]:
         return sorted(w.name for w in self._weapons.values())
@@ -124,14 +135,37 @@ class RivenData:
     def stats_for(self, riven_type: str) -> dict[str, StatInfo]:
         return self._stats.get(riven_type, {})
 
+    def find_weapon_prefix(self, text: str) -> WeaponInfo | None:
+        """Arma cujo nome inicia o texto (título do card: "Torid Acri-cronicron").
+
+        Fica com o nome mais longo e exige que sobre texto depois dele (o
+        sufixo do riven).
+        """
+        key = normalize(text)
+        for name, weapon in self._weapon_keys:
+            if key.startswith(name) and len(key) > len(name):
+                return weapon
+        return None
+
     def find_stat(self, riven_type: str, text: str, cutoff: float = 0.8) -> StatInfo | None:
-        """Acha o stat pelo nome exibido, tolerando pequenos erros de OCR."""
+        """Acha o stat pelo nome exibido, tolerando erros de OCR (espaços
+        comidos, letras trocadas, texto cortado depois de um parêntese)."""
         names = self._names.get(riven_type, {})
-        key = " ".join(text.split()).casefold()
-        if key in names:
-            return names[key]
+        for key in (normalize(text), normalize(_PARENTHETICAL.sub("", text))):
+            if key in names:
+                return names[key]
+        key = normalize(_PARENTHETICAL.sub("", text))
         close = difflib.get_close_matches(key, names.keys(), n=1, cutoff=cutoff)
         return names[close[0]] if close else None
+
+    def is_stat_name(self, text: str, cutoff: float = 0.8) -> bool:
+        """Diz se o texto parece o nome de um stat de qualquer tipo de riven."""
+        key = normalize(_PARENTHETICAL.sub("", text))
+        if not key:
+            return False
+        return key in self._all_names or bool(
+            difflib.get_close_matches(key, self._all_names, n=1, cutoff=cutoff)
+        )
 
 
 def parse_riven_data(weapons_body: bytes, mods_body: bytes) -> RivenData:

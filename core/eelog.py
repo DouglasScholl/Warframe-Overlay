@@ -4,8 +4,8 @@ O arquivo é aberto, lido e fechado a cada consulta, com compartilhamento total
 (leitura, escrita e exclusão) para nunca atrapalhar o jogo. A leitura começa do
 fim do arquivo: o que já estava no log antes de o overlay abrir é ignorado.
 
-O formato das linhas NÃO está definido aqui. A regex que identifica a missão
-vem da config e precisa ser calibrada com um trecho real do log.
+As regex que identificam a missão e a volta para a nave vêm da config; os
+valores padrão foram calibrados com um EE.log real (build 2026.10.28).
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 MISSION_GROUP = "mission"
+NO_MISSION = ""  # evento "saiu da missão"
 MAX_READ_BYTES = 4 * 1024 * 1024
 
 
@@ -145,36 +146,45 @@ class EELogTail:
 
 
 class MissionMatcher:
-    """Extrai a missão atual das linhas do log com a regex da config.
+    """Extrai a missão atual das linhas do log com as regex da config.
 
-    A regex precisa ter o grupo nomeado `mission`. Sem regex (None), o
-    matcher fica "não calibrado" e nunca encontra nada.
+    pattern: precisa ter o grupo nomeado `mission`. Sem ela (None), o matcher
+        fica "não calibrado" e nunca encontra nada.
+    end_pattern: opcional; linha que indica que o jogador saiu da missão.
     """
 
-    def __init__(self, pattern: str | None) -> None:
+    def __init__(self, pattern: str | None, end_pattern: str | None = None) -> None:
         self._regex = compile_mission_pattern(pattern) if pattern else None
+        self._end = compile_pattern(end_pattern) if end_pattern else None
 
     @property
     def calibrated(self) -> bool:
         return self._regex is not None
 
     def find(self, lines: list[str]) -> str | None:
-        """Missão da última linha que casar, ou None."""
+        """Último evento nas linhas: nome da missão, NO_MISSION ("") se o
+        jogador saiu dela, ou None se nada aconteceu."""
         if self._regex is None:
             return None
         for line in reversed(lines):
             match = self._regex.search(line)
             if match and match.group(MISSION_GROUP):
                 return match.group(MISSION_GROUP).strip()
+            if self._end is not None and self._end.search(line):
+                return NO_MISSION
         return None
+
+
+def compile_pattern(pattern: str) -> re.Pattern[str]:
+    try:
+        return re.compile(pattern)
+    except re.error as exc:
+        raise ValueError(f"regex do EE.log inválida: {exc}") from exc
 
 
 def compile_mission_pattern(pattern: str) -> re.Pattern[str]:
     """Compila a regex da missão e exige o grupo nomeado `mission`."""
-    try:
-        regex = re.compile(pattern)
-    except re.error as exc:
-        raise ValueError(f"regex da missão inválida: {exc}") from exc
+    regex = compile_pattern(pattern)
     if MISSION_GROUP not in regex.groupindex:
         raise ValueError("a regex da missão precisa do grupo nomeado (?P<mission>...)")
     return regex
@@ -183,8 +193,8 @@ def compile_mission_pattern(pattern: str) -> re.Pattern[str]:
 class MissionWatcher(threading.Thread):
     """Acompanha o EE.log em uma thread própria.
 
-    on_mission(nome) é chamado quando a regex encontra uma missão nova;
-    on_status(status) quando a situação do arquivo muda. Ambos rodam NA
+    on_mission(nome) é chamado quando a regex encontra uma missão nova, e com
+    "" quando o jogador sai da missão; on_status(status) quando a situação do arquivo muda. Ambos rodam NA
     THREAD DO WATCHER: para a interface, emita sinais Qt.
     """
 
@@ -215,7 +225,7 @@ class MissionWatcher(threading.Thread):
         if self._tail.status != self._last_status:
             self._last_status = self._tail.status
             self._on_status(self._tail.status)
-        if mission and mission != self._last_mission:
+        if mission is not None and mission != self._last_mission:
             self._last_mission = mission
             self._on_mission(mission)
 
