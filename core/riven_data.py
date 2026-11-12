@@ -1,12 +1,14 @@
-"""Dados públicos para avaliar rivens: disposição das armas e valores-base dos stats.
+"""Dados públicos para avaliar rivens: armas que aceitam riven e valores-base dos stats.
 
 Fonte: api.warframestat.us (dados WFCD, extraídos dos arquivos públicos do jogo).
-- /weapons: nome, categoria, tipo e disposição (`omegaAttenuation`) de cada arma.
+- /weapons: nome, categoria e tipo de cada arma. O campo `omegaAttenuation`
+  (a antiga disposição, aposentada no Hotfix 44.1.3) só serve para saber se a
+  arma aceita riven; o valor não é usado.
 - /mods/search/riven: para cada tipo de riven, os stats possíveis, o valor-base
   por rank e o texto que o jogo usa para exibi-los (`locTag`).
 
-Esses dados mudam pouco (a disposição é rebalanceada a cada poucos meses), então
-ficam em cache no disco por 24 horas.
+Esses dados mudam pouco (armas novas a cada atualização), então ficam em cache
+no disco por 24 horas.
 """
 
 from __future__ import annotations
@@ -71,7 +73,6 @@ class StatInfo:
 @dataclass(frozen=True)
 class WeaponInfo:
     name: str
-    disposition: float
     riven_type: str
 
 
@@ -200,7 +201,9 @@ def parse_riven_data(weapons_body: bytes, mods_body: bytes) -> RivenData:
             )
             if riven_type is None or riven_type not in stats:
                 continue
-            info = WeaponInfo(str(item["name"]), float(item["omegaAttenuation"]), riven_type)
+            if item["omegaAttenuation"] is None:
+                continue  # sem esse campo a arma não aceita riven
+            info = WeaponInfo(str(item["name"]), riven_type)
         except (KeyError, TypeError, ValueError):
             continue
         weapons.setdefault(info.name.casefold(), info)
