@@ -25,6 +25,7 @@ Detalhes em [docs/REGRAS.md](docs/REGRAS.md). Instruções para agentes de códi
 | `main.py` | Ponto de entrada |
 | `core/` | Fontes de leitura (tela, OCR, EE.log, APIs), geometria da janela do jogo e módulos |
 | `ui/` | Janela, painéis, bandeja do sistema; só exibe dados recebidos por sinais Qt |
+| `tools/` | Utilitários de desenvolvimento (ex.: medir o OCR em prints) |
 | `tests/` | Testes |
 
 ## Como rodar
@@ -45,8 +46,13 @@ python main.py --demo
 pytest
 ```
 
+```bash
+python tools/ocr_bench.py print.png --region 0.35,0.28,0.30,0.32
+```
+
 - `python main.py` acompanha a janela do jogo: o overlay aparece quando ela existe e some quando é fechada ou minimizada.
 - `python main.py --demo` dispensa o jogo: cobre o monitor principal com dados de exemplo.
+- `tools/ocr_bench.py` roda o OCR em prints salvos e mostra as linhas lidas e o tempo por leitura.
 - O ícone "WF" na bandeja mostra/oculta o overlay (clique) e encerra o programa (menu).
 
 O jogo deve estar em inglês e em modo borderless ou windowed.
@@ -54,6 +60,7 @@ O jogo deve estar em inglês e em modo borderless ou windowed.
 ## Estado
 
 - [x] Janela do overlay: transparente, sem borda, sempre no topo, click-through, um painel por módulo.
+- [x] Captura de tela por região e OCR em thread separada (ainda não ligados aos painéis; regiões por calibrar).
 - [ ] Avaliador de riven
 - [ ] Preço no warframe.market
 - [ ] Mapa atual e drops

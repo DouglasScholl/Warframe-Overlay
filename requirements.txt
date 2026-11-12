@@ -1,4 +1,6 @@
 PySide6
 mss
+numpy
+opencv-python
 rapidocr-onnxruntime
 pytest
