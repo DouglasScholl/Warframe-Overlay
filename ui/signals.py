@@ -13,3 +13,4 @@ class OverlaySignals(QObject):
     drops_changed = Signal(str, list)  # missão, list[Drop]
     cycles_changed = Signal(list)  # list[WorldCycle]
     baro_changed = Signal(object)  # BaroStatus | None
+    world_note_changed = Signal(str)  # aviso curto de ciclos/Baro; "" limpa

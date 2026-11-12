@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 from PySide6.QtCore import Qt
 
 from core.drops import Drop
@@ -45,15 +47,44 @@ def test_signals_fill_panels(qapp) -> None:
     signals.riven_changed.emit(RivenGrade("bom roll"))
     signals.price_changed.emit(ItemPrice("Item X", 15))
     signals.drops_changed.emit("Missão Y", [Drop("Item A", 0.25)])
-    signals.cycles_changed.emit([WorldCycle("Ciclo", "dia", "12:00")])
-    signals.baro_changed.emit(BaroStatus(True, "Relay", "amanhã"))
+    now = datetime.now(UTC)
+    signals.cycles_changed.emit([WorldCycle("Cetus", "night", now + timedelta(minutes=26, seconds=30))])
+    signals.baro_changed.emit(
+        BaroStatus("Relay", now - timedelta(hours=1), now + timedelta(hours=5, minutes=30))
+    )
 
     assert overlay.riven.text() == "bom roll"
     assert overlay.market.text() == "Item X: 15p"
     assert overlay.drops.text() == "Missão Y\nItem A  25.0%"
-    assert overlay.cycles.text() == "Ciclo: dia (até 12:00)"
-    assert overlay.baro.text() == "Em Relay até amanhã"
+    assert overlay.cycles.text() == "Cetus: night · 26m"
+    assert overlay.baro.text() == "Relay · sai em 5h 29m"
     assert not any(p.isHidden() for p in overlay.panels())
+
+
+def test_baro_not_arrived_yet(qapp) -> None:
+    overlay = OverlayWindow()
+    now = datetime.now(UTC)
+    overlay.baro.update_baro(
+        BaroStatus("Relay", now + timedelta(days=1, hours=2, minutes=30), now + timedelta(days=3))
+    )
+    assert overlay.baro.text() == "Relay · chega em 1d 2h"
+
+
+def test_world_note_shows_below_data_and_alone(qapp) -> None:
+    overlay = OverlayWindow()
+    signals = OverlaySignals()
+    overlay.connect_signals(signals)
+
+    signals.world_note_changed.emit("⚠ sem conexão")
+    assert overlay.cycles.text() == "⚠ sem conexão"
+    assert not overlay.cycles.isHidden()
+
+    now = datetime.now(UTC)
+    signals.cycles_changed.emit([WorldCycle("Cetus", "day", now + timedelta(minutes=5, seconds=30))])
+    assert overlay.cycles.text() == "Cetus: day · 5m\n⚠ sem conexão"
+
+    signals.world_note_changed.emit("")
+    assert overlay.cycles.text() == "Cetus: day · 5m"
 
 
 def test_none_clears_panel(qapp) -> None:
