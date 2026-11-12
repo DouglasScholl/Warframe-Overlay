@@ -57,7 +57,7 @@ def test_unknown_mission_name_is_reported(qapp) -> None:
     overlay, controller = make(qapp, calibrated=True)
     load(controller)
     controller.mission_detected.emit("Algo Estranho")
-    assert overlay.drops.text() == "⚠ missão não reconhecida: Algo Estranho"
+    assert overlay.drops.text() == "⚠ sem tabela de drops para: Algo Estranho"
 
 
 def test_missing_log_falls_back_to_manual_hint(qapp) -> None:

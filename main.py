@@ -3,8 +3,8 @@
 Abre a janela do overlay sobre o jogo e o ícone na bandeja. Ciclos do mundo,
 Baro e a tabela de drops vêm de APIs públicas. O mapa atual vem do EE.log
 (quando a regex estiver calibrada) ou da escolha manual pela bandeja. A leitura
-de tela do riven ainda não está ligada. O preço usa a posição do cursor (lida
-pelo Qt) e OCR ao redor dele.
+de tela alimenta o avaliador de riven (região dos cards) e o preço (área ao
+redor do cursor, cuja posição é lida pelo Qt).
 
 Uso:
     python main.py          acompanha a janela do jogo
@@ -26,7 +26,10 @@ from core.eelog import EELogTail, MissionMatcher, MissionWatcher, default_log_pa
 from core.game_window import Rect, find_game_rect, to_logical
 from core.hover import CursorState, HoverWorker
 from core.market import ItemPrice, MarketClient
-from core.riven import RivenGrade, StatGrade
+from core.ocr import OcrWorker
+from core.riven import RivenGrade, RivenTrigger, StatGrade
+from core.riven_card import parse_main_card
+from core.riven_data import RivenDataLoader
 from core.worldstate import (
     BaroStatus,
     WorldCycle,
@@ -55,8 +58,10 @@ def locate_primary_screen() -> Rect:
 
 def emit_demo_data(signals: OverlaySignals) -> None:
     """Dados inventados, só para ver os painéis sem o jogo."""
-    demo_stat = StatGrade("(demo) Stat", "%", 120.5, False, 100.0, 122.2, 92.3, True)
-    signals.riven_changed.emit(RivenGrade("(demo) Arma", 1.0, (demo_stat,), 92.3, True))
+    demo_stat = StatGrade("(demo) Stat", "%", 120.5, False, 100.0, 122.2, 92.3)
+    signals.riven_changed.emit(
+        RivenGrade("(demo) Arma", 1.0, 1.0, True, 8, False, (demo_stat,), 92.3)
+    )
     signals.price_changed.emit(ItemPrice("(demo) Item", 15))
     demo_drops = (Drop("(demo) Item A", "Common", 25.0), Drop("(demo) Item B", "Rare", 5.0))
     signals.drops_changed.emit(
@@ -81,7 +86,7 @@ def start_mission_tracking(
     config: Config, signals: OverlaySignals, tray: TrayIcon, app: QApplication
 ) -> MissionController:
     """Liga mapa atual e drops: tabela em segundo plano, EE.log se calibrado."""
-    matcher = MissionMatcher(config.eelog_mission_pattern)
+    matcher = MissionMatcher(config.eelog_mission_pattern, config.eelog_mission_end_pattern)
     controller = MissionController(signals, log_calibrated=matcher.calibrated, parent=app)
     tray.pick_mission_requested.connect(controller.choose_manually)
 
@@ -103,6 +108,43 @@ def start_mission_tracking(
         app.aboutToQuit.connect(watcher.stop)
         watcher.start()
     return controller
+
+
+def start_riven_grading(config: Config, signals: OverlaySignals, app: QApplication) -> None:
+    """Liga o avaliador de riven: dados do WFCD, depois OCR da região dos cards."""
+
+    def run() -> None:
+        result = RivenDataLoader(default_cache_dir()).load()
+        signals.riven_note_changed.emit(f"⚠ {result.note}" if result.note else "")
+        data = result.data
+        if data is None:
+            return
+
+        def on_error(message: str) -> None:
+            signals.riven_changed.emit(None)
+            signals.riven_note_changed.emit(f"⚠ riven: {message}")
+
+        def on_grade(grade: RivenGrade) -> None:
+            signals.riven_note_changed.emit("")
+            signals.riven_changed.emit(grade)
+
+        def on_clear() -> None:
+            signals.riven_note_changed.emit("")
+            signals.riven_changed.emit(None)
+
+        trigger = RivenTrigger(
+            lambda lines: parse_main_card(lines, data), data, on_grade, on_error, on_clear
+        )
+        worker = OcrWorker(
+            {"riven": config.regions["riven"]},
+            lambda: find_game_rect(config.game_window_title),
+            lambda reading: trigger.feed(reading.lines),
+            config.reads_per_second,
+        )
+        app.aboutToQuit.connect(worker.stop)
+        worker.start()
+
+    threading.Thread(target=run, name="wf-overlay-riven-data", daemon=True).start()
 
 
 def start_hover_pricing(config: Config, signals: OverlaySignals, app: QApplication) -> None:
@@ -154,6 +196,7 @@ def main(argv: list[str] | None = None) -> int:
         poller.start()
         start_mission_tracking(config, signals, tray, app)
         start_hover_pricing(config, signals, app)
+        start_riven_grading(config, signals, app)
     tracker.start()
     return app.exec()
 
