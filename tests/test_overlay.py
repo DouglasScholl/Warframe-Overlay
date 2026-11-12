@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 from PySide6.QtCore import Qt
 
-from core.drops import Drop
+from core.drops import Drop, Mission, Rotation
 from core.game_window import Rect
 from core.market import ItemPrice
 from core.riven import RivenGrade
@@ -46,7 +46,9 @@ def test_signals_fill_panels(qapp) -> None:
 
     signals.riven_changed.emit(RivenGrade("bom roll"))
     signals.price_changed.emit(ItemPrice("Item X", 15))
-    signals.drops_changed.emit("Missão Y", [Drop("Item A", 0.25)])
+    signals.drops_changed.emit(
+        Mission("Planeta", "Nó", "Modo", False, (Rotation("A", (Drop("Item A", "Rare", 7.69),)),))
+    )
     now = datetime.now(UTC)
     signals.cycles_changed.emit([WorldCycle("Cetus", "night", now + timedelta(minutes=26, seconds=30))])
     signals.baro_changed.emit(
@@ -55,7 +57,7 @@ def test_signals_fill_panels(qapp) -> None:
 
     assert overlay.riven.text() == "bom roll"
     assert overlay.market.text() == "Item X: 15p"
-    assert overlay.drops.text() == "Missão Y\nItem A  25.0%"
+    assert overlay.drops.text() == "Nó (Planeta) · Modo\nRotação A\n  Item A  7.69%"
     assert overlay.cycles.text() == "Cetus: night · 26m"
     assert overlay.baro.text() == "Relay · sai em 5h 29m"
     assert not any(p.isHidden() for p in overlay.panels())
@@ -129,6 +131,14 @@ def test_tray_toggles_overlay_and_updates_label(qapp) -> None:
     tray.toggle_action.trigger()
     assert not overlay.isVisible()
     assert tray.toggle_action.text() == "Mostrar overlay"
+
+
+def test_tray_requests_mission_pick(qapp) -> None:
+    tray = TrayIcon(OverlayWindow())
+    requests: list[bool] = []
+    tray.pick_mission_requested.connect(lambda: requests.append(True))
+    tray.pick_mission_action.trigger()
+    assert requests == [True]
 
 
 def test_tracker_emits_only_on_change(qapp) -> None:

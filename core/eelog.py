@@ -1,24 +1,225 @@
 """Leitura do EE.log: somente leitura, sem escrita e sem manter lock.
 
-O formato das linhas NÃO está definido aqui. As regex serão configuráveis e
-escritas a partir de amostras reais do log.
+O arquivo é aberto, lido e fechado a cada consulta, com compartilhamento total
+(leitura, escrita e exclusão) para nunca atrapalhar o jogo. A leitura começa do
+fim do arquivo: o que já estava no log antes de o overlay abrir é ignorado.
+
+O formato das linhas NÃO está definido aqui. A regex que identifica a missão
+vem da config e precisa ser calibrada com um trecho real do log.
 """
 
 from __future__ import annotations
 
+import os
+import re
+import sys
+import threading
+from collections.abc import Callable
+from enum import Enum
 from pathlib import Path
+from typing import BinaryIO
+
+MISSION_GROUP = "mission"
+MAX_READ_BYTES = 4 * 1024 * 1024
 
 
-class EELogReader:
-    """Lê linhas novas do EE.log abrindo e fechando o arquivo a cada leitura."""
+def default_log_path() -> Path | None:
+    """%LocalAppData%\\Warframe\\EE.log, ou None fora do Windows."""
+    base = os.environ.get("LOCALAPPDATA")
+    return Path(base) / "Warframe" / "EE.log" if base else None
 
-    def __init__(self, path: Path) -> None:
+
+def open_shared_readonly(path: Path) -> BinaryIO:
+    """Abre para leitura sem bloquear ninguém.
+
+    No Windows, o open() comum não concede FILE_SHARE_DELETE, o que impediria o
+    jogo de apagar ou renomear o log enquanto lemos. Aqui o arquivo é aberto
+    com leitura, escrita e exclusão compartilhadas.
+    """
+    if sys.platform != "win32":
+        return open(path, "rb")
+
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    generic_read = 0x80000000
+    share_all = 0x1 | 0x2 | 0x4  # FILE_SHARE_READ | WRITE | DELETE
+    open_existing = 3
+    attribute_normal = 0x80
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateFileW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    ]
+    kernel32.CreateFileW.restype = wintypes.HANDLE
+    handle = kernel32.CreateFileW(
+        str(path), generic_read, share_all, None, open_existing, attribute_normal, None
+    )
+    if handle is None or handle == wintypes.HANDLE(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        fd = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
+    except OSError:
+        kernel32.CloseHandle(wintypes.HANDLE(handle))
+        raise
+    return os.fdopen(fd, "rb")
+
+
+class LogStatus(Enum):
+    """Situação do arquivo na última consulta."""
+
+    OK = "ok"
+    MISSING = "EE.log não encontrado"
+    EMPTY = "EE.log vazio"
+
+
+class EELogTail:
+    """Devolve as linhas novas do EE.log a cada chamada, como um `tail -f`.
+
+    - Arquivo já existente na primeira consulta: começa do fim.
+    - Arquivo ausente: status MISSING; quando aparecer, é lido do início
+      (é um log novo, criado depois do overlay).
+    - Arquivo menor que a posição guardada (rotacionado ou recriado pelo
+      jogo): volta a ler do início.
+    - Linha ainda incompleta no fim: fica para a próxima consulta.
+    """
+
+    def __init__(
+        self,
+        path: Path,
+        opener: Callable[[Path], BinaryIO] = open_shared_readonly,
+        max_read_bytes: int = MAX_READ_BYTES,
+    ) -> None:
         self.path = path
+        self.status = LogStatus.MISSING
+        self._opener = opener
+        self._max_read = max_read_bytes
+        self._offset: int | None = None  # None = ainda não vimos o arquivo
+        self._seen_missing = False
 
     def read_new_lines(self) -> list[str]:
-        """Devolve as linhas adicionadas desde a última chamada."""
-        raise NotImplementedError
+        """Linhas completas adicionadas desde a última chamada. Nunca levanta OSError."""
+        try:
+            with self._opener(self.path) as handle:
+                size = os.fstat(handle.fileno()).st_size
+                start = self._start_offset(size)
+                if size == 0:
+                    self.status = LogStatus.EMPTY
+                    self._offset = 0
+                    return []
+                self.status = LogStatus.OK
+                if start >= size:
+                    self._offset = size
+                    return []
+                handle.seek(start)
+                chunk = handle.read(min(size - start, self._max_read))
+        except OSError:
+            self.status = LogStatus.MISSING
+            self._seen_missing = True
+            self._offset = None
+            return []
 
-    def current_mission(self) -> str | None:
-        """Nome da missão/mapa atual, ou None se desconhecido."""
-        raise NotImplementedError
+        end = chunk.rfind(b"\n")
+        if end < 0:
+            # Sem linha completa. Só descarta se o bloco estourou o limite,
+            # para não ficar preso em uma linha gigante.
+            self._offset = start + len(chunk) if len(chunk) >= self._max_read else start
+            return []
+        self._offset = start + end + 1
+        text = chunk[:end].decode("utf-8", errors="replace")
+        return [line.rstrip("\r") for line in text.split("\n")]
+
+    def _start_offset(self, size: int) -> int:
+        if self._offset is None:
+            return 0 if self._seen_missing else size
+        if size < self._offset:
+            return 0  # rotacionado, truncado ou recriado
+        return self._offset
+
+
+class MissionMatcher:
+    """Extrai a missão atual das linhas do log com a regex da config.
+
+    A regex precisa ter o grupo nomeado `mission`. Sem regex (None), o
+    matcher fica "não calibrado" e nunca encontra nada.
+    """
+
+    def __init__(self, pattern: str | None) -> None:
+        self._regex = compile_mission_pattern(pattern) if pattern else None
+
+    @property
+    def calibrated(self) -> bool:
+        return self._regex is not None
+
+    def find(self, lines: list[str]) -> str | None:
+        """Missão da última linha que casar, ou None."""
+        if self._regex is None:
+            return None
+        for line in reversed(lines):
+            match = self._regex.search(line)
+            if match and match.group(MISSION_GROUP):
+                return match.group(MISSION_GROUP).strip()
+        return None
+
+
+def compile_mission_pattern(pattern: str) -> re.Pattern[str]:
+    """Compila a regex da missão e exige o grupo nomeado `mission`."""
+    try:
+        regex = re.compile(pattern)
+    except re.error as exc:
+        raise ValueError(f"regex da missão inválida: {exc}") from exc
+    if MISSION_GROUP not in regex.groupindex:
+        raise ValueError("a regex da missão precisa do grupo nomeado (?P<mission>...)")
+    return regex
+
+
+class MissionWatcher(threading.Thread):
+    """Acompanha o EE.log em uma thread própria.
+
+    on_mission(nome) é chamado quando a regex encontra uma missão nova;
+    on_status(status) quando a situação do arquivo muda. Ambos rodam NA
+    THREAD DO WATCHER: para a interface, emita sinais Qt.
+    """
+
+    def __init__(
+        self,
+        tail: EELogTail,
+        matcher: MissionMatcher,
+        on_mission: Callable[[str], None],
+        on_status: Callable[[LogStatus], None],
+        interval_seconds: float = 1.0,
+    ) -> None:
+        super().__init__(name="wf-overlay-eelog", daemon=True)
+        self._tail = tail
+        self._matcher = matcher
+        self._on_mission = on_mission
+        self._on_status = on_status
+        self._interval = interval_seconds
+        self._stop_event = threading.Event()
+        self._last_status: LogStatus | None = None
+        self._last_mission: str | None = None
+
+    def stop(self) -> None:
+        self._stop_event.set()
+
+    def poll(self) -> None:
+        """Uma consulta ao log (usada pelo laço e pelos testes)."""
+        mission = self._matcher.find(self._tail.read_new_lines())
+        if self._tail.status != self._last_status:
+            self._last_status = self._tail.status
+            self._on_status(self._tail.status)
+        if mission and mission != self._last_mission:
+            self._last_mission = mission
+            self._on_mission(mission)
+
+    def run(self) -> None:
+        while not self._stop_event.is_set():
+            self.poll()
+            self._stop_event.wait(self._interval)

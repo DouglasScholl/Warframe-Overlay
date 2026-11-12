@@ -53,7 +53,7 @@ python tools/ocr_bench.py print.png --region 0.35,0.28,0.30,0.32
 - `python main.py` acompanha a janela do jogo: o overlay aparece quando ela existe e some quando é fechada ou minimizada. Ciclos e Baro são consultados na API pública uma vez por minuto.
 - `python main.py --demo` dispensa o jogo: cobre o monitor principal com dados de exemplo.
 - `tools/ocr_bench.py` roda o OCR em prints salvos e mostra as linhas lidas e o tempo por leitura.
-- O ícone "WF" na bandeja mostra/oculta o overlay (clique) e encerra o programa (menu).
+- O ícone "WF" na bandeja mostra/oculta o overlay (clique); o menu tem "Escolher missão…" (para ver os drops) e "Sair".
 
 O jogo deve estar em inglês e em modo borderless ou windowed.
 
@@ -63,7 +63,8 @@ O jogo deve estar em inglês e em modo borderless ou windowed.
 - [x] Captura de tela por região e OCR em thread separada (ainda não ligados aos painéis; regiões por calibrar).
 - [ ] Avaliador de riven
 - [ ] Preço no warframe.market
-- [ ] Mapa atual e drops
+- [x] Drops por missão (dados WFCD), com escolha manual da missão pela bandeja
+- [ ] Mapa atual automático pelo `EE.log` (tail pronto; falta calibrar a regex com um trecho real)
 - [x] Ciclos do mundo (warframestat.us)
 - [x] Baro Ki'Teer: local e quando chega ou sai (warframestat.us)
 
