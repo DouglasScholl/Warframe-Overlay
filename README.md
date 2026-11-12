@@ -15,7 +15,7 @@ Overlay passivo para Warframe (Windows, Python 3.12, PySide6): só observa a tel
 7. Todo teste roda primeiro em conta de teste, nunca na conta principal.
 8. Sem aval oficial da Digital Extremes (ver aviso acima).
 
-Detalhes em [docs/REGRAS.md](docs/REGRAS.md). Instruções para agentes de código em [AGENTS.md](AGENTS.md).
+Detalhes em [docs/REGRAS.md](docs/REGRAS.md). O que está pronto e o que falta: [docs/ESTADO.md](docs/ESTADO.md). Instruções para agentes de código em [AGENTS.md](AGENTS.md).
 
 ## Estrutura
 
@@ -50,7 +50,7 @@ pytest
 python tools/ocr_bench.py print.png --region 0.35,0.28,0.30,0.32
 ```
 
-- `python main.py` acompanha a janela do jogo: o overlay aparece quando ela existe e some quando é fechada ou minimizada.
+- `python main.py` acompanha a janela do jogo: o overlay aparece quando ela existe e some quando é fechada ou minimizada. Ciclos e Baro são consultados na API pública uma vez por minuto.
 - `python main.py --demo` dispensa o jogo: cobre o monitor principal com dados de exemplo.
 - `tools/ocr_bench.py` roda o OCR em prints salvos e mostra as linhas lidas e o tempo por leitura.
 - O ícone "WF" na bandeja mostra/oculta o overlay (clique) e encerra o programa (menu).
@@ -64,7 +64,7 @@ O jogo deve estar em inglês e em modo borderless ou windowed.
 - [ ] Avaliador de riven
 - [ ] Preço no warframe.market
 - [ ] Mapa atual e drops
-- [ ] Ciclos do mundo
-- [ ] Baro Ki'Teer
+- [x] Ciclos do mundo (warframestat.us)
+- [x] Baro Ki'Teer: local e quando chega ou sai (warframestat.us)
 
-Os painéis já existem, mas nenhuma fonte de dados está ligada a eles ainda.
+Pendências detalhadas em [docs/ESTADO.md](docs/ESTADO.md).
