@@ -7,6 +7,9 @@ funcionar em outras resoluções após calibração. Aqui não há lógica de ne
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
+
+from core.eelog import compile_mission_pattern
 
 
 @dataclass(frozen=True)
@@ -51,12 +54,19 @@ class Config:
     game_window_title: título exato da janela do jogo, usado só para saber
         onde ela está (posição e tamanho).
     window_poll_ms: intervalo entre consultas da posição da janela do jogo.
+    eelog_path: caminho do EE.log; None usa %LocalAppData%\\Warframe\\EE.log.
+    eelog_mission_pattern: regex que identifica a missão atual em uma linha do
+        EE.log, com o grupo nomeado (?P<mission>...). NÃO INVENTAR: fica None
+        até ser calibrada com um trecho real do log. Com None, o log nem é
+        lido e a missão é escolhida manualmente pelo ícone da bandeja.
     """
 
     reads_per_second: float = 2.0
     regions: dict[str, Region] = field(default_factory=_default_regions)
     game_window_title: str = "Warframe"
     window_poll_ms: int = 500
+    eelog_path: Path | None = None
+    eelog_mission_pattern: str | None = None
 
     def __post_init__(self) -> None:
         if not MIN_READS_PER_SECOND <= self.reads_per_second <= MAX_READS_PER_SECOND:
@@ -65,6 +75,8 @@ class Config:
             raise ValueError("game_window_title não pode ser vazio")
         if self.window_poll_ms < 100:
             raise ValueError("window_poll_ms deve ser >= 100")
+        if self.eelog_mission_pattern is not None:
+            compile_mission_pattern(self.eelog_mission_pattern)
 
 
 DEFAULT_CONFIG = Config()

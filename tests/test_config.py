@@ -34,3 +34,14 @@ def test_window_tracking_defaults_and_validation() -> None:
         Config(game_window_title="")
     with pytest.raises(ValueError):
         Config(window_poll_ms=10)
+
+
+def test_mission_pattern_is_not_invented_by_default() -> None:
+    assert DEFAULT_CONFIG.eelog_mission_pattern is None
+    assert DEFAULT_CONFIG.eelog_path is None
+
+
+def test_mission_pattern_is_validated() -> None:
+    Config(eelog_mission_pattern=r"x (?P<mission>.+)")
+    with pytest.raises(ValueError):
+        Config(eelog_mission_pattern=r"sem grupo (.+)")

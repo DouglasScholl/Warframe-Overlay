@@ -13,6 +13,7 @@ MODULES = [
     "core.worldstate",
     "core.drops",
     "core.game_window",
+    "core.http",
 ]
 
 
