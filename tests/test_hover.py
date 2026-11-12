@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 
 from core.game_window import Rect, ScreenInfo, to_native
-from core.hover import CursorState, HoverReader, HoverWorker, hover_box
+from core.hover import CursorState, HoverReader, hover_box
 from core.market import ItemPrice, MarketItem, MarketItemsResult, parse_items
 from core.ocr import Preprocess, TextLine
 
@@ -32,6 +32,9 @@ class FakeEngine:
     def __init__(self) -> None:
         self.texts: list[str] = []
         self.calls = 0
+
+    def read_text(self, image) -> str:
+        return ""
 
     def read_preprocessed(self, image) -> list[TextLine]:
         self.calls += 1
@@ -146,61 +149,6 @@ def test_cursor_outside_game_or_no_game_clears_price() -> None:
     reader.step()
     assert len(shown) == 2
     assert len(grabber.boxes) == 1
-
-
-def test_worker_reports_missing_item_list_and_stops() -> None:
-    class NoItems(FakeClient):
-        def load_items(self) -> MarketItemsResult:
-            return MarketItemsResult(None, "sem lista de itens (sem conexão)")
-
-    notes: list[str] = []
-    worker = HoverWorker(
-        NoItems(), lambda: None, lambda: None, lambda price: None, notes.append, SIZE,
-        engine_factory=FakeEngine, grabber_factory=FakeGrabber,
-    )
-    worker.start()
-    worker.join(5)
-    assert not worker.is_alive()
-    assert notes == ["sem lista de itens (sem conexão)"]
-
-
-def test_worker_reports_unavailable_capture() -> None:
-    def broken():
-        raise RuntimeError("sem tela")
-
-    notes: list[str] = []
-    worker = HoverWorker(
-        FakeClient(), lambda: None, lambda: None, lambda price: None, notes.append, SIZE,
-        engine_factory=FakeEngine, grabber_factory=broken,
-    )
-    worker.start()
-    worker.join(5)
-    assert notes == ["", "preço: captura de tela ou OCR indisponível"]
-
-
-def test_worker_loop_runs_and_stops() -> None:
-    import threading
-
-    grabber = FakeGrabber()
-    engine = FakeEngine()
-    engine.texts = ["Serration"]
-    got = threading.Event()
-    shown: list[ItemPrice | None] = []
-
-    def on_price(price: ItemPrice | None) -> None:
-        shown.append(price)
-        got.set()
-
-    worker = HoverWorker(
-        FakeClient(), lambda: (600, 300), lambda: GAME, on_price, lambda note: None, SIZE,
-        reads_per_second=200, engine_factory=lambda: engine, grabber_factory=lambda: grabber,
-    )
-    worker.start()
-    assert got.wait(5)
-    worker.stop()
-    worker.join(5)
-    assert shown == [ItemPrice("Serration", 42)]
-    assert grabber.closed
 
 
 def test_picks_item_nearest_to_cursor_inside_the_box() -> None:

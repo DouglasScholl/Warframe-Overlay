@@ -59,6 +59,27 @@ def test_weapons_have_riven_type(data: RivenData) -> None:
     assert data.find_weapon("Imperator").riven_type == "Archgun Riven Mod"
 
 
+def test_short_weapon_names_need_a_whole_word(data: RivenData) -> None:
+    # Existe uma arma chamada "Bo". "Bows)" (resto de "Fire Rate (x2 for Bows)")
+    # não pode ser lido como um riven de Bo: era a causa do erro
+    # "stat desconhecido: Ammo Maximum" visto ao vivo.
+    short = parse_riven_data(
+        b'[{"name": "Bo", "omegaAttenuation": 1, "type": "Melee", "category": "Melee"},'
+        b' {"name": "Torid", "omegaAttenuation": 1, "type": "Rifle", "category": "Primary"}]',
+        MODS,
+    )
+    assert short.find_weapon_prefix("Bows)") is None
+    assert short.find_weapon_prefix("Bo Visi-critatis").name == "Bo"
+    assert short.find_weapon_prefix("Torid Acri-cronicron").name == "Torid"
+
+
+def test_stat_name_with_text_glued_after_it(data: RivenData) -> None:
+    # Com o cursor sobre o parêntese, o OCR lê "Fire Rate x2 for".
+    assert data.find_stat("Rifle Riven Mod", "Fire Rate x2 for").tag == "WeaponFireRateMod"
+    assert data.is_stat_name("FireRate x2for")
+    assert not data.is_stat_name("Bows)")
+
+
 def test_weapon_prefix_of_riven_title(data: RivenData) -> None:
     assert data.find_weapon_prefix("Torid Acri-cronicron").name == "Torid"
     assert data.find_weapon_prefix("Burston lgni ampiada").name == "Burston"
@@ -339,6 +360,33 @@ def test_all_real_cards_fit_the_single_multiplier(data: RivenData) -> None:
         grade = evaluate(parse_main_card(ocr_lines(name), data), data)
         for stat in grade.stats:
             assert stat.low - 0.06 <= abs(stat.value) <= stat.high + 0.06, (name, stat)
+
+
+def test_real_reroll_screen_reads_both_cards(data: RivenData) -> None:
+    # Print da tela de reroll com o card selecionado no centro e o outro, apagado,
+    # à direita. Com a configuração leve do OCR os dois são lidos de uma vez.
+    cards = [p.card for p in parse_cards(ocr_lines("ocr_riven_print8_two_cards.json"), data)]
+    assert [c.title for c in cards] == ["Torid Acri-cronicron", "Torid Zeti-cronitron"]
+    assert stats_of(cards[0]) == [(71.1, True), (147.0, True), (169.3, True), (-41.5, True)]
+    assert stats_of(cards[1]) == [(0.41, True), (55.6, True), (-87.3, True)]
+    grades = [evaluate(card, data) for card in cards]
+    assert [round(g.overall) for g in grades] == [78, 70]
+
+
+def test_title_is_found_above_an_unreadable_stat_line(data: RivenData) -> None:
+    # A linha do primeiro stat ilegível (cursor na frente) e o "Bows)" ficam entre
+    # o título e os stats lidos. Antes, "Bows)" virava a arma "Bo".
+    lines = [
+        TextLine("Torid Acri-cronicron", 1.0, Rect(629, 544, 189, 24)),
+        TextLine("#71,1q Fire Rte", 0.5, Rect(630, 568, 186, 21)),
+        TextLine("Bows)", 1.0, Rect(696, 586, 50, 20)),
+        TextLine("+147%Critical Damage", 1.0, Rect(630, 603, 185, 21)),
+        TextLine("+169,3%Critical Chance", 1.0, Rect(628, 622, 190, 19)),
+        TextLine("-41,5%AmmoMaximum", 1.0, Rect(632, 638, 187, 22)),
+    ]
+    card = parse_main_card(lines, data)
+    assert (card.weapon, card.title) == ("Torid", "Torid Acri-cronicron")
+    assert len(card.stats) == 3
 
 
 def test_text_without_riven_gives_no_card(data: RivenData) -> None:

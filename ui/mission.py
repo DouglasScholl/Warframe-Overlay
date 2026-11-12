@@ -1,4 +1,4 @@
-"""Mapa atual: junta a missão (EE.log ou escolha manual) com a tabela de drops.
+"""Mapa atual: junta a missão (EE.log ou escolha manual) com os recursos do planeta.
 
 Este módulo não lê arquivo nem rede: recebe tudo pronto por sinais Qt, vindos
 das threads do core, e repassa ao painel de drops.
@@ -12,7 +12,9 @@ from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtWidgets import QInputDialog
 
 from core.drops import DropTable, DropTableResult
+from core.resources import PlanetResources, ResourcesResult, split_mission
 from core.eelog import LogStatus
+from ui.mission_loot import MissionLoot
 from ui.signals import OverlaySignals
 
 NO_MISSION = "(nenhuma)"
@@ -33,10 +35,14 @@ class MissionController(QObject):
     """Mantém a missão atual e publica os drops dela.
 
     Entradas (podem ser emitidas de outras threads):
-        table_loaded(DropTableResult), mission_detected(str), log_status_changed(LogStatus)
+        resources_loaded(ResourcesResult), table_loaded(DropTableResult),
+        mission_detected(str), log_status_changed(LogStatus)
     Saídas: signals.drops_changed e signals.drops_note_changed.
+
+    A tabela de drops só serve para listar as missões na escolha manual.
     """
 
+    resources_loaded = Signal(object)
     table_loaded = Signal(object)
     mission_detected = Signal(str)
     log_status_changed = Signal(object)
@@ -52,20 +58,26 @@ class MissionController(QObject):
         self._signals = signals
         self._ask = ask
         self._table: DropTable | None = None
-        self._table_note = "carregando tabela de drops…"
+        self._resources: PlanetResources | None = None
+        self._resources_note = "carregando recursos…"
         self._log_note = "" if log_calibrated else "EE.log: regex da missão não calibrada."
         self._name = ""
 
+        self.resources_loaded.connect(self._on_resources_loaded)
         self.table_loaded.connect(self._on_table_loaded)
         self.mission_detected.connect(self.set_mission)
         self.log_status_changed.connect(self._on_log_status)
         self._publish()
 
     @Slot(object)
+    def _on_resources_loaded(self, result: ResourcesResult) -> None:
+        self._resources = result.resources
+        self._resources_note = result.note
+        self._publish()
+
+    @Slot(object)
     def _on_table_loaded(self, result: DropTableResult) -> None:
         self._table = result.table
-        self._table_note = result.note
-        self._publish()
 
     @Slot(object)
     def _on_log_status(self, status: LogStatus) -> None:
@@ -91,16 +103,28 @@ class MissionController(QObject):
         mission = self._table.find(self._name) if self._table and self._name else None
         return mission.label if mission else self._name
 
+    def _loot(self) -> MissionLoot | None:
+        parts = split_mission(self._name) if self._name else None
+        if parts is None or self._resources is None:
+            return None
+        node, planet = parts
+        return MissionLoot(
+            f"{node} ({planet})",
+            planet,
+            tuple(self._resources.for_place(planet)),
+            tuple(self._resources.for_place(node)),
+        )
+
     def _publish(self) -> None:
-        mission = self._table.find(self._name) if self._table and self._name else None
-        notes = [self._table_note]
-        if self._name and self._table and mission is None:
-            notes.append(f"sem tabela de drops para: {self._name}")
-        if mission is None:
+        loot = self._loot()
+        notes = [self._resources_note]
+        if self._name and self._resources and loot is None:
+            notes.append(f"missão em formato inesperado: {self._name}")
+        if loot is None:
             # Sem missão na tela: explica por que o log não ajudou e o que fazer.
             if self._log_note:
                 notes.append(f"{self._log_note} {MANUAL_HINT}")
-            elif not self._name and self._table:
+            elif not self._name and self._resources:
                 notes.append("aguardando missão")
-        self._signals.drops_changed.emit(mission)
+        self._signals.drops_changed.emit(loot)
         self._signals.drops_note_changed.emit("\n".join(f"⚠ {n}" for n in notes if n))
