@@ -58,6 +58,21 @@ class Panel(QFrame):
         self.set_text("")
 
 
+def format_riven(grade: RivenGrade) -> str:
+    """Texto do painel: nota geral e, por stat, valor, nota e range possível."""
+    lines = [f"{grade.weapon} · disposição {grade.disposition:g} · nota {grade.overall:.0f}"]
+    for stat in grade.stats:
+        kind = "maldição" if stat.is_curse else "bônus"
+        line = (
+            f"{stat.value:+g}{stat.unit} {stat.name}: {stat.grade:.0f}"
+            f"  ({kind}, {stat.low:.1f} a {stat.high:.1f})"
+        )
+        if not stat.in_range:
+            line += "  ⚠ fora do range"
+        lines.append(line)
+    return "\n".join(lines)
+
+
 class RivenPanel(Panel):
     """Nota do roll de riven."""
 
@@ -65,7 +80,7 @@ class RivenPanel(Panel):
 
     @Slot(object)
     def update_grade(self, grade: RivenGrade | None) -> None:
-        self.set_text(grade.summary if grade else "")
+        self.set_text(format_riven(grade) if grade else "")
 
 
 class MarketPanel(Panel):

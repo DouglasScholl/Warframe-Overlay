@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt
 from core.drops import Drop, Mission, Rotation
 from core.game_window import Rect
 from core.market import ItemPrice
-from core.riven import RivenGrade
+from core.riven import RivenGrade, StatGrade
 from core.worldstate import BaroStatus, WorldCycle
 from ui.overlay import OverlayWindow
 from ui.signals import OverlaySignals
@@ -44,7 +44,11 @@ def test_signals_fill_panels(qapp) -> None:
     signals = OverlaySignals()
     overlay.connect_signals(signals)
 
-    signals.riven_changed.emit(RivenGrade("bom roll"))
+    stats = (
+        StatGrade("Critical Chance", "%", 200.5, False, 180.4, 220.5, 50.1, True),
+        StatGrade("Zoom", "%", -80.0, True, 40.0, 49.0, 0.0, False),
+    )
+    signals.riven_changed.emit(RivenGrade("Braton", 1.35, stats, 25.05, False))
     signals.price_changed.emit(ItemPrice("Item X", 15))
     signals.drops_changed.emit(
         Mission("Planeta", "Nó", "Modo", False, (Rotation("A", (Drop("Item A", "Rare", 7.69),)),))
@@ -55,7 +59,11 @@ def test_signals_fill_panels(qapp) -> None:
         BaroStatus("Relay", now - timedelta(hours=1), now + timedelta(hours=5, minutes=30))
     )
 
-    assert overlay.riven.text() == "bom roll"
+    assert overlay.riven.text() == (
+        "Braton · disposição 1.35 · nota 25\n"
+        "+200.5% Critical Chance: 50  (bônus, 180.4 a 220.5)\n"
+        "-80% Zoom: 0  (maldição, 40.0 a 49.0)  ⚠ fora do range"
+    )
     assert overlay.market.text() == "Item X: 15p"
     assert overlay.drops.text() == "Nó (Planeta) · Modo\nRotação A\n  Item A  7.69%"
     assert overlay.cycles.text() == "Cetus: night · 26m"

@@ -24,7 +24,7 @@ from core.drops import Drop, DropTableLoader, Mission, Rotation, default_cache_d
 from core.eelog import EELogTail, MissionMatcher, MissionWatcher, default_log_path
 from core.game_window import Rect, find_game_rect, to_logical
 from core.market import ItemPrice
-from core.riven import RivenGrade
+from core.riven import RivenGrade, StatGrade
 from core.worldstate import (
     BaroStatus,
     WorldCycle,
@@ -52,7 +52,8 @@ def locate_primary_screen() -> Rect:
 
 def emit_demo_data(signals: OverlaySignals) -> None:
     """Dados inventados, só para ver os painéis sem o jogo."""
-    signals.riven_changed.emit(RivenGrade("(demo) nota do roll aparece aqui"))
+    demo_stat = StatGrade("(demo) Stat", "%", 120.5, False, 100.0, 122.2, 92.3, True)
+    signals.riven_changed.emit(RivenGrade("(demo) Arma", 1.0, (demo_stat,), 92.3, True))
     signals.price_changed.emit(ItemPrice("(demo) Item", 15))
     demo_drops = (Drop("(demo) Item A", "Common", 25.0), Drop("(demo) Item B", "Rare", 5.0))
     signals.drops_changed.emit(

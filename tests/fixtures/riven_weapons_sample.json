@@ -1,0 +1,100 @@
+[
+ {
+  "name": "Balla",
+  "omegaAttenuation": 0.80000001,
+  "type": "Zaw Component",
+  "category": "Melee",
+  "productCategory": "Pistols"
+ },
+ {
+  "name": "Balla",
+  "omegaAttenuation": 0.80000001,
+  "type": "Zaw Component",
+  "category": "Melee",
+  "productCategory": "Pistols"
+ },
+ {
+  "name": "Braton",
+  "omegaAttenuation": 1.35,
+  "type": "Rifle",
+  "category": "Primary",
+  "productCategory": "LongGuns"
+ },
+ {
+  "name": "Braton Prime",
+  "omegaAttenuation": 1.25,
+  "type": "Rifle",
+  "category": "Primary",
+  "productCategory": "LongGuns"
+ },
+ {
+  "name": "Grimoire",
+  "omegaAttenuation": 0.60000002,
+  "type": "Pistol",
+  "category": "Secondary",
+  "productCategory": "Pistols"
+ },
+ {
+  "name": "Grimoire",
+  "omegaAttenuation": 0.60000002,
+  "type": "Pistol",
+  "category": "Secondary",
+  "productCategory": "Pistols"
+ },
+ {
+  "name": "Hek",
+  "omegaAttenuation": 1.2,
+  "type": "Shotgun",
+  "category": "Primary",
+  "productCategory": "LongGuns"
+ },
+ {
+  "name": "Imperator",
+  "omegaAttenuation": 1.1,
+  "type": "Arch-Gun",
+  "category": "Arch-Gun",
+  "productCategory": "SpaceGuns"
+ },
+ {
+  "name": "Kuva Bramma",
+  "omegaAttenuation": 0.69999999,
+  "type": "Bow",
+  "category": "Primary",
+  "productCategory": "LongGuns"
+ },
+ {
+  "name": "Lato",
+  "omegaAttenuation": 1.4,
+  "type": "Pistol",
+  "category": "Secondary",
+  "productCategory": "Pistols"
+ },
+ {
+  "name": "Paris",
+  "omegaAttenuation": 1.4,
+  "type": "Bow",
+  "category": "Primary",
+  "productCategory": "LongGuns"
+ },
+ {
+  "name": "Sirocco",
+  "omegaAttenuation": 1,
+  "type": "Pistol",
+  "category": "Primary",
+  "productCategory": "OperatorAmps"
+ },
+ {
+  "name": "Skana",
+  "omegaAttenuation": 1.3,
+  "type": "Melee",
+  "category": "Melee",
+  "productCategory": "Melee"
+ },
+ {
+  "name": "Veritux",
+  "omegaAttenuation": 0.5,
+  "type": "Arch-Melee",
+  "category": "Arch-Melee",
+  "productCategory": "SpaceMelee"
+ }
+]
