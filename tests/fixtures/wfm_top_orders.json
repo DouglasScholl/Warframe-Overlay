@@ -1,0 +1,175 @@
+{
+ "apiVersion": "0.25.0",
+ "data": {
+  "sell": [
+   {
+    "id": "order-sell-0",
+    "type": "sell",
+    "platinum": 25,
+    "quantity": 2,
+    "perTrade": 1,
+    "visible": true,
+    "createdAt": "2026-07-03T04:33:05Z",
+    "updatedAt": "2026-11-12T14:49:07Z",
+    "itemId": "54aae292e7798909064f1575",
+    "user": {
+     "id": "user-sell-0",
+     "ingameName": "Player0",
+     "slug": "player0",
+     "reputation": 9,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "en",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-12T14:44:39Z"
+     },
+     "lastSeen": "2026-11-12T14:44:39Z"
+    }
+   },
+   {
+    "id": "order-sell-1",
+    "type": "sell",
+    "platinum": 30,
+    "quantity": 1,
+    "perTrade": 1,
+    "visible": true,
+    "createdAt": "2026-11-03T17:12:38Z",
+    "updatedAt": "2026-11-03T17:12:38Z",
+    "itemId": "54aae292e7798909064f1575",
+    "user": {
+     "id": "user-sell-1",
+     "ingameName": "Player1",
+     "slug": "player1",
+     "reputation": 2,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "zh-hans",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-12T15:17:46Z"
+     },
+     "lastSeen": "2026-11-12T15:17:46Z"
+    }
+   },
+   {
+    "id": "order-sell-2",
+    "type": "sell",
+    "platinum": 35,
+    "quantity": 1,
+    "perTrade": 1,
+    "visible": true,
+    "createdAt": "2026-11-10T17:25:01Z",
+    "updatedAt": "2026-11-12T14:53:40Z",
+    "itemId": "54aae292e7798909064f1575",
+    "user": {
+     "id": "user-sell-2",
+     "ingameName": "Player2",
+     "slug": "player2",
+     "avatar": "user/avatar/6573bb1c0549dc2083bf2852.png?91727682db80583b22101e9d025c56b4",
+     "reputation": 9,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "en",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-12T15:29:52Z"
+     },
+     "lastSeen": "2026-11-12T15:29:52Z"
+    }
+   },
+   {
+    "id": "order-sell-3",
+    "type": "sell",
+    "platinum": 35,
+    "quantity": 1,
+    "perTrade": 1,
+    "visible": true,
+    "createdAt": "2026-11-12T11:34:44Z",
+    "updatedAt": "2026-11-12T11:34:44Z",
+    "itemId": "54aae292e7798909064f1575",
+    "user": {
+     "id": "user-sell-3",
+     "ingameName": "Player3",
+     "slug": "player3",
+     "avatar": "user/avatar/69279e5c7692ac00af75ee52.099ffa26.webp",
+     "reputation": 13,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "pl",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-12T15:10:05Z"
+     },
+     "lastSeen": "2026-11-12T15:10:05Z"
+    }
+   },
+   {
+    "id": "order-sell-4",
+    "type": "sell",
+    "platinum": 35,
+    "quantity": 2,
+    "perTrade": 1,
+    "visible": true,
+    "createdAt": "2026-11-07T16:20:59Z",
+    "updatedAt": "2026-11-11T08:48:02Z",
+    "itemId": "54aae292e7798909064f1575",
+    "user": {
+     "id": "user-sell-4",
+     "ingameName": "Player4",
+     "slug": "player4",
+     "avatar": "user/avatar/60bb65233a9006023000d813.png?bbf0098f5dc3d3ffe60ee774bb542473",
+     "reputation": 9,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "en",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-12T15:29:49Z"
+     },
+     "lastSeen": "2026-11-12T15:29:49Z"
+    }
+   }
+  ],
+  "buy": [
+   {
+    "id": "order-buy-0",
+    "type": "buy",
+    "platinum": 15,
+    "quantity": 1,
+    "perTrade": 1,
+    "visible": true,
+    "createdAt": "2026-11-12T06:55:50Z",
+    "updatedAt": "2026-11-12T13:10:25Z",
+    "itemId": "54aae292e7798909064f1575",
+    "user": {
+     "id": "user-buy-0",
+     "ingameName": "Player0",
+     "slug": "player0",
+     "reputation": 3,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "en",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-12T14:54:32Z"
+     },
+     "lastSeen": "2026-11-12T14:54:32Z"
+    }
+   }
+  ]
+ },
+ "error": null
+}

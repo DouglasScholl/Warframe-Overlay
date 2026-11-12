@@ -69,6 +69,29 @@ def find_game_rect(title: str) -> Rect | None:
     return Rect(origin.x, origin.y, client.right, client.bottom)
 
 
+def to_native(point: tuple[int, int], screens: list[ScreenInfo]) -> tuple[int, int]:
+    """Converte um ponto em coordenadas lógicas do Qt para pixels nativos.
+
+    Inverso de to_logical: usa o monitor que contém o ponto (ou o primeiro).
+    """
+    if not screens:
+        return point
+    x, y = point
+    screen = screens[0]
+    for candidate in screens:
+        if (
+            candidate.left <= x < candidate.left + candidate.width
+            and candidate.top <= y < candidate.top + candidate.height
+        ):
+            screen = candidate
+            break
+    scale = screen.scale or 1.0
+    return (
+        round(screen.left + (x - screen.left) * scale),
+        round(screen.top + (y - screen.top) * scale),
+    )
+
+
 def to_logical(rect: Rect, screens: list[ScreenInfo]) -> Rect:
     """Converte pixels nativos para as coordenadas lógicas do Qt.
 

@@ -92,8 +92,10 @@ class MarketPanel(Panel):
     def update_price(self, price: ItemPrice | None) -> None:
         if price is None:
             self.clear()
+        elif price.error:
+            self.set_text(f"{price.item_name}: ⚠ {price.error}")
         elif price.lowest_sell is None:
-            self.set_text(f"{price.item_name}: sem ofertas")
+            self.set_text(f"{price.item_name}: sem vendedores online")
         else:
             self.set_text(f"{price.item_name}: {price.lowest_sell}p")
 
