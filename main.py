@@ -13,6 +13,7 @@ Uso:
 
 from __future__ import annotations
 
+import logging
 import signal
 import sys
 import threading
@@ -21,15 +22,16 @@ from datetime import UTC, datetime, timedelta
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from config import DEFAULT_CONFIG, Config
-from core.drops import Drop, DropTableLoader, Mission, Rotation, default_cache_dir
+from core.drops import DropTableLoader, default_cache_dir
 from core.eelog import EELogTail, MissionMatcher, MissionWatcher, default_log_path
 from core.game_window import Rect, find_game_rect, to_logical
-from core.hover import CursorState, HoverWorker
+from core.hover import CursorState
 from core.market import ItemPrice, MarketClient
-from core.ocr import OcrWorker
-from core.riven import RivenGrade, RivenTrigger, StatGrade
-from core.riven_card import parse_main_card
+from core.process import lower_priority
+from core.resources import ResourcesLoader
+from core.riven import RivenGrade, StatGrade
 from core.riven_data import RivenDataLoader
+from core.screens import RewardTag, ScreenWorker
 from core.worldstate import (
     BaroStatus,
     WorldCycle,
@@ -39,6 +41,7 @@ from core.worldstate import (
 )
 from ui.cursor import CursorTracker
 from ui.mission import MissionController
+from ui.mission_loot import MissionLoot
 from ui.overlay import OverlayWindow
 from ui.signals import OverlaySignals
 from ui.tracker import GameWindowTracker, qt_screens
@@ -59,13 +62,13 @@ def locate_primary_screen() -> Rect:
 def emit_demo_data(signals: OverlaySignals) -> None:
     """Dados inventados, só para ver os painéis sem o jogo."""
     demo_stat = StatGrade("(demo) Stat", "%", 120.5, False, 100.0, 122.2, 92.3)
-    signals.riven_changed.emit(
-        RivenGrade("(demo) Arma", 8, False, (demo_stat,), 92.3)
-    )
+    signals.riven_changed.emit([RivenGrade("(demo) Arma", 8, False, (demo_stat,), 92.3)])
     signals.price_changed.emit(ItemPrice("(demo) Item", 15))
-    demo_drops = (Drop("(demo) Item A", "Common", 25.0), Drop("(demo) Item B", "Rare", 5.0))
     signals.drops_changed.emit(
-        Mission("(demo) Planeta", "(demo) Missão", "modo", False, (Rotation("A", demo_drops),))
+        MissionLoot("(demo) Nó (Planeta)", "Planeta", ("(demo) Recurso A", "(demo) Recurso B"), ())
+    )
+    signals.rewards_changed.emit(
+        [RewardTag("(demo) Item", ItemPrice("(demo) Item", 12), 45, 0.5, 0.5)]
     )
     now = datetime.now(UTC)
     signals.cycles_changed.emit([WorldCycle("(demo) Ciclo", "estado", now + timedelta(minutes=26))])
@@ -85,17 +88,16 @@ def publish_world(signals: OverlaySignals, state: WorldState) -> None:
 def start_mission_tracking(
     config: Config, signals: OverlaySignals, tray: TrayIcon, app: QApplication
 ) -> MissionController:
-    """Liga mapa atual e drops: tabela em segundo plano, EE.log se calibrado."""
+    """Liga mapa atual e recursos: dados em segundo plano, EE.log se calibrado."""
     matcher = MissionMatcher(config.eelog_mission_pattern, config.eelog_mission_end_pattern)
     controller = MissionController(signals, log_calibrated=matcher.calibrated, parent=app)
     tray.pick_mission_requested.connect(controller.choose_manually)
 
-    loader = DropTableLoader(default_cache_dir())
-    threading.Thread(
-        target=lambda: controller.table_loaded.emit(loader.load()),
-        name="wf-overlay-drops",
-        daemon=True,
-    ).start()
+    def load() -> None:
+        controller.resources_loaded.emit(ResourcesLoader(default_cache_dir()).load())
+        controller.table_loaded.emit(DropTableLoader(default_cache_dir()).load())
+
+    threading.Thread(target=load, name="wf-overlay-mission-data", daemon=True).start()
 
     log_path = config.eelog_path or default_log_path()
     if matcher.calibrated and log_path is not None:
@@ -110,55 +112,36 @@ def start_mission_tracking(
     return controller
 
 
-def start_riven_grading(config: Config, signals: OverlaySignals, app: QApplication) -> None:
-    """Liga o avaliador de riven: dados do WFCD, depois OCR da região dos cards."""
-
-    def run() -> None:
-        result = RivenDataLoader(default_cache_dir()).load()
-        signals.riven_note_changed.emit(f"⚠ {result.note}" if result.note else "")
-        data = result.data
-        if data is None:
-            return
-
-        def on_error(message: str) -> None:
-            signals.riven_changed.emit(None)
-            signals.riven_note_changed.emit(f"⚠ riven: {message}")
-
-        def on_grade(grade: RivenGrade) -> None:
-            signals.riven_note_changed.emit("")
-            signals.riven_changed.emit(grade)
-
-        def on_clear() -> None:
-            signals.riven_note_changed.emit("")
-            signals.riven_changed.emit(None)
-
-        trigger = RivenTrigger(
-            lambda lines: parse_main_card(lines, data), data, on_grade, on_error, on_clear
-        )
-        worker = OcrWorker(
-            {"riven": config.regions["riven"]},
-            lambda: find_game_rect(config.game_window_title),
-            lambda reading: trigger.feed(reading.lines),
-            config.reads_per_second,
-        )
-        app.aboutToQuit.connect(worker.stop)
-        worker.start()
-
-    threading.Thread(target=run, name="wf-overlay-riven-data", daemon=True).start()
-
-
-def start_hover_pricing(config: Config, signals: OverlaySignals, app: QApplication) -> None:
-    """Liga o preço por hover: cursor lido pelo Qt, OCR e market em outra thread."""
+def start_screen_reading(config: Config, signals: OverlaySignals, app: QApplication) -> None:
+    """Liga a leitura de tela: uma thread só, que lê conforme a tela do jogo."""
     cursor = CursorState()
-    tracker = CursorTracker(cursor, round(1000 / config.reads_per_second), parent=app)
-    worker = HoverWorker(
-        MarketClient(default_cache_dir()),
-        cursor.get,
+    tracker = CursorTracker(cursor, 500, parent=app)
+    client = MarketClient(default_cache_dir())
+
+    def load():
+        riven = RivenDataLoader(default_cache_dir()).load()
+        market = client.load_items()
+        notes = [note for note in (riven.note, market.note) if note]
+        signals.riven_note_changed.emit(f"⚠ {riven.note}" if riven.note else "")
+        signals.price_note_changed.emit(f"⚠ {market.note}" if market.note else "")
+        if notes:
+            logging.getLogger(__name__).warning("dados incompletos: %s", "; ".join(notes))
+        return riven.data, market.items
+
+    def on_rivens(grades: list[RivenGrade], note: str) -> None:
+        signals.riven_changed.emit(grades)
+        signals.riven_note_changed.emit(f"⚠ {note}" if note else "")
+
+    worker = ScreenWorker(
+        config,
         lambda: find_game_rect(config.game_window_title),
+        cursor.get,
+        client,
+        load,
+        on_rivens,
+        signals.rewards_changed.emit,
         signals.price_changed.emit,
-        lambda note: signals.price_note_changed.emit(f"⚠ {note}" if note else ""),
-        config.hover_box,
-        config.reads_per_second,
+        lambda note: signals.riven_note_changed.emit(f"⚠ {note}" if note else ""),
     )
     app.aboutToQuit.connect(worker.stop)
     tracker.start()
@@ -170,12 +153,14 @@ def main(argv: list[str] | None = None) -> int:
     demo = "--demo" in args
     config = DEFAULT_CONFIG
 
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s")
+    lower_priority()  # o jogo tem a CPU primeiro
     app = QApplication(sys.argv[:1])
     app.setQuitOnLastWindowClosed(False)
     signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl+C no terminal encerra
 
     signals = OverlaySignals()
-    overlay = OverlayWindow()
+    overlay = OverlayWindow(hide_from_capture=config.hide_from_capture and not demo)
     overlay.connect_signals(signals)
 
     locate = locate_primary_screen if demo else (lambda: locate_game(config))
@@ -195,8 +180,7 @@ def main(argv: list[str] | None = None) -> int:
         app.aboutToQuit.connect(poller.stop)
         poller.start()
         start_mission_tracking(config, signals, tray, app)
-        start_hover_pricing(config, signals, app)
-        start_riven_grading(config, signals, app)
+        start_screen_reading(config, signals, app)
     tracker.start()
     return app.exec()
 

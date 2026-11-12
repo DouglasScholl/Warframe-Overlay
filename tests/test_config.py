@@ -5,7 +5,8 @@ from config import DEFAULT_CONFIG, Config, Region
 
 def test_default_config() -> None:
     assert DEFAULT_CONFIG.reads_per_second == 2.0
-    assert DEFAULT_CONFIG.regions == {"riven": Region(0.03, 0.36, 0.94, 0.48)}
+    assert DEFAULT_CONFIG.regions == {"riven": Region(0.03, 0.36, 0.94, 0.52)}
+    assert DEFAULT_CONFIG.hide_from_capture
     assert DEFAULT_CONFIG.hover_box == (0.22, 0.34)
 
 

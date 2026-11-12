@@ -28,12 +28,15 @@ log = logging.getLogger(__name__)
 class Preprocess:
     """Parâmetros do pré-processamento.
 
-    scale: fator de ampliação (texto pequeno lê melhor ampliado).
+    scale: fator de ampliação.
     contrast: ganho de contraste em torno do cinza médio (1.0 = sem mudança).
+
+    O padrão é não mexer: nos prints reais, ampliar só custava tempo e o ganho
+    de contraste escurecia o texto de cards apagados a ponto de não serem lidos.
     """
 
-    scale: float = 2.0
-    contrast: float = 1.5
+    scale: float = 1.0
+    contrast: float = 1.0
 
     def __post_init__(self) -> None:
         if self.scale < 1 or self.contrast <= 0:
@@ -97,14 +100,37 @@ def parse_rapidocr(raw: list | None, scale: float = 1.0) -> list[TextLine]:
     return sorted(lines, key=lambda line: (line.box.top, line.box.left))
 
 
-class OcrEngine:
-    """Wrapper do RapidOCR. Carregar os modelos leva um tempo: crie uma vez só."""
+# Lado máximo da imagem que entra no detector de texto. O padrão do RapidOCR
+# amplia faixas estreitas até 2000 px, o que custava mais de 1 s por leitura.
+DET_MAX_SIDE = 960
 
-    def __init__(self, settings: Preprocess = Preprocess()) -> None:
+
+class OcrEngine:
+    """Wrapper do RapidOCR. Carregar os modelos leva um tempo: crie uma vez só.
+
+    threads: núcleos usados pelo OCR. O padrão é 1, para não disputar CPU com
+    o jogo (o onnxruntime, por conta própria, usaria todos).
+    """
+
+    def __init__(self, settings: Preprocess = Preprocess(), threads: int = 1) -> None:
         from rapidocr_onnxruntime import RapidOCR
 
         self.settings = settings
-        self._engine = RapidOCR()
+        self._engine = RapidOCR(
+            intra_op_num_threads=threads,
+            inter_op_num_threads=1,
+            det_limit_type="max",
+            det_limit_side_len=DET_MAX_SIDE,
+        )
+
+    def read_text(self, image: Image) -> str:
+        """Lê a imagem inteira como UMA linha de texto, sem detecção.
+
+        Muito mais barato que read_lines; serve para faixas com um texto só,
+        como o cabeçalho da tela.
+        """
+        raw, _ = self._engine(preprocess(image, self.settings), use_det=False, use_cls=False)
+        return " ".join(str(item[0]) for item in raw or [])
 
     def read_lines(self, image: Image) -> list[TextLine]:
         """Pré-processa a imagem e devolve as linhas de texto com posição."""
@@ -120,6 +146,8 @@ class LineReader(Protocol):
     settings: Preprocess
 
     def read_preprocessed(self, image: Image) -> list[TextLine]: ...
+
+    def read_text(self, image: Image) -> str: ...
 
 
 class RegionGrabber(Protocol):

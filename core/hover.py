@@ -9,18 +9,14 @@ cursor está parado desde a leitura anterior e a imagem ao redor dele mudou.
 
 from __future__ import annotations
 
-import logging
 import threading
-import time
 from collections.abc import Callable
 
 from config import FULL_SCREEN
 from core.game_window import Rect
 from core.market import ItemPrice, MarketClient, MarketItem, MarketItems
-from core.ocr import LineReader, OcrEngine, RegionGrabber, preprocess
-from core.screen import ChangeDetector, ScreenGrabber
-
-log = logging.getLogger(__name__)
+from core.ocr import LineReader, RegionGrabber, preprocess
+from core.screen import ChangeDetector
 
 Point = tuple[int, int]
 
@@ -117,70 +113,3 @@ class HoverReader:
             return
         self._current = item
         self._on_price(self._client.lowest_sell(item) if item else None)
-
-
-class HoverWorker(threading.Thread):
-    """Roda o fluxo de hover em uma thread própria, na frequência configurada.
-
-    on_price e on_note são chamados NA THREAD DO WORKER: use sinais Qt.
-    """
-
-    def __init__(
-        self,
-        client: MarketClient,
-        cursor: Callable[[], Point | None],
-        locate: Callable[[], Rect | None],
-        on_price: Callable[[ItemPrice | None], None],
-        on_note: Callable[[str], None],
-        box_size: tuple[float, float],
-        reads_per_second: float = 2.0,
-        engine_factory: Callable[[], LineReader] = OcrEngine,
-        grabber_factory: Callable[[], RegionGrabber] = ScreenGrabber,
-    ) -> None:
-        super().__init__(name="wf-overlay-hover", daemon=True)
-        self._client = client
-        self._cursor = cursor
-        self._locate = locate
-        self._on_price = on_price
-        self._on_note = on_note
-        self._box_size = box_size
-        self._interval = 1.0 / reads_per_second
-        self._engine_factory = engine_factory
-        self._grabber_factory = grabber_factory
-        self._stop_event = threading.Event()
-
-    def stop(self) -> None:
-        self._stop_event.set()
-
-    def run(self) -> None:
-        result = self._client.load_items()
-        self._on_note(result.note)
-        if result.items is None:
-            return
-        try:
-            grabber = self._grabber_factory()
-            engine = self._engine_factory()
-        except Exception:
-            log.exception("captura de tela ou OCR indisponível")
-            self._on_note("preço: captura de tela ou OCR indisponível")
-            return
-        reader = HoverReader(
-            result.items,
-            self._client,
-            grabber,
-            engine,
-            self._cursor,
-            self._locate,
-            self._on_price,
-            self._box_size,
-        )
-        try:
-            while not self._stop_event.is_set():
-                started = time.perf_counter()
-                try:
-                    reader.step()
-                except Exception:
-                    log.exception("falha na leitura de hover")
-                self._stop_event.wait(max(0.0, self._interval - (time.perf_counter() - started)))
-        finally:
-            grabber.close()

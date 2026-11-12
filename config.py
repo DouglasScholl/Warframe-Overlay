@@ -52,9 +52,9 @@ MAX_READS_PER_SECOND = 3.0
 def _default_regions() -> dict[str, Region]:
     # Calibrado com prints reais em 1440x900. O card de riven aparece em
     # posições diferentes (sobre a grade de mods ou no centro da tela de
-    # reroll), então a região cobre a faixa central inteira, incluindo o canto
-    # do card onde fica o custo do mod.
-    return {"riven": Region(0.03, 0.36, 0.94, 0.48)}
+    # reroll, onde ficam dois lado a lado), então a região cobre a faixa central
+    # inteira, incluindo o canto do card onde fica o custo do mod.
+    return {"riven": Region(0.03, 0.36, 0.94, 0.52)}
 
 
 @dataclass(frozen=True)
@@ -70,6 +70,9 @@ class Config:
         lida ao redor do cursor para achar o nome do item. O nome fica abaixo
         do ícone (até uns 110 px em 1440x900), por isso a área é mais alta que
         larga e vale o nome mais próximo do cursor.
+    hide_from_capture: tira a janela do overlay das capturas de tela (inclusive
+        a do próprio overlay), para o OCR não ler os painéis como se fossem do
+        jogo. Com True, prints e gravações não mostram o overlay.
     eelog_path: caminho do EE.log; None usa %LocalAppData%\\Warframe\\EE.log.
     eelog_mission_pattern: regex que identifica a missão atual em uma linha do
         EE.log, com o grupo nomeado (?P<mission>...) no formato "Nó (Planeta)".
@@ -83,6 +86,7 @@ class Config:
     game_window_title: str = "Warframe"
     window_poll_ms: int = 500
     hover_box: tuple[float, float] = (0.22, 0.34)
+    hide_from_capture: bool = True
     eelog_path: Path | None = None
     eelog_mission_pattern: str | None = EELOG_MISSION_PATTERN
     eelog_mission_end_pattern: str | None = EELOG_MISSION_END_PATTERN

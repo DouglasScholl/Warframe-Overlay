@@ -2,11 +2,15 @@ from pathlib import Path
 
 from core.drops import DropTableResult, parse_mission_rewards
 from core.eelog import LogStatus
+from core.resources import ResourcesResult, parse_resources
 from ui.mission import NO_MISSION, MissionController
 from ui.overlay import OverlayWindow
 from ui.signals import OverlaySignals
 
-SAMPLE = (Path(__file__).parent / "fixtures" / "mission_rewards_sample.json").read_bytes()
+FIXTURES = Path(__file__).parent / "fixtures"
+RESOURCES = parse_resources((FIXTURES / "item_descriptions_sample.json").read_bytes())
+TABLE = parse_mission_rewards((FIXTURES / "mission_rewards_sample.json").read_bytes())
+HINT = "Escolha a missão pelo ícone da bandeja."
 
 
 def make(qapp, calibrated: bool, ask=lambda labels, current: None):
@@ -18,55 +22,74 @@ def make(qapp, calibrated: bool, ask=lambda labels, current: None):
 
 
 def load(controller: MissionController, note: str = "") -> None:
-    controller.table_loaded.emit(DropTableResult(parse_mission_rewards(SAMPLE), note))
+    controller.resources_loaded.emit(ResourcesResult(RESOURCES, note))
+    controller.table_loaded.emit(DropTableResult(TABLE))
 
 
 def test_uncalibrated_log_points_to_manual_choice(qapp) -> None:
     overlay, controller = make(qapp, calibrated=False)
     assert overlay.drops.text() == (
-        "⚠ carregando tabela de drops…\n"
-        "⚠ EE.log: regex da missão não calibrada. Escolha a missão pelo ícone da bandeja."
+        "⚠ carregando recursos…\n⚠ EE.log: regex da missão não calibrada. " + HINT
     )
     load(controller)
-    assert overlay.drops.text() == (
-        "⚠ EE.log: regex da missão não calibrada. Escolha a missão pelo ícone da bandeja."
-    )
+    assert overlay.drops.text() == "⚠ EE.log: regex da missão não calibrada. " + HINT
 
 
-def test_mission_from_log_shows_drops(qapp) -> None:
+def test_mission_from_log_shows_planet_resources_not_relics(qapp) -> None:
     overlay, controller = make(qapp, calibrated=True)
     load(controller)
     assert overlay.drops.text() == "⚠ aguardando missão"
 
-    controller.mission_detected.emit("Hydron")
-    lines = overlay.drops.text().split("\n")
-    assert lines[0] == "Hydron (Sedna) · Defense"
-    assert lines[1] == "Rotação A"
-    assert "⚠" not in overlay.drops.text()
+    controller.mission_detected.emit("Yuvarium (Lua)")
+    assert overlay.drops.text() == (
+        "Yuvarium (Lua)\n"
+        "Só neste nó: Lua Thrax Plasm\n"
+        "Recursos de Lua:\n"
+        "  Copernics\n  Detonite Ampule\n  Ferrite\n  Neurodes\n  Oxium\n  Rubedo"
+    )
+    assert "Relic" not in overlay.drops.text()
 
 
-def test_mission_detected_before_table_loads(qapp) -> None:
-    overlay, controller = make(qapp, calibrated=True)
-    controller.mission_detected.emit("Hydron")
-    assert overlay.drops.text() == "⚠ carregando tabela de drops…"
-    load(controller)
-    assert overlay.drops.text().startswith("Hydron (Sedna) · Defense")
-
-
-def test_unknown_mission_name_is_reported(qapp) -> None:
+def test_missions_without_reward_table_still_show_resources(qapp) -> None:
+    # Mariana (extermínio) não tem tabela de recompensas, mas a Terra tem recursos.
     overlay, controller = make(qapp, calibrated=True)
     load(controller)
-    controller.mission_detected.emit("Algo Estranho")
-    assert overlay.drops.text() == "⚠ sem tabela de drops para: Algo Estranho"
+    controller.mission_detected.emit("Mariana (Earth)")
+    text = overlay.drops.text()
+    assert text.startswith("Mariana (Earth)\nRecursos de Earth:")
+    assert "  Ferrite" in text
+
+
+def test_mission_detected_before_data_loads(qapp) -> None:
+    overlay, controller = make(qapp, calibrated=True)
+    controller.mission_detected.emit("Yuvarium (Lua)")
+    assert overlay.drops.text() == "⚠ carregando recursos…"
+    load(controller)
+    assert overlay.drops.text().startswith("Yuvarium (Lua)")
+
+
+def test_returning_to_ship_clears_the_panel(qapp) -> None:
+    overlay, controller = make(qapp, calibrated=True)
+    load(controller)
+    controller.mission_detected.emit("Yuvarium (Lua)")
+    controller.mission_detected.emit("")
+    assert overlay.drops.text() == "⚠ aguardando missão"
+
+
+def test_unknown_planet_and_odd_names(qapp) -> None:
+    overlay, controller = make(qapp, calibrated=True)
+    load(controller)
+    controller.mission_detected.emit("Algum Nó (Planeta X)")
+    assert overlay.drops.text() == "Algum Nó (Planeta X)\nSem recursos conhecidos para Planeta X"
+    controller.mission_detected.emit("sem parênteses")
+    assert overlay.drops.text() == "⚠ missão em formato inesperado: sem parênteses"
 
 
 def test_missing_log_falls_back_to_manual_hint(qapp) -> None:
     overlay, controller = make(qapp, calibrated=True)
     load(controller)
     controller.log_status_changed.emit(LogStatus.MISSING)
-    assert overlay.drops.text() == (
-        "⚠ EE.log não encontrado. Escolha a missão pelo ícone da bandeja."
-    )
+    assert overlay.drops.text() == "⚠ EE.log não encontrado. " + HINT
     controller.log_status_changed.emit(LogStatus.OK)
     assert overlay.drops.text() == "⚠ aguardando missão"
 
@@ -83,31 +106,22 @@ def test_manual_choice_sets_and_clears_mission(qapp) -> None:
     load(controller)
 
     controller.choose_manually()
-    assert overlay.drops.text().startswith("Elion (Mercury) · Capture")
+    assert overlay.drops.text().startswith("Elion (Mercury)\nRecursos de Mercury:")
     assert asked[0][0][0] == "Cephalon Capture (Neptune)"
 
     controller.choose_manually()  # escolhe "(nenhuma)"
     assert asked[1][1] == "Elion (Mercury)"
     assert overlay.drops.text().startswith("⚠ EE.log: regex")
 
-    controller.set_mission("Hydron")
+    controller.set_mission("Hydron (Sedna)")
     controller.choose_manually()  # cancela: mantém
     assert overlay.drops.text().startswith("Hydron (Sedna)")
 
 
-def test_cache_note_stays_with_drops(qapp) -> None:
+def test_cache_note_stays_with_resources(qapp) -> None:
     overlay, controller = make(qapp, calibrated=True)
-    load(controller, note="drops do cache (sem conexão)")
-    controller.set_mission("Hydron")
+    load(controller, note="recursos do cache (sem conexão)")
+    controller.set_mission("Yuvarium (Lua)")
     text = overlay.drops.text()
-    assert text.startswith("Hydron (Sedna)")
-    assert text.endswith("⚠ drops do cache (sem conexão)")
-
-
-def test_long_rotation_is_truncated(qapp) -> None:
-    overlay, controller = make(qapp, calibrated=True)
-    load(controller)
-    controller.set_mission("Hydron")
-    lines = overlay.drops.text().split("\n")
-    rot_b = lines.index("Rotação B")
-    assert lines[rot_b - 1] == "  … +4"  # rotação A tem 10 itens, mostra 6
+    assert text.startswith("Yuvarium (Lua)")
+    assert text.endswith("⚠ recursos do cache (sem conexão)")

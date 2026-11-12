@@ -7,9 +7,9 @@ from datetime import UTC, datetime
 from PySide6.QtCore import Qt, Slot
 from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
 
-from core.drops import Mission
 from core.market import ItemPrice
 from core.riven import RivenGrade
+from ui.mission_loot import MissionLoot
 from core.worldstate import BaroStatus, WorldCycle, time_left
 
 
@@ -58,28 +58,58 @@ class Panel(QFrame):
         self.set_text("")
 
 
-def format_riven(grade: RivenGrade) -> str:
-    """Texto do painel: nota geral e, por stat, valor, nota e range possível."""
-    rank = f"rank {grade.rank}" + (" (deduzido)" if grade.rank_inferred else "")
-    lines = [f"{grade.weapon} · {rank} · nota {grade.overall:.0f}"]
-    for stat in grade.stats:
-        kind = "maldição" if stat.is_curse else "bônus"
+def _stat_line(stat, with_range: bool) -> str:
+    kind = "maldição" if stat.is_curse else "bônus"
+    line = f"{stat.value:+g}{stat.unit} {stat.name}: {stat.grade:.0f}"
+    if with_range:
         digits = 2 if stat.high < 1 else 1
-        lines.append(
-            f"{stat.value:+g}{stat.unit} {stat.name}: {stat.grade:.0f}"
-            f"  ({kind}, {stat.low:.{digits}f} a {stat.high:.{digits}f})"
-        )
+        line += f"  ({kind}, {stat.low:.{digits}f} a {stat.high:.{digits}f})"
+    elif stat.is_curse:
+        line += "  (maldição)"
+    return line
+
+
+def _riven_header(grade: RivenGrade) -> str:
+    rank = f"rank {grade.rank}" + (" (deduzido)" if grade.rank_inferred else "")
+    return f"{grade.name} · {rank} · nota {grade.overall:.0f}"
+
+
+def format_riven(grade: RivenGrade) -> str:
+    """Um card: nota geral e, por stat, valor, nota e range possível."""
+    return "\n".join([_riven_header(grade), *(_stat_line(s, True) for s in grade.stats)])
+
+
+def format_riven_comparison(first: RivenGrade, second: RivenGrade) -> str:
+    """Dois cards lado a lado na tela de reroll: mostra os dois e aponta o melhor roll.
+
+    O primeiro é o card em destaque (o selecionado); o segundo, o outro.
+    """
+    if round(first.overall) == round(second.overall):
+        verdict = "Empate nas notas"
+    else:
+        best = first if first.overall > second.overall else second
+        diff = abs(first.overall - second.overall)
+        verdict = f"Melhor roll: {best.name} (+{diff:.0f})"
+    lines = [verdict]
+    for label, grade in (("Selecionado", first), ("Outro", second)):
+        lines.append(f"{label}: {_riven_header(grade)}")
+        lines.extend("  " + _stat_line(stat, False) for stat in grade.stats)
     return "\n".join(lines)
 
 
 class RivenPanel(Panel):
-    """Nota do roll de riven."""
+    """Nota do roll de riven; com dois cards na tela, compara os dois."""
 
     title = "Riven"
 
-    @Slot(object)
-    def update_grade(self, grade: RivenGrade | None) -> None:
-        self.set_text(format_riven(grade) if grade else "")
+    @Slot(list)
+    def update_grades(self, grades: list[RivenGrade]) -> None:
+        if not grades:
+            self.clear()
+        elif len(grades) == 1:
+            self.set_text(format_riven(grades[0]))
+        else:
+            self.set_text(format_riven_comparison(grades[0], grades[1]))
 
 
 class MarketPanel(Panel):
@@ -99,38 +129,27 @@ class MarketPanel(Panel):
             self.set_text(f"{price.item_name}: {price.lowest_sell}p")
 
 
-MAX_DROPS_PER_ROTATION = 6
-
-
-def format_chance(chance: float) -> str:
-    """Porcentagem sem zeros sobrando: 10 -> "10%", 7.69 -> "7.69%"."""
-    return f"{chance:g}%"
-
-
-def format_mission(mission: Mission) -> str:
-    """Texto do painel: missão, modo e os drops mais prováveis de cada rotação."""
-    lines = [f"{mission.label} · {mission.game_mode}"]
-    for rotation in mission.rotations:
-        if rotation.name:
-            lines.append(f"Rotação {rotation.name}")
-        if not rotation.drops:
-            lines.append("  (sem recompensas)")
-        for drop in rotation.drops[:MAX_DROPS_PER_ROTATION]:
-            lines.append(f"  {drop.item_name}  {format_chance(drop.chance)}")
-        hidden = len(rotation.drops) - MAX_DROPS_PER_ROTATION
-        if hidden > 0:
-            lines.append(f"  … +{hidden}")
+def format_loot(loot: MissionLoot) -> str:
+    """Texto do painel: a missão e os recursos que caem no planeta."""
+    lines = [loot.label]
+    if loot.node_resources:
+        lines.append("Só neste nó: " + ", ".join(loot.node_resources))
+    if loot.planet_resources:
+        lines.append(f"Recursos de {loot.planet}:")
+        lines.extend(f"  {name}" for name in loot.planet_resources)
+    elif not loot.node_resources:
+        lines.append(f"Sem recursos conhecidos para {loot.planet}")
     return "\n".join(lines)
 
 
 class DropsPanel(Panel):
-    """Drops do mapa atual."""
+    """Recursos do mapa atual."""
 
-    title = "Mapa e drops"
+    title = "Mapa e recursos"
 
     @Slot(object)
-    def update_mission(self, mission: Mission | None) -> None:
-        self.set_text(format_mission(mission) if mission else "")
+    def update_loot(self, loot: MissionLoot | None) -> None:
+        self.set_text(format_loot(loot) if loot else "")
 
 
 def _now() -> datetime:
