@@ -96,5 +96,33 @@
   "type": "Arch-Melee",
   "category": "Arch-Melee",
   "productCategory": "SpaceMelee"
+ },
+ {
+  "name": "Burston",
+  "omegaAttenuation": 1.45,
+  "type": "Rifle",
+  "category": "Primary",
+  "productCategory": "LongGuns"
+ },
+ {
+  "name": "Burston Prime",
+  "omegaAttenuation": 1.35,
+  "type": "Rifle",
+  "category": "Primary",
+  "productCategory": "LongGuns"
+ },
+ {
+  "name": "Torid",
+  "omegaAttenuation": 1.3,
+  "type": "Launcher",
+  "category": "Primary",
+  "productCategory": "LongGuns"
+ },
+ {
+  "name": "Nataruk",
+  "omegaAttenuation": 0.64999998,
+  "type": "Bow",
+  "category": "Primary",
+  "productCategory": "LongGuns"
  }
 ]

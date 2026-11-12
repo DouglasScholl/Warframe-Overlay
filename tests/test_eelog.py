@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from config import EELOG_MISSION_END_PATTERN, EELOG_MISSION_PATTERN
 from core.eelog import (
+    NO_MISSION,
     EELogTail,
     LogStatus,
     MissionMatcher,
@@ -177,3 +179,76 @@ def test_default_log_path(monkeypatch: pytest.MonkeyPatch) -> None:
     assert default_log_path() == Path("/tmp/appdata") / "Warframe" / "EE.log"
     monkeypatch.delenv("LOCALAPPDATA")
     assert default_log_path() is None
+
+
+# --- regex calibradas com log real -------------------------------------------
+
+# Linhas reais de um EE.log (build 2026.10.28), filtradas e sem dados pessoais:
+# duas missões solo (Mariana, Plains of Eidolon) e uma fenda em esquadrão (Yuvarium).
+REAL_LINES = (Path(__file__).parent / "fixtures" / "eelog_missions.txt").read_text().splitlines()
+
+
+def real_matcher() -> MissionMatcher:
+    return MissionMatcher(EELOG_MISSION_PATTERN, EELOG_MISSION_END_PATTERN)
+
+
+@pytest.mark.parametrize(
+    ("line", "mission"),
+    [
+        ("70.725 Script [Info]: ThemedSquadOverlay.lua: Mission name: Mariana (Earth)", "Mariana (Earth)"),
+        (
+            "65.835 Script [Info]: ThemedSquadOverlay.lua: Cached mission name=Mariana (Earth) (SolNode89)",
+            "Mariana (Earth)",
+        ),
+        (
+            "132.359 Script [Info]: ThemedSquadOverlay.lua: Mission name: Plains of Eidolon (Earth)",
+            "Plains of Eidolon (Earth)",
+        ),
+        (
+            "522.620 Script [Info]: ThemedSquadOverlay.lua: Cached mission name=Yuvarium (Lua) - Omnia Fissure (SolNode309)",
+            "Yuvarium (Lua)",
+        ),
+    ],
+)
+def test_real_mission_lines(line: str, mission: str) -> None:
+    assert line in REAL_LINES
+    assert real_matcher().find([line]) == mission
+
+
+def test_real_lines_that_are_not_missions() -> None:
+    matcher = real_matcher()
+    for line in REAL_LINES:
+        if "MissionIntro.lua" in line or "Pending mission" in line or "NodeRollOver" in line:
+            assert matcher.find([line]) is None
+
+
+def test_return_to_ship_clears_the_mission() -> None:
+    ship = "116.579 Sys [Info]: ===[ Game successfully connected to: /Lotus/Levels/Proc/PlayerShip/AeAg.lp ]==="
+    level = (
+        "75.253 Sys [Info]: ===[ Game successfully connected to: "
+        "/Lotus/Levels/Proc/Grineer/GrineerOceanExterminateAnywhere/CxAZEiEiwnquqqqA.lp ]==="
+    )
+    assert ship in REAL_LINES and level in REAL_LINES
+    matcher = real_matcher()
+    assert matcher.find([ship]) == NO_MISSION
+    assert matcher.find([level]) is None
+
+
+def test_whole_real_session_in_order(tmp_path: Path) -> None:
+    log = tmp_path / "EE.log"
+    log.write_bytes(b"")
+    events: list[str] = []
+    watcher = MissionWatcher(EELogTail(log), real_matcher(), events.append, lambda status: None)
+    watcher.poll()
+    for line in REAL_LINES:  # uma linha por consulta, como o jogo escreve
+        append(log, (line + "\r\n").encode())
+        watcher.poll()
+    assert events == [
+        NO_MISSION,  # login: nave
+        "Mariana (Earth)",
+        NO_MISSION,
+        "Plains of Eidolon (Earth)",
+        NO_MISSION,
+        "Yuvarium (Lua)",
+        NO_MISSION,
+    ]

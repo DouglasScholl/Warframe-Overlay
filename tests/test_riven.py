@@ -1,15 +1,19 @@
 """Testes do avaliador de riven.
 
 Os dados (armas, disposições, valores-base, nomes dos stats) são respostas
-reais do WFCD. Os cards são montados à mão a partir da fórmula: ainda NÃO há
-riven real conferido contra estes ranges.
+reais do WFCD. Há dois tipos de card nos testes: os montados à mão a partir da
+fórmula e os lidos de prints reais do jogo (fixtures ocr_riven_print*.json,
+que guardam a saída do RapidOCR, não as imagens).
 """
 
+import json
 from pathlib import Path
 
 import pytest
 
+from core.game_window import Rect
 from core.http import HttpError
+from core.ocr import TextLine
 from core.riven import (
     RivenCard,
     RivenError,
@@ -20,6 +24,7 @@ from core.riven import (
     grade_value,
     stat_range,
 )
+from core.riven_card import parse_cards, parse_main_card
 from core.riven_data import (
     MODS_URL,
     WEAPONS_URL,
@@ -134,7 +139,9 @@ def test_grade_value() -> None:
 def test_evaluate_two_buffs(data: RivenData) -> None:
     card = RivenCard("Braton", (RivenStat("Critical Chance", 220.5), RivenStat("Multishot", 108.3)))
     grade = evaluate(card, data)
-    assert (grade.weapon, grade.disposition, grade.in_range) == ("Braton", 1.35, True)
+    assert (grade.weapon, grade.disposition, grade.rank) == ("Braton", 1.35, 8)
+    assert grade.disposition_matches and grade.used_disposition == 1.35
+    assert not grade.rank_inferred
     crit, multishot = grade.stats
     assert (crit.name, crit.unit, crit.is_curse) == ("Critical Chance", "%", False)
     assert crit.grade == pytest.approx(100, abs=0.2)
@@ -156,7 +163,7 @@ def test_evaluate_three_buffs_one_curse(data: RivenData) -> None:
         ),
     )
     grade = evaluate(card, data)
-    assert grade.in_range
+    assert grade.disposition_matches
     assert [s.is_curse for s in grade.stats] == [False, False, False, True]
     assert [round(s.grade) for s in grade.stats] == [50, 50, 50, 100]
     assert grade.overall == pytest.approx(62.5, abs=0.5)
@@ -175,22 +182,54 @@ def test_recoil_buff_is_negative_and_curse_is_positive(data: RivenData) -> None:
         data,
     )
     assert [s.is_curse for s in curse.stats] == [False, False, True]
-    assert curse.in_range
+    assert curse.disposition_matches
 
 
-def test_rank_zero_values_are_one_ninth(data: RivenData) -> None:
-    card = RivenCard("Braton", (RivenStat("Critical Chance", 22.3), RivenStat("Multishot", 13.4)), rank=0)
-    grade = evaluate(card, data)
-    assert grade.in_range
+def test_unknown_rank_prefers_max_then_unranked(data: RivenData) -> None:
+    maxed = RivenCard("Braton", (RivenStat("Critical Chance", 200.0), RivenStat("Multishot", 120.0)), rank=None)
+    grade = evaluate(maxed, data)
+    assert (grade.rank, grade.rank_inferred, grade.disposition_matches) == (8, True, True)
+
+    unranked = RivenCard("Braton", (RivenStat("Critical Chance", 22.3), RivenStat("Multishot", 13.4)), rank=None)
+    grade = evaluate(unranked, data)
+    assert (grade.rank, grade.rank_inferred) == (0, True)
     assert grade.stats[0].grade == pytest.approx(50, abs=3)
 
 
-def test_value_outside_range_is_flagged(data: RivenData) -> None:
-    card = RivenCard("Braton", (RivenStat("Critical Chance", 500.0), RivenStat("Multishot", 120.0)))
+def test_unsigned_stat_is_resolved_as_buff_or_curse(data: RivenData) -> None:
+    # Sem sinal em Zoom: 4 bônus não existe, então só pode ser a maldição.
+    card = RivenCard(
+        "Braton",
+        (
+            RivenStat("Critical Chance", 189.8),
+            RivenStat("Multishot", 113.9),
+            RivenStat("Damage", 208.8),
+            RivenStat("Zoom", 54.7, signed=False),
+        ),
+    )
     grade = evaluate(card, data)
-    assert not grade.in_range
-    assert [s.in_range for s in grade.stats] == [False, True]
-    assert grade.stats[0].grade == 100
+    assert [s.is_curse for s in grade.stats] == [False, False, False, True]
+    assert grade.stats[3].value == pytest.approx(-54.7)
+
+    # Com 2 stats, o sem sinal fica como bônus quando isso é coerente.
+    two = RivenCard("Braton", (RivenStat("Critical Chance", 200.0), RivenStat("Multishot", 120.0, signed=False)))
+    assert [s.is_curse for s in evaluate(two, data).stats] == [False, False]
+
+
+def test_official_disposition_that_does_not_fit_is_reported(data: RivenData) -> None:
+    # Valores coerentes com disposição ~1.2, mas a oficial do Nataruk é 0.65.
+    card = RivenCard("Nataruk", (RivenStat("Multishot", 101.2), RivenStat("Critical Chance", 178.1)))
+    grade = evaluate(card, data)
+    assert grade.disposition == pytest.approx(0.65)
+    assert not grade.disposition_matches
+    assert 1.09 < grade.used_disposition < 1.26
+    assert all(s.low <= abs(s.value) + 0.06 and abs(s.value) - 0.06 <= s.high for s in grade.stats)
+
+
+def test_impossible_values_are_an_error(data: RivenData) -> None:
+    card = RivenCard("Braton", (RivenStat("Critical Chance", 500.0), RivenStat("Multishot", 20.0)))
+    with pytest.raises(RivenError, match="valores não batem"):
+        evaluate(card, data)
 
 
 @pytest.mark.parametrize(
@@ -207,6 +246,99 @@ def test_value_outside_range_is_flagged(data: RivenData) -> None:
 def test_unusable_card_gives_short_error(data: RivenData, card: RivenCard, message: str) -> None:
     with pytest.raises(RivenError, match=message):
         evaluate(card, data)
+
+
+# --- leitura do card (saída real do OCR nos prints) --------------------------
+
+
+def ocr_lines(name: str) -> list[TextLine]:
+    raw = json.loads((FIXTURES / name).read_text())
+    return [TextLine(item["text"], item["score"], Rect(*item["box"])) for item in raw]
+
+
+def stats_of(card: RivenCard) -> list[tuple[float, bool]]:
+    return [(round(s.value, 2), s.signed) for s in card.stats]
+
+
+def test_real_hovered_card_in_mod_grid_rank_zero(data: RivenData) -> None:
+    # Tela de mods, mouse sobre o riven: "Burston lgni" + "ampiada" em duas linhas,
+    # custo "10Y" no canto, stat de facção como multiplicador, ícone lido como letra.
+    cards = parse_cards(ocr_lines("ocr_riven_print2.json"), data)
+    assert len(cards) == 1
+    card = cards[0].card
+    assert (card.weapon, card.rank) == ("Burston", 0)
+    assert stats_of(card) == [(0.05, True), (11.8, True), (6.3, True), (9.9, True)]
+    grade = evaluate(card, data)
+    assert [s.name for s in grade.stats] == ["Damage to Infested", "Heat", "Ammo Maximum", "Weapon Recoil"]
+    assert [s.is_curse for s in grade.stats] == [False, False, False, True]
+    assert (grade.rank, grade.rank_inferred) == (0, False)
+
+
+def test_real_reroll_screen_new_card(data: RivenData) -> None:
+    # Tela de reroll com dois cards: o antigo (apagado, ilegível) e o novo.
+    card = parse_main_card(ocr_lines("ocr_riven_print5.json"), data)
+    assert (card.weapon, card.rank) == ("Torid", None)
+    assert stats_of(card) == [(102.9, True), (119.7, True)]
+    grade = evaluate(card, data)
+    assert [s.name for s in grade.stats] == ["Multishot", "Status Duration"]
+    assert (grade.rank, grade.rank_inferred) == (8, True)
+
+
+def test_real_card_with_cursor_over_it_and_lost_minus_sign(data: RivenData) -> None:
+    # "+169.3%" e "tical Chance" separados pelo cursor; "Fire Rate (x2 for" + "Bows)";
+    # o sinal de menos de "-41,5% Ammo Maximum" não foi lido.
+    card = parse_main_card(ocr_lines("ocr_riven_print6.json"), data)
+    assert card.weapon == "Torid"
+    assert stats_of(card) == [(71.1, True), (147.0, True), (169.3, True), (41.5, False)]
+    grade = evaluate(card, data)
+    assert [s.name for s in grade.stats] == [
+        "Fire Rate (x2 for Bows)",
+        "Critical Damage",
+        "Critical Chance",
+        "Ammo Maximum",
+    ]
+    assert [s.is_curse for s in grade.stats] == [False, False, False, True]
+    assert grade.stats[3].value == pytest.approx(-41.5)
+
+
+def test_real_card_read_from_the_configured_region(data: RivenData) -> None:
+    # Mesmo print, mas com o OCR feito só na região configurada: aqui o cursor
+    # deixa um vão de 11 px entre "+169,3%" e "tical Chance".
+    lines = ocr_lines("ocr_riven_print6_region.json")
+    assert "tical Chance" in [l.text for l in lines]
+    card = parse_main_card(lines, data)
+    assert stats_of(card) == [(71.1, True), (147.0, True), (169.3, True), (-41.5, True)]
+    assert evaluate(card, data).rank == 8
+
+
+def test_real_hovered_card_next_to_other_cards(data: RivenData) -> None:
+    # O texto do card vizinho ("Shotgun Riven Mod") encosta na última linha, e os
+    # custos lidos na grade pertencem a outros cards.
+    card = parse_main_card(ocr_lines("ocr_riven_print7.json"), data)
+    assert (card.weapon, card.rank) == ("Nataruk", None)
+    assert stats_of(card) == [(101.2, True), (178.1, True)]
+
+
+def test_real_cards_do_not_match_official_disposition(data: RivenData) -> None:
+    # Registro de um fato observado, ainda sem explicação: nos quatro cards reais
+    # a disposição oficial (WFCD e warframe.market concordam) não é compatível
+    # com os valores exibidos; todos são compatíveis com algo perto de 1.2.
+    used = []
+    for name in ("ocr_riven_print2.json", "ocr_riven_print5.json", "ocr_riven_print6.json", "ocr_riven_print7.json"):
+        grade = evaluate(parse_main_card(ocr_lines(name), data), data)
+        assert not grade.disposition_matches
+        used.append(grade.used_disposition)
+    assert all(1.1 < value < 1.3 for value in used)
+
+
+def test_text_without_riven_gives_no_card(data: RivenData) -> None:
+    assert parse_cards([], data) == []
+    lines = [
+        TextLine("Serration", 1.0, Rect(100, 100, 120, 22)),
+        TextLine("+165% Damage", 1.0, Rect(95, 124, 130, 18)),
+        TextLine("+90% Multishot", 1.0, Rect(95, 142, 130, 18)),
+    ]
+    assert parse_cards(lines, data) == []  # "Serration" não é arma: é um mod comum
 
 
 # --- gatilho ---------------------------------------------------------------
@@ -227,7 +359,7 @@ def test_trigger_fires_once_per_card(data: RivenData) -> None:
         on_clear=lambda: events.append("limpo"),
     )
     for _ in range(10):
-        trigger.feed(["linhas do OCR"])
+        trigger.feed([])
 
     kinds = [e.weapon if isinstance(e, RivenGrade) else e for e in events]
     assert kinds == ["Braton", "limpo", "Hek", "arma desconhecida: Nao Existe", "Braton"]

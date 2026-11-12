@@ -35,7 +35,8 @@ class FakeEngine:
 
     def read_preprocessed(self, image) -> list[TextLine]:
         self.calls += 1
-        return [TextLine(text, 1.0, Rect(0, 0, 1, 1)) for text in self.texts]
+        # uma linha abaixo da outra, na mesma coluna
+        return [TextLine(text, 1.0, Rect(100, 20 * i, 120, 18)) for i, text in enumerate(self.texts)]
 
 
 class FakeClient:
@@ -200,3 +201,22 @@ def test_worker_loop_runs_and_stops() -> None:
     worker.join(5)
     assert shown == [ItemPrice("Serration", 42)]
     assert grabber.closed
+
+
+def test_picks_item_nearest_to_cursor_inside_the_box() -> None:
+    reader, state, grabber, engine, client, shown = make_reader()
+
+    class TwoItems(FakeEngine):
+        def read_preprocessed(self, image) -> list[TextLine]:
+            self.calls += 1
+            return [
+                TextLine("Braton Prime Barrel", 1.0, Rect(0, 60, 120, 18)),
+                TextLine("Vitality", 1.0, Rect(180, 60, 80, 18)),
+            ]
+
+    reader._engine = TwoItems()
+    # hover_box de GAME com SIZE é 300x100; cursor (600, 300) cai em (150, 50) do
+    # recorte, mais perto de "Vitality" (centro 220) do que de "Barrel" (centro 60).
+    reader.step()
+    reader.step()
+    assert shown == [ItemPrice("Vitality", 42)]

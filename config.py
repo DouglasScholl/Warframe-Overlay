@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from core.eelog import compile_mission_pattern
+from core.eelog import compile_mission_pattern, compile_pattern
 
 
 @dataclass(frozen=True)
@@ -32,17 +32,29 @@ class Region:
 
 FULL_SCREEN = Region(0.0, 0.0, 1.0, 1.0)
 
+# Linhas reais (EE.log, build 2026.10.28), escritas pelo script do esquadrão:
+#   "... ThemedSquadOverlay.lua: Mission name: Mariana (Earth)"            ao iniciar (anfitrião)
+#   "... ThemedSquadOverlay.lua: Cached mission name=Mariana (Earth) (SolNode89)"   ao escolher o nó
+#   "... Cached mission name=Yuvarium (Lua) - Omnia Fissure (SolNode309)"  fenda, em esquadrão
+# A linha "Cached mission name" é a única que aparece quando se entra no
+# esquadrão de outro jogador, por isso as duas são aceitas.
+EELOG_MISSION_PATTERN = (
+    r"ThemedSquadOverlay\.lua: (?:Mission name: |Cached mission name=)"
+    r"(?P<mission>.+? \([^()]+\))"
+)
+# "... ===[ Game successfully connected to: /Lotus/Levels/Proc/PlayerShip/AeAg.lp ]==="
+EELOG_MISSION_END_PATTERN = r"Game successfully connected to: /Lotus/Levels/Proc/PlayerShip/"
+
 MIN_READS_PER_SECOND = 2.0
 MAX_READS_PER_SECOND = 3.0
 
 
 def _default_regions() -> dict[str, Region]:
-    # PENDENTE: calibrar com prints reais em 1440x900.
-    # Até lá, cada região cobre a tela inteira (nenhum layout foi inventado).
-    return {
-        "riven": FULL_SCREEN,
-        "item_hover": FULL_SCREEN,
-    }
+    # Calibrado com prints reais em 1440x900. O card de riven aparece em
+    # posições diferentes (sobre a grade de mods ou no centro da tela de
+    # reroll), então a região cobre a faixa central inteira, incluindo o canto
+    # do card onde fica o custo do mod.
+    return {"riven": Region(0.03, 0.36, 0.94, 0.48)}
 
 
 @dataclass(frozen=True)
@@ -55,22 +67,25 @@ class Config:
         onde ela está (posição e tamanho).
     window_poll_ms: intervalo entre consultas da posição da janela do jogo.
     hover_box: tamanho (largura, altura), em fração da janela do jogo, da área
-        lida ao redor do cursor para achar o nome do item. Valor provisório,
-        a calibrar com prints reais.
+        lida ao redor do cursor para achar o nome do item. O nome fica abaixo
+        do ícone (até uns 110 px em 1440x900), por isso a área é mais alta que
+        larga e vale o nome mais próximo do cursor.
     eelog_path: caminho do EE.log; None usa %LocalAppData%\\Warframe\\EE.log.
     eelog_mission_pattern: regex que identifica a missão atual em uma linha do
-        EE.log, com o grupo nomeado (?P<mission>...). NÃO INVENTAR: fica None
-        até ser calibrada com um trecho real do log. Com None, o log nem é
+        EE.log, com o grupo nomeado (?P<mission>...) no formato "Nó (Planeta)".
+        Calibrada com um log real (build 2026.10.28). Com None, o log nem é
         lido e a missão é escolhida manualmente pelo ícone da bandeja.
+    eelog_mission_end_pattern: regex da linha que indica a volta para a nave.
     """
 
     reads_per_second: float = 2.0
     regions: dict[str, Region] = field(default_factory=_default_regions)
     game_window_title: str = "Warframe"
     window_poll_ms: int = 500
-    hover_box: tuple[float, float] = (0.30, 0.20)
+    hover_box: tuple[float, float] = (0.22, 0.34)
     eelog_path: Path | None = None
-    eelog_mission_pattern: str | None = None
+    eelog_mission_pattern: str | None = EELOG_MISSION_PATTERN
+    eelog_mission_end_pattern: str | None = EELOG_MISSION_END_PATTERN
 
     def __post_init__(self) -> None:
         if not MIN_READS_PER_SECOND <= self.reads_per_second <= MAX_READS_PER_SECOND:
@@ -83,6 +98,8 @@ class Config:
             raise ValueError("hover_box deve ter frações entre 0 e 1")
         if self.eelog_mission_pattern is not None:
             compile_mission_pattern(self.eelog_mission_pattern)
+        if self.eelog_mission_end_pattern is not None:
+            compile_pattern(self.eelog_mission_end_pattern)
 
 
 DEFAULT_CONFIG = Config()
