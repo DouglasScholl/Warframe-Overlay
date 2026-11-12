@@ -1,0 +1,50 @@
+[
+ {
+  "name": "Argon Crystal",
+  "description": "A Void based radioactive resource that decays every day it is out of the Void.\n\nLocation: Missions in the Void"
+ },
+ {
+  "name": "Copernics",
+  "description": "A cell of encapsulated Void energy.\n\nLocation: Lua"
+ },
+ {
+  "name": "Cryotic",
+  "description": "Usually found in extreme sub-zero environments, Cryotic instantly freezes anything it contacts.\n\nLocation: Excavation Missions on Venus, Earth, Phobos, Europa, and Neptune"
+ },
+ {
+  "name": "Detonite Ampule",
+  "description": "Researching the Detonite traces within could advance our weapon technology.\n\nLocation: Venus, Earth, Lua, Ceres, Saturn, Sedna, and the Kuva Fortress"
+ },
+ {
+  "name": "Ferrite",
+  "description": "Alloy pellets used in Grineer manufacturing.\n\nLocation: Mercury, Earth, Lua, Neptune, and the Void"
+ },
+ {
+  "name": "Lua Thrax Plasm",
+  "description": "A unique variant of Thrax Plasm harvested during Void Conjunctions on Lua.\n\nLocation: Yuvarium and Circulus on Lua"
+ },
+ {
+  "name": "Neurodes",
+  "description": "Biotech sensor organ harvested from Infested entities.\n\nLocation: Earth, Lua, Eris, and Deimos"
+ },
+ {
+  "name": "Oxium",
+  "description": "Oxium is a rare lighter than air alloy of Orokin origin, used in certain Corpus Robotics.\n\nLocation: Venus, Jupiter, Mars, Neptune, Pluto, Eris, Europa, and Lua."
+ },
+ {
+  "name": "Rubedo",
+  "description": "A jagged crystalline ore. Gives off radiant energy.\n\nLocation: Earth, Lua, Phobos, Europa, Pluto, Sedna, and the Void"
+ },
+ {
+  "name": "Salvage",
+  "description": "High value metals collected from war salvage.\n\nLocation: Mars, Jupiter, and Sedna"
+ },
+ {
+  "name": "Somatic Fibers",
+  "description": "Neural fibers sampled from an early Warframe prototype and preserved in a stabilized cerebral fluid.\n\nLocation: Demolishers on Apollo (Lua), and Conjunction Survival Missions (Lua)"
+ },
+ {
+  "name": "Braton",
+  "description": "A standard issue rifle."
+ }
+]

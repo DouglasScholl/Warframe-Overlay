@@ -39,6 +39,21 @@ _PARENTHETICAL = re.compile(r"\s*[(（].*$")
 _NOT_ALNUM = re.compile(r"[^a-z0-9]+")
 
 
+MIN_SUFFIX_LENGTH = 3  # o título é "<arma> <sufixo>": tem de sobrar um sufixo
+SHORT_WEAPON_NAME = 3
+MIN_STAT_PREFIX = 6
+
+
+def _longest_prefix(key: str, names) -> str | None:
+    """Maior nome conhecido que inicia a chave ("fireratex2for" -> "firerate").
+
+    Cobre o caso em que o cursor esconde o parêntese e o resto da linha gruda
+    no nome do stat.
+    """
+    found = [n for n in names if len(n) >= MIN_STAT_PREFIX and key.startswith(n)]
+    return max(found, key=len) if found else None
+
+
 def normalize(text: str) -> str:
     """Só letras e dígitos, em minúsculas: o OCR come espaços e pontuação."""
     return _NOT_ALNUM.sub("", text.casefold())
@@ -143,9 +158,16 @@ class RivenData:
         sufixo do riven).
         """
         key = normalize(text)
+        words = text.split()
+        first_word = normalize(words[0]) if words else ""
         for name, weapon in self._weapon_keys:
-            if key.startswith(name) and len(key) > len(name):
-                return weapon
+            if not key.startswith(name) or len(key) - len(name) < MIN_SUFFIX_LENGTH:
+                continue
+            # Nomes curtos ("Bo") só valem como palavra inteira; senão casariam
+            # com qualquer texto que comece igual ("Bows)").
+            if len(name) <= SHORT_WEAPON_NAME and first_word != name:
+                continue
+            return weapon
         return None
 
     def find_stat(self, riven_type: str, text: str, cutoff: float = 0.8) -> StatInfo | None:
@@ -157,15 +179,20 @@ class RivenData:
                 return names[key]
         key = normalize(_PARENTHETICAL.sub("", text))
         close = difflib.get_close_matches(key, names.keys(), n=1, cutoff=cutoff)
-        return names[close[0]] if close else None
+        if close:
+            return names[close[0]]
+        prefix = _longest_prefix(key, names.keys())
+        return names[prefix] if prefix else None
 
     def is_stat_name(self, text: str, cutoff: float = 0.8) -> bool:
         """Diz se o texto parece o nome de um stat de qualquer tipo de riven."""
         key = normalize(_PARENTHETICAL.sub("", text))
         if not key:
             return False
-        return key in self._all_names or bool(
-            difflib.get_close_matches(key, self._all_names, n=1, cutoff=cutoff)
+        return (
+            key in self._all_names
+            or bool(difflib.get_close_matches(key, self._all_names, n=1, cutoff=cutoff))
+            or _longest_prefix(key, self._all_names) is not None
         )
 
 

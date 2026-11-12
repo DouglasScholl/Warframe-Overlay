@@ -58,11 +58,15 @@ class RivenStat:
 
 @dataclass(frozen=True)
 class RivenCard:
-    """Card já interpretado. rank (0 a 8) é None quando não foi lido."""
+    """Card já interpretado. rank (0 a 8) é None quando não foi lido.
+
+    title é o nome completo lido no card ("Torid Acri-cronicron"), se houver.
+    """
 
     weapon: str
     stats: tuple[RivenStat, ...]
     rank: int | None = MAX_RANK
+    title: str = ""
 
 
 @dataclass(frozen=True)
@@ -90,6 +94,11 @@ class RivenGrade:
     rank_inferred: bool
     stats: tuple[StatGrade, ...]
     overall: float
+    title: str = ""
+
+    @property
+    def name(self) -> str:
+        return self.title or self.weapon
 
 
 def stat_range(display_base: float, rank: int, multiplier: float) -> tuple[float, float]:
@@ -196,6 +205,7 @@ def evaluate(card: RivenCard, data: RivenData) -> RivenGrade:
         card.rank is None,
         tuple(grades),
         sum(g.grade for g in grades) / len(grades),
+        card.title,
     )
 
 
