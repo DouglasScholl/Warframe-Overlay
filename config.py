@@ -54,6 +54,9 @@ class Config:
     game_window_title: título exato da janela do jogo, usado só para saber
         onde ela está (posição e tamanho).
     window_poll_ms: intervalo entre consultas da posição da janela do jogo.
+    hover_box: tamanho (largura, altura), em fração da janela do jogo, da área
+        lida ao redor do cursor para achar o nome do item. Valor provisório,
+        a calibrar com prints reais.
     eelog_path: caminho do EE.log; None usa %LocalAppData%\\Warframe\\EE.log.
     eelog_mission_pattern: regex que identifica a missão atual em uma linha do
         EE.log, com o grupo nomeado (?P<mission>...). NÃO INVENTAR: fica None
@@ -65,6 +68,7 @@ class Config:
     regions: dict[str, Region] = field(default_factory=_default_regions)
     game_window_title: str = "Warframe"
     window_poll_ms: int = 500
+    hover_box: tuple[float, float] = (0.30, 0.20)
     eelog_path: Path | None = None
     eelog_mission_pattern: str | None = None
 
@@ -75,6 +79,8 @@ class Config:
             raise ValueError("game_window_title não pode ser vazio")
         if self.window_poll_ms < 100:
             raise ValueError("window_poll_ms deve ser >= 100")
+        if not all(0 < value <= 1 for value in self.hover_box):
+            raise ValueError("hover_box deve ter frações entre 0 e 1")
         if self.eelog_mission_pattern is not None:
             compile_mission_pattern(self.eelog_mission_pattern)
 

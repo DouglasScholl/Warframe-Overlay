@@ -3,7 +3,8 @@
 Abre a janela do overlay sobre o jogo e o ícone na bandeja. Ciclos do mundo,
 Baro e a tabela de drops vêm de APIs públicas. O mapa atual vem do EE.log
 (quando a regex estiver calibrada) ou da escolha manual pela bandeja. A leitura
-de tela (riven, preço) ainda não está ligada aos painéis.
+de tela do riven ainda não está ligada. O preço usa a posição do cursor (lida
+pelo Qt) e OCR ao redor dele.
 
 Uso:
     python main.py          acompanha a janela do jogo
@@ -23,7 +24,8 @@ from config import DEFAULT_CONFIG, Config
 from core.drops import Drop, DropTableLoader, Mission, Rotation, default_cache_dir
 from core.eelog import EELogTail, MissionMatcher, MissionWatcher, default_log_path
 from core.game_window import Rect, find_game_rect, to_logical
-from core.market import ItemPrice
+from core.hover import CursorState, HoverWorker
+from core.market import ItemPrice, MarketClient
 from core.riven import RivenGrade, StatGrade
 from core.worldstate import (
     BaroStatus,
@@ -32,6 +34,7 @@ from core.worldstate import (
     WorldStateClient,
     WorldStatePoller,
 )
+from ui.cursor import CursorTracker
 from ui.mission import MissionController
 from ui.overlay import OverlayWindow
 from ui.signals import OverlaySignals
@@ -102,6 +105,24 @@ def start_mission_tracking(
     return controller
 
 
+def start_hover_pricing(config: Config, signals: OverlaySignals, app: QApplication) -> None:
+    """Liga o preço por hover: cursor lido pelo Qt, OCR e market em outra thread."""
+    cursor = CursorState()
+    tracker = CursorTracker(cursor, round(1000 / config.reads_per_second), parent=app)
+    worker = HoverWorker(
+        MarketClient(default_cache_dir()),
+        cursor.get,
+        lambda: find_game_rect(config.game_window_title),
+        signals.price_changed.emit,
+        lambda note: signals.price_note_changed.emit(f"⚠ {note}" if note else ""),
+        config.hover_box,
+        config.reads_per_second,
+    )
+    app.aboutToQuit.connect(worker.stop)
+    tracker.start()
+    worker.start()
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     demo = "--demo" in args
@@ -132,6 +153,7 @@ def main(argv: list[str] | None = None) -> int:
         app.aboutToQuit.connect(poller.stop)
         poller.start()
         start_mission_tracking(config, signals, tray, app)
+        start_hover_pricing(config, signals, app)
     tracker.start()
     return app.exec()
 

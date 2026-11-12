@@ -15,6 +15,7 @@ MODULES = [
     "core.drops",
     "core.game_window",
     "core.http",
+    "core.hover",
 ]
 
 
