@@ -2,10 +2,11 @@ from datetime import UTC, datetime, timedelta
 
 from PySide6.QtCore import Qt
 
-from core.drops import Drop, Mission, Rotation
 from core.game_window import Rect
 from core.market import ItemPrice
 from core.riven import RivenGrade, StatGrade
+from core.screens import RewardTag
+from ui.mission_loot import MissionLoot
 from core.worldstate import BaroStatus, WorldCycle
 from ui.overlay import OverlayWindow
 from ui.signals import OverlaySignals
@@ -32,7 +33,7 @@ def test_has_one_panel_per_module_hidden_until_data(qapp) -> None:
     assert [p.title for p in overlay.panels()] == [
         "Riven",
         "Preço",
-        "Mapa e drops",
+        "Mapa e recursos",
         "Ciclos",
         "Baro Ki'Teer",
     ]
@@ -48,11 +49,9 @@ def test_signals_fill_panels(qapp) -> None:
         StatGrade("Critical Chance", "%", 200.5, False, 180.4, 220.5, 50.1),
         StatGrade("Damage to Grineer", "", -0.05, True, 0.04, 0.05, 0.0),
     )
-    signals.riven_changed.emit(RivenGrade("Braton", 8, True, stats, 25.05))
+    signals.riven_changed.emit([RivenGrade("Braton", 8, True, stats, 25.05)])
     signals.price_changed.emit(ItemPrice("Item X", 15))
-    signals.drops_changed.emit(
-        Mission("Planeta", "Nó", "Modo", False, (Rotation("A", (Drop("Item A", "Rare", 7.69),)),))
-    )
+    signals.drops_changed.emit(MissionLoot("Nó (Lua)", "Lua", ("Ferrite", "Rubedo"), ("Lua Thrax Plasm",)))
     now = datetime.now(UTC)
     signals.cycles_changed.emit([WorldCycle("Cetus", "night", now + timedelta(minutes=26, seconds=30))])
     signals.baro_changed.emit(
@@ -65,10 +64,63 @@ def test_signals_fill_panels(qapp) -> None:
         "-0.05 Damage to Grineer: 0  (maldição, 0.04 a 0.05)"
     )
     assert overlay.market.text() == "Item X: 15p"
-    assert overlay.drops.text() == "Nó (Planeta) · Modo\nRotação A\n  Item A  7.69%"
+    assert overlay.drops.text() == (
+        "Nó (Lua)\nSó neste nó: Lua Thrax Plasm\nRecursos de Lua:\n  Ferrite\n  Rubedo"
+    )
     assert overlay.cycles.text() == "Cetus: night · 26m"
     assert overlay.baro.text() == "Relay · sai em 5h 29m"
     assert not any(p.isHidden() for p in overlay.panels())
+
+
+def test_two_rivens_are_compared(qapp) -> None:
+    overlay = OverlayWindow()
+    signals = OverlaySignals()
+    overlay.connect_signals(signals)
+    acri = RivenGrade(
+        "Torid", 8, True,
+        (StatGrade("Critical Damage", "%", 147.0, False, 121.5, 148.5, 94.4),
+         StatGrade("Ammo Maximum", "%", -41.5, True, 40.5, 49.5, 88.4)),
+        78.0, "Torid Acri-cronicron",
+    )
+    zeti = RivenGrade(
+        "Torid", 8, True, (StatGrade("Weapon Recoil", "%", -87.3, False, 72.9, 89.1, 88.9),),
+        60.0, "Torid Zeti-cronitron",
+    )
+    signals.riven_changed.emit([acri, zeti])
+    assert overlay.riven.text() == (
+        "Melhor roll: Torid Acri-cronicron (+18)\n"
+        "Selecionado: Torid Acri-cronicron · rank 8 (deduzido) · nota 78\n"
+        "  +147% Critical Damage: 94\n"
+        "  -41.5% Ammo Maximum: 88  (maldição)\n"
+        "Outro: Torid Zeti-cronitron · rank 8 (deduzido) · nota 60\n"
+        "  -87.3% Weapon Recoil: 89"
+    )
+    signals.riven_changed.emit([zeti, zeti])
+    assert overlay.riven.text().startswith("Empate nas notas")
+    signals.riven_changed.emit([])
+    assert overlay.riven.isHidden()
+
+
+def test_reward_labels_sit_under_each_reward(qapp) -> None:
+    overlay = OverlayWindow()
+    signals = OverlaySignals()
+    overlay.connect_signals(signals)
+    overlay.set_game_rect(Rect(0, 0, 1440, 900))
+    signals.rewards_changed.emit(
+        [
+            RewardTag("Burston Prime Receiver", ItemPrice("Burston Prime Receiver", 3), 15, 0.31, 0.5),
+            RewardTag("Paris Prime String", ItemPrice("Paris Prime String", None), 15, 0.69, 0.5),
+            RewardTag("Outro", ItemPrice("Outro", None, "tempo esgotado"), None, 0.5, 0.5),
+        ]
+    )
+    assert overlay.rewards.texts() == ["3p\n15 ducats", "sem vendedor online\n15 ducats", "preço: tempo esgotado"]
+    first, second = overlay.rewards._labels[0], overlay.rewards._labels[1]
+    assert abs((first.x() + first.width() / 2) - 0.31 * 1440) <= 1
+    assert abs((second.x() + second.width() / 2) - 0.69 * 1440) <= 1
+    assert first.y() == second.y() == 450
+
+    signals.rewards_changed.emit([])
+    assert overlay.rewards.texts() == []
 
 
 def test_baro_not_arrived_yet(qapp) -> None:

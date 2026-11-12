@@ -41,6 +41,7 @@ class MarketDataError(Exception):
 class MarketItem:
     name: str
     slug: str
+    ducats: int | None = None
 
 
 @dataclass(frozen=True)
@@ -163,7 +164,14 @@ def parse_items(body: bytes) -> MarketItems:
     items = []
     for raw in data:
         try:
-            items.append(MarketItem(str(raw["i18n"]["en"]["name"]), str(raw["slug"])))
+            ducats = raw.get("ducats")
+            items.append(
+                MarketItem(
+                    str(raw["i18n"]["en"]["name"]),
+                    str(raw["slug"]),
+                    int(ducats) if isinstance(ducats, (int, float)) else None,
+                )
+            )
         except (KeyError, TypeError):
             continue
     if not items:

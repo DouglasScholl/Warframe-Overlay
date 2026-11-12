@@ -30,7 +30,8 @@ Implementado em `core/riven_card.py`, a partir das linhas do OCR da região `riv
 - **Stats**: de 2 a 4 linhas no formato `<sinal><número><%> <nome>`. O número aceita vírgula ou ponto. Stats de facção aparecem como multiplicador (`x1,05` vale +0,05).
 - **Rank**: vem do custo do mod no canto do card (10 no rank 0, 18 no rank 8). Quando o OCR não lê o custo, o avaliador deduz o rank pelo próprio valor dos stats, tentando primeiro 8 e depois 0, que é como quase todo riven está.
 - **Sinal**: quando o OCR perde o `-` de uma maldição, o avaliador testa as duas hipóteses e fica com a coerente.
-- **Card em destaque**: havendo mais de um card legível, vale o de texto maior. Na tela de reroll, o card antigo fica apagado e normalmente não é lido.
+- **Dois cards**: na tela de reroll ficam o card selecionado (no centro, texto maior) e o outro (apagado, ao lado). Os dois são lidos e o painel mostra a nota de cada um e qual é o melhor roll. "Melhor" aqui é só a maior nota média: não considera se os stats servem para a arma.
+- **Nomes curtos de arma**: existe uma arma chamada "Bo", e o fim de "Fire Rate (x2 for Bows)" era lido como um riven dela. Nomes de até 3 letras só valem como palavra inteira.
 
 ## De onde vêm os dados
 

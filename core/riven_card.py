@@ -28,6 +28,7 @@ _STAT = re.compile(
     r"^\s*(?P<sign>[+\-−–—xX×]?)\s*(?P<number>\d{1,4}(?:[.,]\d{1,2})?)\s*(?P<unit>[%s]?)\s*"
     r"(?P<name>[A-Za-z].*)$"
 )
+_LOOKS_LIKE_STAT = re.compile(r"^\s*[+\-−–—xX×]?\s*\d")
 _DRAIN = re.compile(r"^(1[0-8])\D{0,2}$")
 MIN_DRAIN = 10  # custo de um riven no rank 0; cada rank soma 1
 
@@ -99,25 +100,41 @@ def _same_column(a: _Row, b: _Row) -> bool:
     return abs(a.center_x - b.center_x) < 0.6 * max(a.box.width, b.box.width)
 
 
-def _find_title(rows: list[_Row], first_stat: _Row, data: RivenData) -> tuple[str, _Row] | None:
-    """Título logo acima dos stats, em uma ou duas linhas. Devolve (arma, linha de cima)."""
+def _find_title(
+    rows: list[_Row], first_stat: _Row, data: RivenData
+) -> tuple[str, str, _Row] | None:
+    """Título acima dos stats, em uma ou duas linhas.
+
+    Devolve (arma, texto do título, linha de cima). Olha até quatro linhas
+    acima, porque um stat não reconhecido (ou a segunda metade de um stat
+    quebrado) pode ficar entre o título e o primeiro stat lido.
+    """
     height = first_stat.box.height
     above = [
         row
         for row in rows
         if row.bottom <= first_stat.box.top + 0.4 * height
-        and first_stat.box.top - row.bottom < 3.5 * height
+        and first_stat.box.top - row.bottom < 5.5 * height
         and _same_column(row, first_stat)
         and row is not first_stat
     ]
     above.sort(key=lambda r: -r.box.top)  # de baixo para cima
-    candidates = [(row.text, row) for row in above[:2]]
-    if len(above) >= 2:
-        candidates.insert(0, (f"{above[1].text} {above[0].text}", above[1]))
+    above = above[:4]
+    # Uma linha, ou duas vizinhas (título quebrado), começando pelas mais próximas.
+    candidates: list[tuple[str, _Row]] = []
+    for index, row in enumerate(above):
+        # A segunda metade de um título não tem dígitos; uma linha com dígitos
+        # é resto de stat e não deve ser colada ao título.
+        if index + 1 < len(above) and not any(char.isdigit() for char in row.text):
+            upper = above[index + 1]
+            candidates.append((f"{upper.text} {row.text}", upper))
+        candidates.append((row.text, row))
     for text, top_row in candidates:
+        if _LOOKS_LIKE_STAT.match(text):
+            continue
         weapon = data.find_weapon_prefix(text)
         if weapon is not None:
-            return weapon.name, top_row
+            return weapon.name, text, top_row
     return None
 
 
@@ -135,6 +152,11 @@ def _find_rank(lines: list[TextLine], title: _Row, last_stat: _Row) -> int | Non
         if above_title and to_the_right and inside:
             return int(match[1]) - MIN_DRAIN
     return None
+
+
+def _clean_title(text: str) -> str:
+    """Título para exibir: une o hífen de um título quebrado em duas linhas."""
+    return re.sub(r"-\s+", "-", " ".join(text.split()))
 
 
 @dataclass(frozen=True)
@@ -168,9 +190,9 @@ def parse_cards(lines: list[TextLine], data: RivenData) -> list[ParsedCard]:
         title = _find_title(rows, block[0][0], data)
         if title is None:
             continue
-        weapon, title_row = title
+        weapon, title_text, title_row = title
         rank = _find_rank(lines, title_row, block[-1][0])
-        card = RivenCard(weapon, tuple(stat for _, stat in block), rank)
+        card = RivenCard(weapon, tuple(stat for _, stat in block), rank, _clean_title(title_text))
         found.append(ParsedCard(card, title_row.box.height))
     return sorted(found, key=lambda parsed: -parsed.title_height)
 

@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em 2026-11-12. Este arquivo acompanha o que está pronto e o que falta; atualize ao fim de cada tarefa.
+Atualizado em 2026-11-13. Este arquivo acompanha o que está pronto e o que falta; atualize ao fim de cada tarefa.
 
 ## Pronto
 
@@ -11,32 +11,37 @@ Atualizado em 2026-11-12. Este arquivo acompanha o que está pronto e o que falt
 | Janela do overlay | `ui/` | Transparente, sem borda, no topo, click-through, 5 painéis, bandeja |
 | Acompanhar a janela do jogo | `core/game_window.py`, `ui/tracker.py` | Só consultas de geometria, por polling |
 | Captura de tela | `core/screen.py` | `mss`, por região, hash para detectar mudança |
-| OCR | `core/ocr.py`, `tools/ocr_bench.py` | RapidOCR em thread própria, com tempos medidos |
+| OCR | `core/ocr.py`, `tools/ocr_bench.py` | RapidOCR em **um núcleo**, detector limitado a 960 px, sem ampliar nem mexer no contraste |
+| Leitor de tela único | `core/screens.py` | Uma thread. Lê o cabeçalho da tela 1 vez por segundo (~60 ms) e só faz OCR completo na tela de mods, na de recompensas de relíquia e no inventário |
 | Ciclos do mundo e Baro | `core/worldstate.py` | warframestat.us, cache de 60 s, ligado aos painéis |
-| Mapa atual pelo EE.log | `core/eelog.py`, `config.py` | Regex calibradas com log real (missão solo, missão em esquadrão, volta para a nave). **Ligado por padrão**; `eelog_mission_pattern=None` desliga |
-| Tabela de drops | `core/drops.py` | JSON do WFCD, cache em disco validado por hash |
-| Avaliador de riven | `core/riven_card.py`, `core/riven.py`, `core/riven_data.py`, `docs/RIVEN.md` | Lê o card da tela, deduz rank e sinal, dá nota com o multiplicador único 1,2 (a disposição por arma acabou no Hotfix 44.1.3). Conferido com 4 cards reais. Ligado |
-| Preço no warframe.market | `core/market.py` | API v2: lista de itens em cache de 24 h, menor venda online, 3 req/s, cache de preço de 60 s |
-| Fluxo de hover | `core/hover.py`, `ui/cursor.py` | Cursor lido pelo Qt, OCR ao redor dele quando o mouse para, nome mais próximo do cursor, preço no painel. Testado com recortes de prints reais; **nunca rodou com captura ao vivo** |
-| Atalhos para Windows | `instalar.bat`, `iniciar.bat`, `iniciar_demo.bat` | Criam o `.venv` e abrem o overlay com duplo clique. **Nunca executados** (escritos em Linux) |
-| Mapa e drops na tela | `ui/mission.py` | Escolha manual pela bandeja (plano B) funcionando |
+| Mapa atual pelo EE.log | `core/eelog.py`, `config.py` | Regex calibradas com log real. **Funcionou ao vivo no Windows** (Yuvarium detectado) |
+| Recursos do mapa | `core/resources.py`, `ui/mission.py` | Recursos do planeta e do nó, tirados da descrição pública dos itens (WFCD). Substituiu a lista de recompensas por rotação |
+| Tabela de drops | `core/drops.py` | Só alimenta a lista da escolha manual de missão |
+| Avaliador de riven | `core/riven_card.py`, `core/riven.py`, `core/riven_data.py`, `docs/RIVEN.md` | Lê um ou dois cards, dá nota e, na tela de reroll, compara os dois e aponta o melhor roll |
+| Preço das recompensas de relíquia | `core/screens.py`, `ui/rewards.py` | Preço do market e ducats desenhados embaixo de cada recompensa, enquanto a tela estiver aberta |
+| Preço no warframe.market | `core/market.py` | API v2: lista de itens (com ducats) em cache de 24 h, menor venda online, 3 req/s, cache de preço de 60 s |
+| Preço por hover | `core/hover.py`, `ui/cursor.py` | Só em telas de inventário. **Nunca visto funcionando nessa tela** |
+| Atalhos para Windows | `instalar.bat`, `iniciar.bat`, `iniciar_demo.bat` | **Funcionaram** |
+| Janela do overlay | `ui/overlay.py` | **Funcionou ao vivo** sobre o jogo. Fica fora das capturas de tela (`hide_from_capture`) |
 
-## Falta implementar (MVP)
+## Falta implementar
 
-- [ ] Plano B por OCR do nome da missão: o texto fica no rodapé da tela de TAB e da tela de fim de missão, no formato `YUVARIUM (LUA) - OROKIN - CONJUNCTION SURVIVAL`, e o OCR o lê sem espaços. Ainda não implementado (o EE.log já cobre o caso)
-- [ ] Preço de todas as recompensas de uma vez na tela de relíquias (hoje só a que está sob o cursor)
+- [ ] Plano B por OCR do nome da missão (o EE.log já cobre o caso)
+- [ ] Preço por hover no inventário comum: falta um print dessa tela para conferir cabeçalho e posição dos nomes
 
 ## Precisa do Douglas
 
-- [ ] **Testar no Windows** (conta de teste): `instalar.bat`, `iniciar_demo.bat` e depois `iniciar.bat` com o jogo aberto. Dizer se os painéis aparecem sobre o jogo, se os cliques atravessam e o que a janela preta mostra.
-- [ ] Confirmar o **título exato da janela do jogo** (`game_window_title`, hoje `"Warframe"` por suposição). Se o overlay não aparecer com o jogo aberto, é o primeiro suspeito.
+- [ ] **Testar a versão nova** (conta de teste) e dizer: os travamentos sumiram? A comparação de rivens aparece na tela de reroll? Os preços ficam embaixo de cada recompensa de relíquia?
+- [ ] Se o riven der erro, copiar da janela preta a linha que começa com `riven:` (ela traz o que o OCR leu).
+- [ ] Um print do **inventário comum** com o mouse sobre um item, para o preço por hover.
 - [ ] Mais prints de riven, quando der: shotgun, pistola ou corpo a corpo, um com rank intermediário, um com 2 bônus + 1 maldição, um com 3 bônus sem maldição e um com maldição de facção.
+- [ ] Lembrete: com `hide_from_capture` ligado, prints e gravações **não mostram o overlay**. Para mandar um print com o overlay, mudar para `False` em `config.py`.
 
 ## Amostras reais já recebidas (2026-11-12)
 
 Nenhuma imagem ou log foi guardado no repositório. Os testes usam a saída do OCR (texto e posição) e linhas de log filtradas, sem nomes de jogadores nem IPs.
 
-- 7 prints em 1440x900, jogo em inglês: fim de missão, TAB em missão, recompensas de relíquia, tela de mods com riven sob o mouse (2) e tela de reroll (2).
+- 9 prints em 1440x900, jogo em inglês: fim de missão, TAB em missão, recompensas de relíquia (2), tela de mods com riven sob o mouse (2) e tela de reroll (3). Os dois últimos já com o overlay rodando ao vivo.
 - 1 `EE.log` com duas missões solo (Mariana, Plains of Eidolon) e uma fenda em esquadrão (Yuvarium).
 
 ## O que os EE.log reais mostraram (2026-11-12)
@@ -50,40 +55,44 @@ O conteúdo do log não foi guardado no repositório, porque traz dados pessoais
 - **Nem toda missão tem tabela de drops**: Mariana (extermínio) e Plains of Eidolon (mundo aberto) não constam em `missionRewards.json`; Yuvarium (sobrevivência) consta.
 - **Ambiente do Douglas**: borderless, DX11, monitor 1440x900, cliente Steam, jogo em inglês a partir do segundo log. O Windows usa vírgula como separador decimal, e o jogo segue isso mesmo em inglês (`+11,8%`).
 
+## Primeiro teste ao vivo no Windows (2026-11-12)
+
+Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e preço por hover. Problemas relatados e o que foi feito:
+
+| Problema | Causa | Correção |
+| --- | --- | --- |
+| Lentidão e microtravamentos no jogo | Dois OCRs rodando o tempo todo, cada um usando todos os núcleos | Um leitor só, OCR em um núcleo, processo em prioridade abaixo do normal, e OCR completo apenas nas telas que interessam |
+| Riven dando "stat desconhecido" quase sempre | Com o cursor sobre o card, o resto de linha "Bows)" era lido como a arma "Bo" | Nomes curtos de arma só valem como palavra inteira; título procurado mais acima; nome de stat aceito mesmo com texto colado depois |
+| Riven sem comparação entre as duas opções | Só o card em destaque era lido; o apagado ficava ilegível por causa do ajuste de contraste | Sem ajuste de contraste os dois são lidos; o painel mostra os dois e o melhor roll |
+| Mapa mostrando relíquias | O painel listava as recompensas por rotação | Passou a listar os recursos do planeta e do nó |
+| Preço da relíquia piscando, pequeno e no canto | Dependia do cursor parado e de um painel fixo | Preço e ducats embaixo de cada recompensa, fixos enquanto a tela estiver aberta |
+
 ## Nunca testado em ambiente real
 
-Tudo abaixo só rodou em Linux sem tela, com dublês nos testes:
-
-- Os arquivos `.bat`.
-- Click-through, transparência e ícone da bandeja no Windows.
-- `find_game_rect` (ctypes/Win32) e a conversão de DPI com escala diferente de 100% ou mais de um monitor.
-- Captura com `mss`.
-- O avaliador de riven e o preço por hover com captura ao vivo (só foram testados com recortes dos prints).
-- Abertura do `EE.log` com compartilhamento total no Windows (`CreateFileW`); em Linux os testes usam o `open` comum.
-- Janela de "Escolher missão…" (os testes usam um dublê no lugar do diálogo).
-- OCR na fonte do jogo (só texto sintético até agora; nele "Zoom" já virou "Z00m").
+- A versão nova inteira: leitor único, comparação de rivens, etiquetas de preço, exclusão do overlay das capturas. Tudo foi testado só com recortes dos prints.
+- `find_game_rect` com escala de DPI diferente de 100% ou mais de um monitor.
+- OCR em resoluções diferentes de 1440x900.
 
 ## Pendências técnicas
 
-- **Resolução**: a calibração será feita em 1440x900 (16:10). Em 16:9 a interface do jogo pode se posicionar diferente; 1920x1080 fica como não verificado.
-- **Custo de CPU do OCR**: a região do riven (94% x 48% da tela) leva de 550 a 1200 ms por leitura em 4 vCPUs, então na prática lê cerca de uma vez por segundo, e roda o tempo todo com o jogo aberto. O recorte do hover leva de 200 a 300 ms. São duas threads de OCR independentes. Falta um jeito barato de saber se a tela atual é a de mods antes de gastar OCR.
-- **Detecção de mudança por hash exato**: se o fundo do jogo se mexer atrás do texto, toda leitura conta como mudança. Avaliar com prints se precisa de comparação tolerante.
-- **Overlay dentro da captura**: se um painel ficar sobre uma região lida, o OCR lê o próprio overlay. Resolver no posicionamento dos painéis.
-- **Posição dos painéis**: empilhados no canto superior esquerdo, provisoriamente.
-- **Overlay visível com o jogo em segundo plano**: hoje só some se o jogo fechar ou minimizar, não ao trocar de janela.
-- **Baro**: o inventário não é lido (a amostra real veio com `inventory: []`, pois ele estava ausente). Precisa de uma resposta capturada com o Baro presente.
-- **Ciclos**: a contagem regressiva só atualiza a cada 60 s, junto com a consulta à API.
-- **EE.log**: a rotação só é percebida quando o arquivo novo fica menor que a posição já lida. A missão aparece já ao escolher o nó no mapa, antes de a missão começar, e só é limpa ao voltar para a nave (não em relays, dojo ou cidades).
-- **Painel de drops**: mostra os 6 itens mais prováveis por rotação; pode ficar alto (3 rotações). Sem filtro por raridade.
-- **Hover**: a área lida é 22% x 34% da janela ao redor do cursor, e vale o nome mais próximo dele, até 7% da largura e 15% da altura de distância. Medido em dois prints (grade de fim de missão e recompensas de relíquia); o inventário comum ainda não foi visto.
-- **Hover e CPU**: o OCR roda a cada parada do mouse dentro do jogo, em qualquer tela. Avaliar um atalho ou detecção de tela (inventário/recompensa) para não gastar CPU em missão.
-- **Market, itens com rank** (mods, arcanos): a API devolve o campo `rank` em cada oferta e o overlay mostra o menor preço entre todos os ranks, normalmente o do rank 0.
-- **Market**: sem nova tentativa em erro (o erro fica 60 s em cache); só PC, sem filtro de plataforma/crossplay; não mostra quantidade nem média.
-- **Distribuição**: ainda exige Python instalado. Próximo passo combinado: `.exe` com PyInstaller gerado pelo GitHub Actions em Windows (o CI também rodaria os testes no Windows pela primeira vez).
-- **Config em arquivo**: hoje a config é só código (`DEFAULT_CONFIG`); não há `config.toml`.
+- **Custo de CPU**: fora das telas de interesse, cerca de 60 a 80 ms por segundo em um núcleo (leitura do cabeçalho). Na tela de mods, uma leitura de ~1 s a cada 2 s. Na de recompensas, 100 a 300 ms por segundo, mais as consultas de preço na primeira vez. Medido em 4 vCPUs na nuvem; falta medir o efeito no FPS real.
+- **Reconhecimento da tela pelo cabeçalho**: se outro programa cobrir o canto superior esquerdo, o overlay não reconhece a tela e não lê nada. Os próprios painéis começam abaixo do cabeçalho e, com `hide_from_capture`, nem aparecem na captura.
+- **Exclusão das capturas** (`SetWindowDisplayAffinity`) exige Windows 10 versão 2004 ou mais novo. Em versão mais antiga a chamada falha em silêncio e os painéis podem ser lidos pelo OCR.
+- **Comparação de rivens**: "melhor roll" é só a maior nota média, ou seja, a sorte do roll. Não considera se os stats servem para a arma.
+- **Rank de riven**: quando o custo do mod não é lido, é deduzido pelos valores (8, depois 0, depois os demais).
+- **Recursos do mapa**: vêm do texto "Location:" da descrição de cada recurso. Recursos de mundo aberto, de Railjack e os que dependem de inimigo específico não entram. Em Lua aparece "Copernics", que parece erro do dado de origem.
+- **Etiquetas de preço**: posição vertical fixa em 50% da altura, calibrada em 1440x900 com 1 e 4 recompensas.
+- **Market, itens com rank** (mods, arcanos): o preço é o menor entre todos os ranks.
+- **Market**: sem nova tentativa em erro (o erro fica 60 s em cache); só PC.
+- **EE.log**: a rotação só é percebida quando o arquivo novo fica menor que a posição já lida. A missão aparece já ao escolher o nó e só é limpa ao voltar para a nave.
+- **Posição dos painéis**: coluna à esquerda, a partir de 10% da altura.
+- **Overlay visível com o jogo em segundo plano**: só some se o jogo fechar ou minimizar.
+- **Baro**: o inventário não é lido.
+- **Ciclos**: a contagem regressiva só atualiza a cada 60 s.
+- **Config em arquivo**: a config é só código (`DEFAULT_CONFIG`).
+- **Distribuição**: ainda exige Python instalado. Próximo passo combinado: `.exe` via GitHub Actions.
 - **`requirements.txt` sem versões fixadas.** Testado com PySide6 6.12, mss 10.2, rapidocr-onnxruntime 1.4.4, Python 3.12.
-- **Riven**: fórmula conferida com 4 cards reais (12 stats, todos dentro do range). Ainda sem exemplo de 2 bônus + 1 maldição e de 3 bônus sem maldição; ver "Suposições em aberto" em `docs/RIVEN.md`. Kitguns e armas de companheiros não são avaliados (não constam em `/weapons` do WFCD).
-- **API do WFCD instável**: em 2026-11-12 `api.warframestat.us` respondeu timeout e 502 em algumas chamadas. Os erros são tratados, mas não há nova tentativa antes do próximo ciclo.
+- **Código sem uso**: `OcrWorker` (em `core/ocr.py`) e `RivenTrigger` (em `core/riven.py`) foram substituídos pelo leitor único e podem ser removidos.
 
 ## Ambiente de desenvolvimento na nuvem
 
