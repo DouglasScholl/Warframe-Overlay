@@ -1,0 +1,110 @@
+from PySide6.QtCore import Qt
+
+from core.drops import Drop
+from core.game_window import Rect
+from core.market import ItemPrice
+from core.riven import RivenGrade
+from core.worldstate import BaroStatus, WorldCycle
+from ui.overlay import OverlayWindow
+from ui.signals import OverlaySignals
+from ui.tracker import GameWindowTracker
+from ui.tray import TrayIcon
+
+
+def test_window_is_frameless_topmost_and_click_through(qapp) -> None:
+    flags = OverlayWindow().windowFlags()
+    assert flags & Qt.WindowType.FramelessWindowHint
+    assert flags & Qt.WindowType.WindowStaysOnTopHint
+    assert flags & Qt.WindowType.WindowTransparentForInput
+    assert flags & Qt.WindowType.WindowDoesNotAcceptFocus
+
+
+def test_window_is_transparent(qapp) -> None:
+    overlay = OverlayWindow()
+    assert overlay.testAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+    assert overlay.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+
+def test_has_one_panel_per_module_hidden_until_data(qapp) -> None:
+    overlay = OverlayWindow()
+    assert [p.title for p in overlay.panels()] == [
+        "Riven",
+        "Preço",
+        "Mapa e drops",
+        "Ciclos",
+        "Baro Ki'Teer",
+    ]
+    assert all(p.isHidden() for p in overlay.panels())
+
+
+def test_signals_fill_panels(qapp) -> None:
+    overlay = OverlayWindow()
+    signals = OverlaySignals()
+    overlay.connect_signals(signals)
+
+    signals.riven_changed.emit(RivenGrade("bom roll"))
+    signals.price_changed.emit(ItemPrice("Item X", 15))
+    signals.drops_changed.emit("Missão Y", [Drop("Item A", 0.25)])
+    signals.cycles_changed.emit([WorldCycle("Ciclo", "dia", "12:00")])
+    signals.baro_changed.emit(BaroStatus(True, "Relay", "amanhã"))
+
+    assert overlay.riven.text() == "bom roll"
+    assert overlay.market.text() == "Item X: 15p"
+    assert overlay.drops.text() == "Missão Y\nItem A  25.0%"
+    assert overlay.cycles.text() == "Ciclo: dia (até 12:00)"
+    assert overlay.baro.text() == "Em Relay até amanhã"
+    assert not any(p.isHidden() for p in overlay.panels())
+
+
+def test_none_clears_panel(qapp) -> None:
+    overlay = OverlayWindow()
+    signals = OverlaySignals()
+    overlay.connect_signals(signals)
+    signals.price_changed.emit(ItemPrice("Item X", None))
+    assert overlay.market.text() == "Item X: sem ofertas"
+    signals.price_changed.emit(None)
+    assert overlay.market.isHidden()
+
+
+def test_follows_game_window_and_hides_without_it(qapp) -> None:
+    overlay = OverlayWindow()
+    assert not overlay.isVisible()
+
+    overlay.set_game_rect(Rect(100, 50, 1280, 720))
+    assert overlay.isVisible()
+    geo = overlay.geometry()
+    assert (geo.x(), geo.y(), geo.width(), geo.height()) == (100, 50, 1280, 720)
+
+    overlay.set_game_rect(None)
+    assert not overlay.isVisible()
+
+
+def test_user_toggle_wins_over_game_window(qapp) -> None:
+    overlay = OverlayWindow()
+    overlay.set_game_rect(Rect(0, 0, 800, 600))
+    overlay.toggle()
+    assert not overlay.isVisible()
+    overlay.set_game_rect(Rect(10, 10, 800, 600))
+    assert not overlay.isVisible()
+    overlay.toggle()
+    assert overlay.isVisible()
+
+
+def test_tray_toggles_overlay_and_updates_label(qapp) -> None:
+    overlay = OverlayWindow()
+    overlay.set_game_rect(Rect(0, 0, 800, 600))
+    tray = TrayIcon(overlay)
+    assert tray.toggle_action.text() == "Ocultar overlay"
+    tray.toggle_action.trigger()
+    assert not overlay.isVisible()
+    assert tray.toggle_action.text() == "Mostrar overlay"
+
+
+def test_tracker_emits_only_on_change(qapp) -> None:
+    rects = [Rect(0, 0, 800, 600), Rect(0, 0, 800, 600), None, None, Rect(5, 5, 800, 600)]
+    tracker = GameWindowTracker(lambda: rects.pop(0), 500)
+    seen: list[object] = []
+    tracker.rect_changed.connect(seen.append)
+    for _ in range(5):
+        tracker.poll()
+    assert seen == [Rect(0, 0, 800, 600), None, Rect(5, 5, 800, 600)]

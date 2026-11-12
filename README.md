@@ -21,10 +21,10 @@ Detalhes em [docs/REGRAS.md](docs/REGRAS.md). Instruções para agentes de códi
 
 | Caminho | Papel |
 | --- | --- |
-| `config.py` | Regiões de tela em fração (0 a 1) e frequência de leitura |
+| `config.py` | Regiões de tela em fração (0 a 1), frequência de leitura e título da janela do jogo |
 | `main.py` | Ponto de entrada |
-| `core/` | Fontes de leitura (tela, OCR, EE.log, APIs) e módulos |
-| `ui/` | Janela e painéis do overlay; só exibe |
+| `core/` | Fontes de leitura (tela, OCR, EE.log, APIs), geometria da janela do jogo e módulos |
+| `ui/` | Janela, painéis, bandeja do sistema; só exibe dados recebidos por sinais Qt |
 | `tests/` | Testes |
 
 ## Como rodar
@@ -38,11 +38,26 @@ python main.py
 ```
 
 ```bash
+python main.py --demo
+```
+
+```bash
 pytest
 ```
+
+- `python main.py` acompanha a janela do jogo: o overlay aparece quando ela existe e some quando é fechada ou minimizada.
+- `python main.py --demo` dispensa o jogo: cobre o monitor principal com dados de exemplo.
+- O ícone "WF" na bandeja mostra/oculta o overlay (clique) e encerra o programa (menu).
 
 O jogo deve estar em inglês e em modo borderless ou windowed.
 
 ## Estado
 
-Esqueleto: apenas interfaces e stubs. Nenhum módulo do MVP está implementado.
+- [x] Janela do overlay: transparente, sem borda, sempre no topo, click-through, um painel por módulo.
+- [ ] Avaliador de riven
+- [ ] Preço no warframe.market
+- [ ] Mapa atual e drops
+- [ ] Ciclos do mundo
+- [ ] Baro Ki'Teer
+
+Os painéis já existem, mas nenhuma fonte de dados está ligada a eles ainda.
