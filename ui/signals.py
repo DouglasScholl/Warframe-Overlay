@@ -1,0 +1,15 @@
+"""Sinais Qt por onde a interface recebe dados já prontos do core."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import QObject, Signal
+
+
+class OverlaySignals(QObject):
+    """Único canal de entrada de dados da UI. Emita None para limpar um painel."""
+
+    riven_changed = Signal(object)  # RivenGrade | None
+    price_changed = Signal(object)  # ItemPrice | None
+    drops_changed = Signal(str, list)  # missão, list[Drop]
+    cycles_changed = Signal(list)  # list[WorldCycle]
+    baro_changed = Signal(object)  # BaroStatus | None

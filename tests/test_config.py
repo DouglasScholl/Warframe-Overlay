@@ -25,3 +25,12 @@ def test_read_rate_must_be_between_two_and_three(rate: float) -> None:
 
 def test_read_rate_accepts_limits() -> None:
     assert Config(reads_per_second=3.0).reads_per_second == 3.0
+
+
+def test_window_tracking_defaults_and_validation() -> None:
+    assert DEFAULT_CONFIG.game_window_title == "Warframe"
+    assert DEFAULT_CONFIG.window_poll_ms == 500
+    with pytest.raises(ValueError):
+        Config(game_window_title="")
+    with pytest.raises(ValueError):
+        Config(window_poll_ms=10)

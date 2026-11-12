@@ -48,14 +48,23 @@ class Config:
 
     reads_per_second: frequência de leitura da tela (2 a 3 por segundo).
     regions: nome da região -> retângulo em frações da tela.
+    game_window_title: título exato da janela do jogo, usado só para saber
+        onde ela está (posição e tamanho).
+    window_poll_ms: intervalo entre consultas da posição da janela do jogo.
     """
 
     reads_per_second: float = 2.0
     regions: dict[str, Region] = field(default_factory=_default_regions)
+    game_window_title: str = "Warframe"
+    window_poll_ms: int = 500
 
     def __post_init__(self) -> None:
         if not MIN_READS_PER_SECOND <= self.reads_per_second <= MAX_READS_PER_SECOND:
             raise ValueError("reads_per_second deve ficar entre 2 e 3")
+        if not self.game_window_title:
+            raise ValueError("game_window_title não pode ser vazio")
+        if self.window_poll_ms < 100:
+            raise ValueError("window_poll_ms deve ser >= 100")
 
 
 DEFAULT_CONFIG = Config()
