@@ -46,3 +46,5 @@ Três fontes de leitura (tela, EE.log, APIs públicas) alimentam os módulos do 
 ## Entrega
 
 Ao terminar uma tarefa, informe: o que mudou, como rodar, o que ficou pendente.
+
+Atualize também [docs/ESTADO.md](docs/ESTADO.md), que acompanha o que está pronto e o que falta.

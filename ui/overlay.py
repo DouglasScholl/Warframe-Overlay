@@ -71,6 +71,7 @@ class OverlayWindow(QWidget):
         signals.drops_changed.connect(self.drops.update_drops)
         signals.cycles_changed.connect(self.cycles.update_cycles)
         signals.baro_changed.connect(self.baro.update_baro)
+        signals.world_note_changed.connect(self.cycles.set_note)
 
     @Slot(object)
     def set_game_rect(self, rect: Rect | None) -> None:
