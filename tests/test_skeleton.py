@@ -5,7 +5,7 @@ import importlib
 import pytest
 
 MODULES = [
-    "core.capture",
+    "core.screen",
     "core.ocr",
     "core.eelog",
     "core.riven",
