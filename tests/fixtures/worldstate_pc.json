@@ -1,0 +1,81 @@
+{
+  "timestamp": "2026-11-12T11:39:47.000Z",
+  "earthCycle": {
+    "id": "earthCycle1794484800000",
+    "activation": "2026-11-12T08:00:00.263Z",
+    "expiry": "2026-11-12T12:00:00.263Z",
+    "isDay": true,
+    "state": "day",
+    "timeLeft": "20m 0s"
+  },
+  "cetusCycle": {
+    "id": "cetusCycle1794485280000",
+    "activation": "2026-11-12T11:18:00.000Z",
+    "expiry": "2026-11-12T12:08:00.000Z",
+    "isDay": false,
+    "state": "night",
+    "timeLeft": "28m 0s",
+    "isCetus": true
+  },
+  "vallisCycle": {
+    "id": "vallisCycle1794482760000",
+    "activation": "2026-11-12T11:26:00.000Z",
+    "expiry": "2026-11-12T11:46:48.000Z",
+    "isWarm": false,
+    "state": "cold"
+  },
+  "cambionCycle": {
+    "id": "cambionCycle1794485280000",
+    "activation": "2026-11-12T11:18:00.000Z",
+    "expiry": "2026-11-12T12:08:00.000Z",
+    "timeLeft": "28m 0s",
+    "state": "vome"
+  },
+  "zarimanCycle": {
+    "id": "zarimanCycle1794485280000",
+    "activation": "2026-11-12T09:38:00.000Z",
+    "expiry": "2026-11-12T12:08:00.000Z",
+    "isCorpus": true,
+    "state": "corpus",
+    "timeLeft": "27m 54s"
+  },
+  "duviriCycle": {
+    "id": "duviriCycleanger1794484800000",
+    "activation": "2026-11-12T10:00:00.000Z",
+    "expiry": "2026-11-12T12:00:00.000Z",
+    "state": "anger",
+    "choices": [
+      {
+        "category": "normal",
+        "categoryKey": "EXC_NORMAL",
+        "choices": [
+          "Nidus",
+          "Octavia",
+          "Harrow"
+        ]
+      },
+      {
+        "category": "hard",
+        "categoryKey": "EXC_HARD",
+        "choices": [
+          "Boar",
+          "Gammacor",
+          "Anku",
+          "Gorgon",
+          "Angstrum"
+        ]
+      }
+    ]
+  },
+  "voidTrader": {
+    "id": "5d1e07a0a38e4a4fdd7cefca",
+    "activation": "2026-11-13T14:00:00.000Z",
+    "expiry": "2026-11-15T14:00:00.000Z",
+    "character": "Baro Ki'Teer",
+    "location": "Orcus Relay (Pluto)",
+    "inventory": [],
+    "psId": "5d1e07a0a38e4a4fdd7cefca0",
+    "initialStart": "1970-01-01T00:00:00.000Z",
+    "schedule": []
+  }
+}
