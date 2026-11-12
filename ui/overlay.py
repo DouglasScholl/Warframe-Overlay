@@ -9,25 +9,39 @@ from __future__ import annotations
 import sys
 
 from PySide6.QtCore import Qt, Signal, Slot
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from core.game_window import Rect
 from ui.panels import BaroPanel, CyclesPanel, DropsPanel, MarketPanel, Panel, RivenPanel
 from ui.rewards import RewardLabels
 from ui.signals import OverlaySignals
 
+# Visual inspirado na interface do jogo: fundo azul-escuro translúcido, filete
+# dourado à esquerda, títulos pequenos em maiúsculas e texto azul-claro.
 STYLE = """
 #panel {
-    background: rgba(10, 14, 20, 200);
-    border: 1px solid rgba(255, 255, 255, 40);
-    border-radius: 6px;
+    background: rgba(8, 16, 30, 205);
+    border: 1px solid rgba(120, 170, 220, 70);
+    border-left: 2px solid rgba(214, 180, 106, 220);
+    border-radius: 2px;
 }
-QLabel { color: #e8e8e8; font-size: 13px; }
-QLabel#panelTitle { color: #d4b36a; font-size: 11px; font-weight: bold; }
+QLabel {
+    color: #cfe6ff;
+    font-family: "Roboto Condensed", "Segoe UI", "Arial Narrow", sans-serif;
+    font-size: 12px;
+}
+QLabel#panelTitle {
+    color: #d6b46a;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
 """
 
 
-PANELS_TOP = 0.10  # fração da altura da janela
+# Topo de cada coluna, em fração da altura da janela.
+LEFT_TOP = 0.10  # abaixo do cabeçalho das telas de menu
+RIGHT_TOP = 0.30  # abaixo do minimapa
 WDA_EXCLUDEFROMCAPTURE = 0x00000011
 
 
@@ -71,13 +85,25 @@ class OverlayWindow(QWidget):
         self.cycles = CyclesPanel()
         self.baro = BaroPanel()
 
-        layout = QVBoxLayout(self)
-        self._layout = layout
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(8)
-        for panel in self.panels():
-            layout.addWidget(panel, alignment=Qt.AlignmentFlag.AlignLeft)
-        layout.addStretch(1)
+        # Duas colunas, longe do que o jogo mostra em missão (objetivo no canto
+        # superior esquerdo, minimapa no superior direito):
+        # - esquerda: riven e preço, que só aparecem em telas de menu;
+        # - direita, a meia altura: recursos, ciclos e Baro.
+        root = QHBoxLayout(self)
+        root.setContentsMargins(12, 0, 12, 12)
+        self._left = QVBoxLayout()
+        self._right = QVBoxLayout()
+        for column, panels, side in (
+            (self._left, (self.riven, self.market), Qt.AlignmentFlag.AlignLeft),
+            (self._right, (self.drops, self.cycles, self.baro), Qt.AlignmentFlag.AlignRight),
+        ):
+            column.setSpacing(6)
+            for panel in panels:
+                column.addWidget(panel, alignment=side)
+            column.addStretch(1)
+        root.addLayout(self._left)
+        root.addStretch(1)
+        root.addLayout(self._right)
 
         self.rewards = RewardLabels(self)
         self._user_visible = True
@@ -116,7 +142,8 @@ class OverlayWindow(QWidget):
             self.setGeometry(rect.left, rect.top, rect.width, rect.height)
             # Os painéis começam abaixo do cabeçalho da tela do jogo, que o
             # overlay lê para saber em que tela o jogador está.
-            self._layout.setContentsMargins(16, round(PANELS_TOP * rect.height), 16, 16)
+            self._left.setContentsMargins(0, round(LEFT_TOP * rect.height), 0, 0)
+            self._right.setContentsMargins(0, round(RIGHT_TOP * rect.height), 0, 0)
         self._refresh()
 
     def user_visible(self) -> bool:

@@ -85,7 +85,8 @@ Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e pr
 - **Market, itens com rank** (mods, arcanos): o preço é o menor entre todos os ranks.
 - **Market**: sem nova tentativa em erro (o erro fica 60 s em cache); só PC.
 - **EE.log**: a rotação só é percebida quando o arquivo novo fica menor que a posição já lida. A missão aparece já ao escolher o nó e só é limpa ao voltar para a nave.
-- **Posição dos painéis**: coluna à esquerda, a partir de 10% da altura.
+- **Posição dos painéis**: riven e preço à esquerda, a partir de 10% da altura (só aparecem em menus); recursos, ciclos e Baro à direita, a partir de 30% da altura (abaixo do minimapa). Valores fixos em `ui/overlay.py`; ainda não configuráveis e não vistos ao vivo em missão.
+- **Visual**: fundo azul-escuro translúcido com filete dourado e textos resumidos (nota antes do stat, recursos em linha corrida). A fonte condensada depende do que estiver instalado no Windows.
 - **Overlay visível com o jogo em segundo plano**: só some se o jogo fechar ou minimizar.
 - **Baro**: o inventário não é lido.
 - **Ciclos**: a contagem regressiva só atualiza a cada 60 s.
