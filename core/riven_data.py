@@ -1,0 +1,240 @@
+"""Dados públicos para avaliar rivens: disposição das armas e valores-base dos stats.
+
+Fonte: api.warframestat.us (dados WFCD, extraídos dos arquivos públicos do jogo).
+- /weapons: nome, categoria, tipo e disposição (`omegaAttenuation`) de cada arma.
+- /mods/search/riven: para cada tipo de riven, os stats possíveis, o valor-base
+  por rank e o texto que o jogo usa para exibi-los (`locTag`).
+
+Esses dados mudam pouco (a disposição é rebalanceada a cada poucos meses), então
+ficam em cache no disco por 24 horas.
+"""
+
+from __future__ import annotations
+
+import difflib
+import json
+import os
+import re
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+from core.http import HttpError, http_get
+
+WEAPONS_URL = (
+    "https://api.warframestat.us/weapons?language=en"
+    "&only=name,omegaAttenuation,type,category,productCategory"
+)
+MODS_URL = "https://api.warframestat.us/mods/search/riven?language=en&only=name,upgradeEntries"
+CACHE_WEAPONS = "rivenWeapons.json"
+CACHE_MODS = "rivenMods.json"
+CACHE_MAX_AGE_SECONDS = 24 * 3600
+
+# "|val|% <DT_FIRE_COLOR>Heat" -> unidade "%" e nome "Heat".
+_TEMPLATE = re.compile(r"^\|\w+\|(?P<unit>[%s]?)\s*(?:<[^>]+>)?\s*(?P<name>.+)$")
+_PARENTHETICAL = re.compile(r"\s*\([^)]*\)")
+
+
+class RivenDataError(Exception):
+    """Dados de riven inutilizáveis. Mensagem curta, própria para o overlay."""
+
+
+@dataclass(frozen=True)
+class StatInfo:
+    """Um stat possível em um tipo de riven.
+
+    base: valor-base por rank, como vem do jogo (fração; pode ser negativo).
+    name: nome exibido, sem o valor nem o ícone (ex.: "Critical Chance").
+    unit: "%" , "s" ou "".
+    buff_sign: sinal (+1 ou -1) com que o stat aparece quando é um bônus.
+    """
+
+    tag: str
+    base: float
+    name: str
+    unit: str
+    buff_sign: int
+
+    @property
+    def display_base(self) -> float:
+        """Módulo do valor-base na unidade exibida (porcentagem ou valor puro)."""
+        return abs(self.base) * (100 if self.unit == "%" else 1)
+
+
+@dataclass(frozen=True)
+class WeaponInfo:
+    name: str
+    disposition: float
+    riven_type: str
+
+
+def riven_type_for(category: str, weapon_type: str, product_category: str = "") -> str | None:
+    """Tipo de riven de uma arma, pelas categorias do WFCD. None = sem riven conhecido."""
+    if product_category == "OperatorAmps":
+        return None  # amps não têm riven
+    if category == "Primary":
+        return "Shotgun Riven Mod" if weapon_type == "Shotgun" else "Rifle Riven Mod"
+    if category == "Secondary":
+        return "Pistol Riven Mod"
+    if category == "Melee":
+        return "Zaw Riven Mod" if weapon_type == "Zaw Component" else "Melee Riven Mod"
+    if category == "Arch-Gun":
+        return "Archgun Riven Mod"
+    return None
+
+
+def _parse_stat(entry: dict) -> StatInfo:
+    first = entry["upgradeValues"][0]
+    match = _TEMPLATE.match(first["locTag"])
+    if not match:
+        raise ValueError("locTag inesperado")
+    base = float(first["value"])
+    if base == 0:
+        raise ValueError("valor-base zero")
+    sign = 1 if base > 0 else -1
+    if first.get("reverseValueSymbol"):
+        sign = -sign
+    return StatInfo(str(entry["tag"]), base, match["name"].strip(), match["unit"], sign)
+
+
+class RivenData:
+    """Armas e stats indexados para consulta."""
+
+    def __init__(
+        self, weapons: dict[str, WeaponInfo], stats: dict[str, dict[str, StatInfo]]
+    ) -> None:
+        self._weapons = weapons
+        self._stats = stats
+        # Por tipo de riven: nome exibido (e variante sem parênteses) -> stat.
+        self._names: dict[str, dict[str, StatInfo]] = {}
+        for riven_type, by_tag in stats.items():
+            names: dict[str, StatInfo] = {}
+            for stat in by_tag.values():
+                names.setdefault(stat.name.casefold(), stat)
+                names.setdefault(_PARENTHETICAL.sub("", stat.name).casefold(), stat)
+            self._names[riven_type] = names
+
+    def weapon_names(self) -> list[str]:
+        return sorted(w.name for w in self._weapons.values())
+
+    def find_weapon(self, name: str) -> WeaponInfo | None:
+        return self._weapons.get(" ".join(name.split()).casefold())
+
+    def stats_for(self, riven_type: str) -> dict[str, StatInfo]:
+        return self._stats.get(riven_type, {})
+
+    def find_stat(self, riven_type: str, text: str, cutoff: float = 0.8) -> StatInfo | None:
+        """Acha o stat pelo nome exibido, tolerando pequenos erros de OCR."""
+        names = self._names.get(riven_type, {})
+        key = " ".join(text.split()).casefold()
+        if key in names:
+            return names[key]
+        close = difflib.get_close_matches(key, names.keys(), n=1, cutoff=cutoff)
+        return names[close[0]] if close else None
+
+
+def parse_riven_data(weapons_body: bytes, mods_body: bytes) -> RivenData:
+    """Interpreta as duas respostas da API. Itens malformados são ignorados."""
+    try:
+        raw_weapons = json.loads(weapons_body)
+        raw_mods = json.loads(mods_body)
+    except ValueError as exc:
+        raise RivenDataError("dados de riven inesperados") from exc
+    if not isinstance(raw_weapons, list) or not isinstance(raw_mods, list):
+        raise RivenDataError("dados de riven inesperados")
+
+    stats: dict[str, dict[str, StatInfo]] = {}
+    for mod in raw_mods:
+        if not isinstance(mod, dict) or not mod.get("upgradeEntries"):
+            continue  # as variantes "Raw" (riven velado) vêm sem tabela
+        by_tag: dict[str, StatInfo] = {}
+        for entry in mod["upgradeEntries"]:
+            try:
+                stat = _parse_stat(entry)
+            except (KeyError, IndexError, TypeError, ValueError):
+                continue
+            by_tag[stat.tag] = stat
+        if by_tag:
+            stats[str(mod.get("name"))] = by_tag
+
+    weapons: dict[str, WeaponInfo] = {}
+    for item in raw_weapons:
+        try:
+            riven_type = riven_type_for(
+                item["category"], item["type"], str(item.get("productCategory", ""))
+            )
+            if riven_type is None or riven_type not in stats:
+                continue
+            info = WeaponInfo(str(item["name"]), float(item["omegaAttenuation"]), riven_type)
+        except (KeyError, TypeError, ValueError):
+            continue
+        weapons.setdefault(info.name.casefold(), info)
+
+    if not weapons or not stats:
+        raise RivenDataError("dados de riven inesperados")
+    return RivenData(weapons, stats)
+
+
+@dataclass(frozen=True)
+class RivenDataResult:
+    """data é None quando não há dados; note é um aviso curto para o overlay."""
+
+    data: RivenData | None
+    note: str = ""
+
+
+class RivenDataLoader:
+    """Carrega os dados de riven, com cache em disco de 24 horas.
+
+    As chamadas bloqueiam: rode load() fora da thread da interface.
+    """
+
+    def __init__(
+        self,
+        cache_dir: Path,
+        fetch: Callable[[str, float], bytes] = http_get,
+        timeout_seconds: float = 15.0,
+        now: Callable[[], float] = time.time,
+    ) -> None:
+        self._cache_dir = cache_dir
+        self._fetch = fetch
+        self._timeout = timeout_seconds
+        self._now = now
+
+    def load(self) -> RivenDataResult:
+        """Nunca levanta exceção: sem dados, devolve data=None e o motivo em note."""
+        cached, age = self._read_cache()
+        if cached and age < CACHE_MAX_AGE_SECONDS:
+            return RivenDataResult(cached)
+        try:
+            weapons_body = self._fetch(WEAPONS_URL, self._timeout)
+            mods_body = self._fetch(MODS_URL, self._timeout)
+            data = parse_riven_data(weapons_body, mods_body)
+        except (HttpError, RivenDataError) as exc:
+            if cached:
+                return RivenDataResult(cached, f"dados de riven do cache ({exc})")
+            return RivenDataResult(None, f"sem dados de riven ({exc})")
+        self._write_cache(weapons_body, mods_body)
+        return RivenDataResult(data)
+
+    def _read_cache(self) -> tuple[RivenData | None, float]:
+        weapons_path = self._cache_dir / CACHE_WEAPONS
+        mods_path = self._cache_dir / CACHE_MODS
+        try:
+            data = parse_riven_data(weapons_path.read_bytes(), mods_path.read_bytes())
+            oldest = min(os.path.getmtime(weapons_path), os.path.getmtime(mods_path))
+            return data, self._now() - oldest
+        except (OSError, RivenDataError):
+            return None, float("inf")
+
+    def _write_cache(self, weapons_body: bytes, mods_body: bytes) -> None:
+        """Grava o cache; falha de disco não impede o uso dos dados."""
+        try:
+            self._cache_dir.mkdir(parents=True, exist_ok=True)
+            for name, body in ((CACHE_WEAPONS, weapons_body), (CACHE_MODS, mods_body)):
+                temp = self._cache_dir / (name + ".tmp")
+                temp.write_bytes(body)
+                temp.replace(self._cache_dir / name)
+        except OSError:
+            pass
