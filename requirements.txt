@@ -1,0 +1,4 @@
+PySide6
+mss
+rapidocr-onnxruntime
+pytest
