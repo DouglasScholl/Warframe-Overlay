@@ -62,7 +62,7 @@ O jogo deve estar em inglês e em modo borderless ou windowed.
 - [x] Janela do overlay: transparente, sem borda, sempre no topo, click-through, um painel por módulo.
 - [x] Captura de tela por região e OCR em thread separada (ainda não ligados aos painéis; regiões por calibrar).
 - [ ] Avaliador de riven: cálculo de range e nota pronto ([docs/RIVEN.md](docs/RIVEN.md)); falta ler o card na tela (precisa de prints)
-- [ ] Preço no warframe.market
+- [x] Preço no warframe.market ao parar o mouse sobre um item (cursor lido pelo Qt + OCR; área de leitura por calibrar com prints)
 - [x] Drops por missão (dados WFCD), com escolha manual da missão pela bandeja
 - [ ] Mapa atual automático pelo `EE.log` (tail pronto; falta calibrar a regex com um trecho real)
 - [x] Ciclos do mundo (warframestat.us)

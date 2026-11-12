@@ -1,0 +1,303 @@
+{
+ "apiVersion": "0.25.0",
+ "data": [
+  {
+   "id": "566751295dcbc186f0536bd1",
+   "slug": "arcane_energize",
+   "gameRef": "/Lotus/Upgrades/CosmeticEnhancers/Utility/GolemArcaneRadialEnergyOnEnergyPickup",
+   "tags": [
+    "legendary",
+    "arcane_enhancement"
+   ],
+   "bulkTradable": true,
+   "maxRank": 5,
+   "i18n": {
+    "en": {
+     "name": "Arcane Energize",
+     "icon": "items/images/en/arcane_energize.e5f85590ceb29db89c6753dfdf823485.png",
+     "thumb": "items/images/en/thumbs/arcane_energize.e5f85590ceb29db89c6753dfdf823485.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff32",
+   "slug": "braton_prime_barrel",
+   "gameRef": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel",
+   "tags": [
+    "component",
+    "weapon",
+    "prime"
+   ],
+   "ducats": 15,
+   "i18n": {
+    "en": {
+     "name": "Braton Prime Barrel",
+     "icon": "items/images/en/braton_prime_barrel.ae229642d6179ebfb1547ed7d976e749.png",
+     "thumb": "items/images/en/thumbs/braton_prime_barrel.ae229642d6179ebfb1547ed7d976e749.128x128.png",
+     "subIcon": "sub_icons/weapon/prime_barrel_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff33",
+   "slug": "braton_prime_blueprint",
+   "gameRef": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint",
+   "tags": [
+    "weapon",
+    "prime",
+    "primary",
+    "blueprint"
+   ],
+   "ducats": 25,
+   "i18n": {
+    "en": {
+     "name": "Braton Prime Blueprint",
+     "icon": "items/images/en/braton_prime_blueprint.ae229642d6179ebfb1547ed7d976e749.png",
+     "thumb": "items/images/en/thumbs/braton_prime_blueprint.ae229642d6179ebfb1547ed7d976e749.128x128.png",
+     "subIcon": "sub_icons/blueprint_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff34",
+   "slug": "braton_prime_receiver",
+   "gameRef": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver",
+   "tags": [
+    "component",
+    "weapon",
+    "prime"
+   ],
+   "ducats": 45,
+   "i18n": {
+    "en": {
+     "name": "Braton Prime Receiver",
+     "icon": "items/images/en/braton_prime_receiver.ae229642d6179ebfb1547ed7d976e749.png",
+     "thumb": "items/images/en/thumbs/braton_prime_receiver.ae229642d6179ebfb1547ed7d976e749.128x128.png",
+     "subIcon": "sub_icons/weapon/prime_receiver_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "56783f24cbfa8f0432dd8993",
+   "slug": "braton_prime_set",
+   "gameRef": "/Lotus/Weapons/Tenno/Rifle/BratonPrime",
+   "tags": [
+    "weapon",
+    "prime",
+    "set",
+    "primary"
+   ],
+   "ducats": 110,
+   "i18n": {
+    "en": {
+     "name": "Braton Prime Set",
+     "icon": "items/images/en/braton_prime_set.ae229642d6179ebfb1547ed7d976e749.png",
+     "thumb": "items/images/en/thumbs/braton_prime_set.ae229642d6179ebfb1547ed7d976e749.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff35",
+   "slug": "braton_prime_stock",
+   "gameRef": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock",
+   "tags": [
+    "component",
+    "weapon",
+    "prime"
+   ],
+   "ducats": 25,
+   "i18n": {
+    "en": {
+     "name": "Braton Prime Stock",
+     "icon": "items/images/en/braton_prime_stock.ae229642d6179ebfb1547ed7d976e749.png",
+     "thumb": "items/images/en/thumbs/braton_prime_stock.ae229642d6179ebfb1547ed7d976e749.128x128.png",
+     "subIcon": "sub_icons/weapon/prime_stock_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "6054de4e5221e30057501057",
+   "slug": "lith_a1_relic",
+   "gameRef": "/Lotus/Types/Game/Projections/T1VoidProjectionG",
+   "tags": [
+    "relic",
+    "lith"
+   ],
+   "bulkTradable": true,
+   "subtypes": [
+    "intact",
+    "exceptional",
+    "flawless",
+    "radiant"
+   ],
+   "vaulted": true,
+   "i18n": {
+    "en": {
+     "name": "Lith A1 Relic",
+     "icon": "items/images/en/lith_a1_relic.4c2cd55afd4007566866d226c86e0fdd.png",
+     "thumb": "items/images/en/thumbs/lith_a1_relic.4c2cd55afd4007566866d226c86e0fdd.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff82",
+   "slug": "mag_prime_blueprint",
+   "gameRef": "/Lotus/Types/Recipes/WarframeRecipes/MagPrimeBlueprint",
+   "tags": [
+    "blueprint",
+    "prime",
+    "warframe"
+   ],
+   "ducats": 100,
+   "i18n": {
+    "en": {
+     "name": "Mag Prime Blueprint",
+     "icon": "items/images/en/mag_prime_blueprint.2afb45373319b966737bd91cf05a813c.png",
+     "thumb": "items/images/en/thumbs/mag_prime_blueprint.2afb45373319b966737bd91cf05a813c.128x128.png",
+     "subIcon": "sub_icons/blueprint_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff83",
+   "slug": "mag_prime_chassis_blueprint",
+   "gameRef": "/Lotus/Types/Recipes/WarframeRecipes/MagPrimeChassisBlueprint",
+   "tags": [
+    "component",
+    "prime",
+    "warframe",
+    "blueprint"
+   ],
+   "ducats": 45,
+   "i18n": {
+    "en": {
+     "name": "Mag Prime Chassis Blueprint",
+     "icon": "items/images/en/mag_prime_chassis.2afb45373319b966737bd91cf05a813c.png",
+     "thumb": "items/images/en/thumbs/mag_prime_chassis.2afb45373319b966737bd91cf05a813c.128x128.png",
+     "subIcon": "sub_icons/warframe/prime_chassis_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff6e",
+   "slug": "mag_prime_neuroptics_blueprint",
+   "gameRef": "/Lotus/Types/Recipes/WarframeRecipes/MagPrimeHelmetBlueprint",
+   "tags": [
+    "component",
+    "prime",
+    "warframe",
+    "blueprint"
+   ],
+   "ducats": 15,
+   "i18n": {
+    "en": {
+     "name": "Mag Prime Neuroptics Blueprint",
+     "icon": "items/images/en/mag_prime_neuroptics.2afb45373319b966737bd91cf05a813c.png",
+     "thumb": "items/images/en/thumbs/mag_prime_neuroptics.2afb45373319b966737bd91cf05a813c.128x128.png",
+     "subIcon": "sub_icons/warframe/prime_helmet_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "56783f24cbfa8f0432dd89a4",
+   "slug": "mag_prime_set",
+   "gameRef": "/Lotus/Powersuits/Mag/MagPrime",
+   "tags": [
+    "set",
+    "prime",
+    "warframe"
+   ],
+   "ducats": 175,
+   "i18n": {
+    "en": {
+     "name": "Mag Prime Set",
+     "icon": "items/images/en/mag_prime_set.2afb45373319b966737bd91cf05a813c.png",
+     "thumb": "items/images/en/thumbs/mag_prime_set.2afb45373319b966737bd91cf05a813c.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff7b",
+   "slug": "mag_prime_systems_blueprint",
+   "gameRef": "/Lotus/Types/Recipes/WarframeRecipes/MagPrimeSystemsBlueprint",
+   "tags": [
+    "component",
+    "prime",
+    "warframe",
+    "blueprint"
+   ],
+   "ducats": 15,
+   "i18n": {
+    "en": {
+     "name": "Mag Prime Systems Blueprint",
+     "icon": "items/images/en/mag_prime_systems.2afb45373319b966737bd91cf05a813c.png",
+     "thumb": "items/images/en/thumbs/mag_prime_systems.2afb45373319b966737bd91cf05a813c.128x128.png",
+     "subIcon": "sub_icons/warframe/prime_systems_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54aae292e7798909064f1575",
+   "slug": "secura_dual_cestra",
+   "gameRef": "/Lotus/Weapons/Syndicates/PerrinSequence/Pistols/PSDualCestra",
+   "tags": [
+    "syndicate",
+    "weapon",
+    "secondary"
+   ],
+   "i18n": {
+    "en": {
+     "name": "Secura Dual Cestra",
+     "icon": "items/images/en/secura_dual_cestra.3d47a4ec6675ff774bb0da9b16c53e0e.png",
+     "thumb": "items/images/en/thumbs/secura_dual_cestra.3d47a4ec6675ff774bb0da9b16c53e0e.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a74454e779892d5e515596",
+   "slug": "serration",
+   "gameRef": "/Lotus/Upgrades/Mods/Rifle/WeaponDamageAmountMod",
+   "tags": [
+    "mod",
+    "uncommon",
+    "rifle",
+    "primary"
+   ],
+   "subtypes": [
+    "regular",
+    "atragraph"
+   ],
+   "maxRank": 10,
+   "i18n": {
+    "en": {
+     "name": "Serration",
+     "icon": "items/images/en/serration.711b19665b2acbac445c68c9e8f8b550.png",
+     "thumb": "items/images/en/thumbs/serration.711b19665b2acbac445c68c9e8f8b550.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a74454e779892d5e5155fe",
+   "slug": "vitality",
+   "gameRef": "/Lotus/Upgrades/Mods/Warframe/AvatarHealthMaxMod",
+   "tags": [
+    "mod",
+    "common",
+    "warframe"
+   ],
+   "subtypes": [
+    "regular",
+    "atragraph"
+   ],
+   "maxRank": 10,
+   "i18n": {
+    "en": {
+     "name": "Vitality",
+     "icon": "items/images/en/vitality.a4758f3c625ccc4d5914361541f44272.webp",
+     "thumb": "items/images/en/thumbs/vitality.a4758f3c625ccc4d5914361541f44272.128x128.webp"
+    }
+   }
+  }
+ ],
+ "error": null
+}

@@ -69,6 +69,7 @@ class OverlayWindow(QWidget):
         signals.riven_changed.connect(self.riven.update_grade)
         signals.riven_note_changed.connect(self.riven.set_note)
         signals.price_changed.connect(self.market.update_price)
+        signals.price_note_changed.connect(self.market.set_note)
         signals.drops_changed.connect(self.drops.update_mission)
         signals.drops_note_changed.connect(self.drops.set_note)
         signals.cycles_changed.connect(self.cycles.update_cycles)

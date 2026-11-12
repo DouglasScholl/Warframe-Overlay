@@ -16,12 +16,14 @@ Atualizado em 2026-11-12. Este arquivo acompanha o que está pronto e o que falt
 | Tail do EE.log | `core/eelog.py` | Somente leitura, sem lock, começa do fim; trata ausente, vazio e rotacionado. **Desligado** até a regex ser calibrada |
 | Tabela de drops | `core/drops.py` | JSON do WFCD, cache em disco validado por hash |
 | Avaliador de riven (cálculo) | `core/riven.py`, `core/riven_data.py`, `docs/RIVEN.md` | Ranges e nota a partir de dados do WFCD; gatilho sem repetição. **Não ligado**: falta ler o card |
+| Preço no warframe.market | `core/market.py` | API v2: lista de itens em cache de 24 h, menor venda online, 3 req/s, cache de preço de 60 s |
+| Fluxo de hover | `core/hover.py`, `ui/cursor.py` | Cursor lido pelo Qt, OCR ao redor dele quando o mouse para, preço no painel. **Nunca rodou com tela real** |
 | Mapa e drops na tela | `ui/mission.py` | Escolha manual pela bandeja (plano B) funcionando |
 
 ## Falta implementar (MVP)
 
 - [ ] Riven: detectar o card e extrair arma, stats e rank do OCR (precisa de prints); depois ligar `OcrWorker` → `RivenTrigger` → painel
-- [ ] Preço no warframe.market (`core/market.py` é stub)
+- [ ] Hover: calibrar `hover_box` e validar o casamento de nomes com prints reais
 - [ ] Mapa atual automático: calibrar `eelog_mission_pattern` (hoje `None`) com um trecho real do log
 - [ ] Plano B por OCR do nome da missão (precisa de print para saber onde o nome aparece)
 
@@ -59,6 +61,10 @@ Tudo abaixo só rodou em Linux sem tela, com dublês nos testes:
 - **EE.log**: a rotação só é percebida quando o arquivo novo fica menor que a posição já lida. Fim de missão não é detectado: os drops ficam na tela até outra missão ser detectada ou escolhida.
 - **Nome da missão**: a busca na tabela aceita "Nó (Planeta)" ou só o nó quando é único. Se o log usar outro identificador, será preciso um mapeamento.
 - **Painel de drops**: mostra os 6 itens mais prováveis por rotação; pode ficar alto (3 rotações). Sem filtro por raridade.
+- **Hover**: `hover_box` (30% x 20% da janela, ao redor do cursor) é provisório. Se houver mais de um item na área lida, vence o nome mais parecido/longo, não o mais próximo do cursor; usar a posição das linhas do OCR para escolher o mais próximo. Itens que não são vendáveis simplesmente não casam com a lista do market.
+- **Hover e CPU**: o OCR roda a cada parada do mouse dentro do jogo, em qualquer tela. Avaliar um atalho ou detecção de tela (inventário/recompensa) para não gastar CPU em missão.
+- **Market, itens com rank** (mods, arcanos): a API devolve o campo `rank` em cada oferta e o overlay mostra o menor preço entre todos os ranks, normalmente o do rank 0.
+- **Market**: sem nova tentativa em erro (o erro fica 60 s em cache); só PC, sem filtro de plataforma/crossplay; não mostra quantidade nem média.
 - **Config em arquivo**: hoje a config é só código (`DEFAULT_CONFIG`); não há `config.toml`.
 - **`requirements.txt` sem versões fixadas.** Testado com PySide6 6.12, mss 10.2, rapidocr-onnxruntime 1.4.4, Python 3.12.
 - **Riven**: as constantes da fórmula (multiplicadores e ±10%) vêm da wiki e não foram conferidas contra um riven real; ver "Suposições a validar" em `docs/RIVEN.md`. Kitguns e armas de companheiros não são avaliados (não constam em `/weapons` do WFCD).
@@ -66,5 +72,4 @@ Tudo abaixo só rodou em Linux sem tela, com dublês nos testes:
 
 ## Ambiente de desenvolvimento na nuvem
 
-- Ambiente "Warframe-Overlay": libera `api.warframestat.us` e `drops.warframestat.us`, e instala as dependências em `.venv` (script de setup ainda não comprovado em sessão nova).
-- `api.warframe.market` **não** está liberado; será preciso liberar para o módulo de preço.
+- Ambiente "Warframe-Overlay": libera `api.warframestat.us`, `drops.warframestat.us` e `api.warframe.market`, e instala as dependências em `.venv` (script de setup ainda não comprovado em sessão nova).

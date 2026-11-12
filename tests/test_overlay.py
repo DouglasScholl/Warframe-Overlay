@@ -102,7 +102,9 @@ def test_none_clears_panel(qapp) -> None:
     signals = OverlaySignals()
     overlay.connect_signals(signals)
     signals.price_changed.emit(ItemPrice("Item X", None))
-    assert overlay.market.text() == "Item X: sem ofertas"
+    assert overlay.market.text() == "Item X: sem vendedores online"
+    signals.price_changed.emit(ItemPrice("Item X", None, "tempo esgotado"))
+    assert overlay.market.text() == "Item X: ⚠ tempo esgotado"
     signals.price_changed.emit(None)
     assert overlay.market.isHidden()
 
