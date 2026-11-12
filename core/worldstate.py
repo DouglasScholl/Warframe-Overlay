@@ -9,19 +9,16 @@ As chamadas bloqueiam: use WorldStatePoller (thread própria), nunca a thread da
 
 from __future__ import annotations
 
-import gzip
 import json
-import socket
 import threading
 import time
-import urllib.error
-import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
+from core.http import HttpError, http_get
+
 API_URL = "https://api.warframestat.us/pc?language=en"
-USER_AGENT = "wf-overlay"
 MIN_TTL_SECONDS = 30.0
 MAX_TTL_SECONDS = 60.0
 
@@ -139,29 +136,6 @@ def parse_worldstate(body: bytes, now: datetime) -> WorldState:
     return WorldState(tuple(cycles), baro, None, now)
 
 
-def http_get(url: str, timeout: float) -> bytes:
-    """GET simples com timeout. Levanta WorldStateError com mensagem curta."""
-    request = urllib.request.Request(
-        url, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "gzip"}
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            body = response.read()
-            if response.headers.get("Content-Encoding") == "gzip":
-                body = gzip.decompress(body)
-            return body
-    except urllib.error.HTTPError as exc:
-        raise WorldStateError(f"API respondeu {exc.code}") from exc
-    except (TimeoutError, socket.timeout) as exc:
-        raise WorldStateError("tempo esgotado") from exc
-    except urllib.error.URLError as exc:
-        if isinstance(exc.reason, (TimeoutError, socket.timeout)):
-            raise WorldStateError("tempo esgotado") from exc
-        raise WorldStateError("sem conexão") from exc
-    except OSError as exc:
-        raise WorldStateError("sem conexão") from exc
-
-
 class WorldStateClient:
     """Consulta o estado do mundo com cache.
 
@@ -200,7 +174,7 @@ class WorldStateClient:
             try:
                 state = parse_worldstate(self._fetch(API_URL, self._timeout), self._utcnow())
                 self._last_good = state
-            except WorldStateError as exc:
+            except (WorldStateError, HttpError) as exc:
                 state = replace(self._last_good, error=str(exc))
             self._cached = state
             self._cached_at = self._monotonic()

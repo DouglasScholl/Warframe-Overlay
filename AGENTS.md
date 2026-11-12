@@ -27,6 +27,7 @@ Se algo pedir mudança, avise e espere a decisão.
 - Leitura de tela 2 a 3 vezes por segundo, só reprocessa quando a imagem muda.
 - Gatilho do riven: automático ao detectar riven na tela.
 - Mapa atual: EE.log somente leitura; plano B: OCR do nome da missão ou escolha manual.
+- Tabela de drops: JSON do WFCD (drops.warframestat.us).
 
 ## Escopo do MVP
 

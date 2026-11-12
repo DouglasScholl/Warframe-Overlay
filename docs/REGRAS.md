@@ -42,6 +42,7 @@ As decisões abaixo valem para todo o projeto. Não mude nenhuma por conta próp
 | Idioma do jogo | Inglês |
 | Modo de janela | Borderless ou windowed (fullscreen exclusivo bloqueia o overlay) |
 | Mapa atual | EE.log somente leitura; plano B: OCR do nome da missão ou escolha manual |
+| Tabela de drops | JSON do WFCD em drops.warframestat.us (a tabela da DE já convertida), decidido em 2026-11-12 |
 | Ambiente de teste | Conta de teste, nunca a conta principal |
 
 ## Arquitetura e módulos
@@ -53,7 +54,7 @@ O overlay só exibe: três fontes de leitura (tela, EE.log e APIs públicas) ali
 | Avaliador de riven | Tela do jogo (captura por região e OCR) | Nota do roll contra os ranges |
 | Preço no market | Tela (item sob o cursor) e warframe.market | Menor preço de venda |
 | Ciclos e Baro | warframestat.us | Ciclos do mundo e Baro |
-| Mapa atual e drops | EE.log (somente leitura) e tabela de drops da DE | Drops do mapa atual |
+| Mapa atual e drops | EE.log (somente leitura) e tabela de drops da DE, via JSON do WFCD | Drops do mapa atual |
 
 ## Riscos e zona cinza
 

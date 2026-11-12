@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from PySide6.QtCore import Qt, Slot
 from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
 
-from core.drops import Drop
+from core.drops import Mission
 from core.market import ItemPrice
 from core.riven import RivenGrade
 from core.worldstate import BaroStatus, WorldCycle, time_left
@@ -83,18 +83,38 @@ class MarketPanel(Panel):
             self.set_text(f"{price.item_name}: {price.lowest_sell}p")
 
 
+MAX_DROPS_PER_ROTATION = 6
+
+
+def format_chance(chance: float) -> str:
+    """Porcentagem sem zeros sobrando: 10 -> "10%", 7.69 -> "7.69%"."""
+    return f"{chance:g}%"
+
+
+def format_mission(mission: Mission) -> str:
+    """Texto do painel: missão, modo e os drops mais prováveis de cada rotação."""
+    lines = [f"{mission.label} · {mission.game_mode}"]
+    for rotation in mission.rotations:
+        if rotation.name:
+            lines.append(f"Rotação {rotation.name}")
+        if not rotation.drops:
+            lines.append("  (sem recompensas)")
+        for drop in rotation.drops[:MAX_DROPS_PER_ROTATION]:
+            lines.append(f"  {drop.item_name}  {format_chance(drop.chance)}")
+        hidden = len(rotation.drops) - MAX_DROPS_PER_ROTATION
+        if hidden > 0:
+            lines.append(f"  … +{hidden}")
+    return "\n".join(lines)
+
+
 class DropsPanel(Panel):
     """Drops do mapa atual."""
 
     title = "Mapa e drops"
 
-    @Slot(str, list)
-    def update_drops(self, mission: str, drops: list[Drop]) -> None:
-        if not mission:
-            self.clear()
-            return
-        lines = [mission] + [f"{d.item_name}  {d.chance:.1%}" for d in drops]
-        self.set_text("\n".join(lines))
+    @Slot(object)
+    def update_mission(self, mission: Mission | None) -> None:
+        self.set_text(format_mission(mission) if mission else "")
 
 
 def _now() -> datetime:

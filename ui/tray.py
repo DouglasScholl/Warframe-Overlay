@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, Qt
+from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QAction, QColor, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
@@ -28,7 +28,9 @@ def make_icon() -> QIcon:
 
 
 class TrayIcon(QSystemTrayIcon):
-    """Clique no ícone alterna o overlay; o menu também permite sair."""
+    """Clique no ícone alterna o overlay; o menu escolhe a missão e sai."""
+
+    pick_mission_requested = Signal()
 
     def __init__(self, overlay: OverlayWindow, parent: QObject | None = None) -> None:
         super().__init__(make_icon(), parent)
@@ -39,6 +41,9 @@ class TrayIcon(QSystemTrayIcon):
         self.toggle_action = QAction(self._menu)
         self.toggle_action.triggered.connect(overlay.toggle)
         self._menu.addAction(self.toggle_action)
+        self.pick_mission_action = QAction("Escolher missão…", self._menu)
+        self.pick_mission_action.triggered.connect(self.pick_mission_requested)
+        self._menu.addAction(self.pick_mission_action)
         self._menu.addSeparator()
         self.quit_action = QAction("Sair", self._menu)
         self.quit_action.triggered.connect(QApplication.quit)

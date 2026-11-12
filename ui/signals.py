@@ -10,7 +10,8 @@ class OverlaySignals(QObject):
 
     riven_changed = Signal(object)  # RivenGrade | None
     price_changed = Signal(object)  # ItemPrice | None
-    drops_changed = Signal(str, list)  # missão, list[Drop]
+    drops_changed = Signal(object)  # Mission | None
+    drops_note_changed = Signal(str)  # aviso curto de mapa/drops; "" limpa
     cycles_changed = Signal(list)  # list[WorldCycle]
     baro_changed = Signal(object)  # BaroStatus | None
     world_note_changed = Signal(str)  # aviso curto de ciclos/Baro; "" limpa
