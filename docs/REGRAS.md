@@ -1,0 +1,71 @@
+# WF Overlay: Projeto e Regras
+
+12 de nov. de 2026 · Douglas Scholl
+
+## Visão e escopo
+
+O WF Overlay é um overlay passivo para Warframe: lê a tela e dados públicos, e nunca interage com o jogo. O MVP tem cinco módulos:
+
+- Avaliador de roll de riven, disparado automaticamente quando um riven aparece na tela
+- Preço no warframe.market ao passar o mouse sobre um item dropado de relíquia ou do inventário
+- Drops do mapa atual
+- Ciclos do mundo
+- Baro Ki'Teer
+
+O que não está nessa lista fica para depois do MVP.
+
+## Regras inegociáveis
+
+O overlay só olha e nunca toca no jogo. Se uma tarefa exigir quebrar qualquer regra abaixo, pare e avise, não implemente.
+
+1. Proibido ler a memória do jogo, injetar DLL ou usar hooks.
+2. Proibido interceptar tráfego de rede do jogo.
+3. Proibido enviar input ao jogo: sem macros, cliques ou teclas automáticas.
+4. O EE.log é aberto somente para leitura, sem escrever e sem manter lock no arquivo.
+5. Só APIs públicas: warframestat.us, warframe.market (respeitar o limite de cerca de 3 requisições por segundo) e dados da comunidade (WFCD).
+6. Todo processamento é local. Nada do jogador sai da máquina além das consultas públicas.
+7. Todo teste roda primeiro em conta de teste, nunca na conta principal.
+8. O projeto não tem aval oficial da Digital Extremes: uso é por conta e risco, e o README deve dizer isso.
+
+## Decisões tomadas
+
+As decisões abaixo valem para todo o projeto. Não mude nenhuma por conta própria: se algo pedir mudança, avise e espere a decisão.
+
+| Tema | Decisão |
+| --- | --- |
+| Stack | Python 3.12 com PySide6 (leve, overlay transparente e click-through) |
+| Captura de tela | mss, por regiões em fração da tela (0 a 1) |
+| OCR | RapidOCR; Tesseract como alternativa |
+| Gatilho do riven | Automático ao detectar riven na tela |
+| Frequência de leitura | 2 a 3 vezes por segundo, só reprocessa quando a imagem muda |
+| Resolução base | 1920x1080; outras resoluções via calibração das regiões |
+| Idioma do jogo | Inglês |
+| Modo de janela | Borderless ou windowed (fullscreen exclusivo bloqueia o overlay) |
+| Mapa atual | EE.log somente leitura; plano B: OCR do nome da missão ou escolha manual |
+| Ambiente de teste | Conta de teste, nunca a conta principal |
+
+## Arquitetura e módulos
+
+O overlay só exibe: três fontes de leitura (tela, EE.log e APIs públicas) alimentam quatro módulos do core, e cada módulo vira um painel na interface PySide6. Nenhum dado volta para o jogo, e a interface não faz OCR nem chamadas de rede.
+
+| Módulo | Fonte de dados | Resultado no overlay |
+| --- | --- | --- |
+| Avaliador de riven | Tela do jogo (captura por região e OCR) | Nota do roll contra os ranges |
+| Preço no market | Tela (item sob o cursor) e warframe.market | Menor preço de venda |
+| Ciclos e Baro | warframestat.us | Ciclos do mundo e Baro |
+| Mapa atual e drops | EE.log (somente leitura) e tabela de drops da DE | Drops do mapa atual |
+
+## Riscos e zona cinza
+
+O maior risco de banimento é qualquer coisa que leia a memória ou a rede do jogo, e isso está proibido. O EE.log é zona cinza: é lido por ferramentas conhecidas da comunidade, mas a Digital Extremes não endossa nenhuma ferramenta externa.
+
+| Risco | Por quê | Mitigação |
+| --- | --- | --- |
+| Ban por leitura de memória | O EULA proíbe software que leia áreas de RAM do jogo | Regra 1; auditar o código contra as regras |
+| Ban por ler o EE.log | Sem aval oficial; a DE diz que software externo é por conta e risco | Leitura somente leitura, conta de teste primeiro, plano B sem log |
+| Formato do EE.log mudar | A DE já removeu dados do log antes (etapas de bounty) | Regex configurável e plano B por OCR ou escolha manual |
+| OCR errar a fonte do jogo | Fonte estilizada, texto pequeno | Pré-processamento, testes com prints reais, trocar de motor se preciso |
+| Overlay não aparecer | Fullscreen exclusivo bloqueia janelas por cima | Exigir borderless ou windowed |
+| API de terceiros cair ou mudar | warframestat.us e warframe.market não são da DE | Cache, tratamento de erro, mensagem clara no overlay |
+
+Fontes (resultados de busca, não lidos na íntegra): Third-Party Software and You (DE), fórum do Alecaframe, WarframeBountyChecker. Consulta feita em 2026-11-12.
