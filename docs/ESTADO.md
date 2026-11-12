@@ -15,7 +15,7 @@ Atualizado em 2026-11-12. Este arquivo acompanha o que está pronto e o que falt
 | Ciclos do mundo e Baro | `core/worldstate.py` | warframestat.us, cache de 60 s, ligado aos painéis |
 | Mapa atual pelo EE.log | `core/eelog.py`, `config.py` | Regex calibradas com log real (missão solo, missão em esquadrão, volta para a nave). **Ligado por padrão**; `eelog_mission_pattern=None` desliga |
 | Tabela de drops | `core/drops.py` | JSON do WFCD, cache em disco validado por hash |
-| Avaliador de riven | `core/riven_card.py`, `core/riven.py`, `core/riven_data.py`, `docs/RIVEN.md` | Lê o card da tela (4 cards reais testados), deduz rank e sinal, dá nota. Ligado. **Nota aproximada**: a disposição oficial não bate com o que a tela mostra |
+| Avaliador de riven | `core/riven_card.py`, `core/riven.py`, `core/riven_data.py`, `docs/RIVEN.md` | Lê o card da tela, deduz rank e sinal, dá nota com o multiplicador único 1,2 (a disposição por arma acabou no Hotfix 44.1.3). Conferido com 4 cards reais. Ligado |
 | Preço no warframe.market | `core/market.py` | API v2: lista de itens em cache de 24 h, menor venda online, 3 req/s, cache de preço de 60 s |
 | Fluxo de hover | `core/hover.py`, `ui/cursor.py` | Cursor lido pelo Qt, OCR ao redor dele quando o mouse para, nome mais próximo do cursor, preço no painel. Testado com recortes de prints reais; **nunca rodou com captura ao vivo** |
 | Atalhos para Windows | `instalar.bat`, `iniciar.bat`, `iniciar_demo.bat` | Criam o `.venv` e abrem o overlay com duplo clique. **Nunca executados** (escritos em Linux) |
@@ -23,16 +23,14 @@ Atualizado em 2026-11-12. Este arquivo acompanha o que está pronto e o que falt
 
 ## Falta implementar (MVP)
 
-- [ ] Riven: descobrir qual disposição a tela usa para exibir os valores (ver `docs/RIVEN.md`); até lá a nota é aproximada
 - [ ] Plano B por OCR do nome da missão: o texto fica no rodapé da tela de TAB e da tela de fim de missão, no formato `YUVARIUM (LUA) - OROKIN - CONJUNCTION SURVIVAL`, e o OCR o lê sem espaços. Ainda não implementado (o EE.log já cobre o caso)
 - [ ] Preço de todas as recompensas de uma vez na tela de relíquias (hoje só a que está sob o cursor)
 
 ## Precisa do Douglas
 
-- [ ] **Um print decisivo para o riven**: o riven do Nataruk (ou qualquer outro) **equipado na arma, na tela de upgrade do Arsenal**, para comparar com os valores que a tela de mods mostrou. Ver "Descoberta com rivens reais" em `docs/RIVEN.md`.
 - [ ] **Testar no Windows** (conta de teste): `instalar.bat`, `iniciar_demo.bat` e depois `iniciar.bat` com o jogo aberto. Dizer se os painéis aparecem sobre o jogo, se os cliques atravessam e o que a janela preta mostra.
 - [ ] Confirmar o **título exato da janela do jogo** (`game_window_title`, hoje `"Warframe"` por suposição). Se o overlay não aparecer com o jogo aberto, é o primeiro suspeito.
-- [ ] Mais prints de riven, quando der: shotgun, pistola ou corpo a corpo, um com rank intermediário e um com maldição de facção.
+- [ ] Mais prints de riven, quando der: shotgun, pistola ou corpo a corpo, um com rank intermediário, um com 2 bônus + 1 maldição, um com 3 bônus sem maldição e um com maldição de facção.
 
 ## Amostras reais já recebidas (2026-11-12)
 
@@ -84,7 +82,7 @@ Tudo abaixo só rodou em Linux sem tela, com dublês nos testes:
 - **Distribuição**: ainda exige Python instalado. Próximo passo combinado: `.exe` com PyInstaller gerado pelo GitHub Actions em Windows (o CI também rodaria os testes no Windows pela primeira vez).
 - **Config em arquivo**: hoje a config é só código (`DEFAULT_CONFIG`); não há `config.toml`.
 - **`requirements.txt` sem versões fixadas.** Testado com PySide6 6.12, mss 10.2, rapidocr-onnxruntime 1.4.4, Python 3.12.
-- **Riven**: as constantes da fórmula (multiplicadores e ±10%) vêm da wiki e não foram conferidas contra um riven real; ver "Suposições a validar" em `docs/RIVEN.md`. Kitguns e armas de companheiros não são avaliados (não constam em `/weapons` do WFCD).
+- **Riven**: fórmula conferida com 4 cards reais (12 stats, todos dentro do range). Ainda sem exemplo de 2 bônus + 1 maldição e de 3 bônus sem maldição; ver "Suposições em aberto" em `docs/RIVEN.md`. Kitguns e armas de companheiros não são avaliados (não constam em `/weapons` do WFCD).
 - **API do WFCD instável**: em 2026-11-12 `api.warframestat.us` respondeu timeout e 502 em algumas chamadas. Os erros são tratados, mas não há nova tentativa antes do próximo ciclo.
 
 ## Ambiente de desenvolvimento na nuvem

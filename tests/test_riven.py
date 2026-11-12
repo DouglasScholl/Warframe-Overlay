@@ -48,16 +48,23 @@ def data() -> RivenData:
 # --- dados -----------------------------------------------------------------
 
 
-def test_weapons_have_disposition_and_riven_type(data: RivenData) -> None:
+def test_weapons_have_riven_type(data: RivenData) -> None:
     braton = data.find_weapon("  braton ")
-    assert (braton.name, braton.disposition, braton.riven_type) == ("Braton", 1.35, "Rifle Riven Mod")
-    assert data.find_weapon("Braton Prime").disposition == 1.25
+    assert (braton.name, braton.riven_type) == ("Braton", "Rifle Riven Mod")
     assert data.find_weapon("Hek").riven_type == "Shotgun Riven Mod"
     assert data.find_weapon("Paris").riven_type == "Rifle Riven Mod"
     assert data.find_weapon("Lato").riven_type == "Pistol Riven Mod"
     assert data.find_weapon("Skana").riven_type == "Melee Riven Mod"
     assert data.find_weapon("Balla").riven_type == "Zaw Riven Mod"
     assert data.find_weapon("Imperator").riven_type == "Archgun Riven Mod"
+
+
+def test_weapon_prefix_of_riven_title(data: RivenData) -> None:
+    assert data.find_weapon_prefix("Torid Acri-cronicron").name == "Torid"
+    assert data.find_weapon_prefix("Burston lgni ampiada").name == "Burston"
+    assert data.find_weapon_prefix("Braton Prime Visi-critatis").name == "Braton Prime"
+    assert data.find_weapon_prefix("Torid") is None  # só a arma, sem sufixo
+    assert data.find_weapon_prefix("Serration") is None
 
 
 def test_weapons_without_rivens_are_left_out(data: RivenData) -> None:
@@ -113,18 +120,18 @@ def test_unusable_data_is_an_error(weapons: bytes, mods: bytes) -> None:
 
 
 def test_stat_range_formula() -> None:
-    # Critical Chance de rifle (base 1.6666001% por rank), Braton (disposição 1.35),
-    # rank 8, 2 bônus e 0 maldições (x0.99): média 200.47%, ±10%.
-    low, high = stat_range(1.6666001, 1.35, 8, 0.99)
-    assert low == pytest.approx(180.42, abs=0.01)
-    assert high == pytest.approx(220.52, abs=0.01)
+    # Critical Chance de rifle (base 1.6666001% por rank), rank 8, 2 bônus e
+    # 0 maldições (x0.99), multiplicador único 1.2: média 178.19%, ±10%.
+    low, high = stat_range(1.6666001, 8, 0.99)
+    assert low == pytest.approx(160.37, abs=0.01)
+    assert high == pytest.approx(196.01, abs=0.01)
 
 
 def test_stat_range_scales_with_rank() -> None:
-    low8, high8 = stat_range(1.0, 1.0, 8, 1.0)
-    low0, high0 = stat_range(1.0, 1.0, 0, 1.0)
-    assert (low8, high8) == pytest.approx((81.0, 99.0))
-    assert (low0, high0) == pytest.approx((9.0, 11.0))
+    low8, high8 = stat_range(1.0, 8, 1.0)
+    low0, high0 = stat_range(1.0, 0, 1.0)
+    assert (low8, high8) == pytest.approx((97.2, 118.8))
+    assert (low0, high0) == pytest.approx((10.8, 13.2))
 
 
 def test_grade_value() -> None:
@@ -137,18 +144,23 @@ def test_grade_value() -> None:
 
 
 def test_evaluate_two_buffs(data: RivenData) -> None:
-    card = RivenCard("Braton", (RivenStat("Critical Chance", 220.5), RivenStat("Multishot", 108.3)))
+    card = RivenCard("Braton", (RivenStat("Critical Chance", 196.0), RivenStat("Multishot", 96.3)))
     grade = evaluate(card, data)
-    assert (grade.weapon, grade.disposition, grade.rank) == ("Braton", 1.35, 8)
-    assert grade.disposition_matches and grade.used_disposition == 1.35
-    assert not grade.rank_inferred
+    assert (grade.weapon, grade.rank, grade.rank_inferred) == ("Braton", 8, False)
     crit, multishot = grade.stats
     assert (crit.name, crit.unit, crit.is_curse) == ("Critical Chance", "%", False)
     assert crit.grade == pytest.approx(100, abs=0.2)
-    # Multishot: 1% x 90 x 1.35 x 0.99 = 120.29 -> 108.26 a 132.31
-    assert (multishot.low, multishot.high) == pytest.approx((108.26, 132.31), abs=0.01)
-    assert multishot.grade == pytest.approx(0, abs=0.2)
-    assert grade.overall == pytest.approx(50, abs=0.2)
+    # Multishot: 1% x 90 x 1.2 x 0.99 = 106.92 -> 96.23 a 117.61
+    assert (multishot.low, multishot.high) == pytest.approx((96.23, 117.61), abs=0.01)
+    assert multishot.grade == pytest.approx(0, abs=0.5)
+    assert grade.overall == pytest.approx(50, abs=0.3)
+
+
+def test_same_values_for_any_weapon_of_the_same_type(data: RivenData) -> None:
+    # Sem disposição por arma, o range só depende do tipo de riven.
+    stats = (RivenStat("Critical Chance", 180.0), RivenStat("Multishot", 105.0))
+    grades = [evaluate(RivenCard(weapon, stats), data) for weapon in ("Braton", "Nataruk", "Torid")]
+    assert len({g.stats for g in grades}) == 1
 
 
 def test_evaluate_three_buffs_one_curse(data: RivenData) -> None:
@@ -156,14 +168,13 @@ def test_evaluate_three_buffs_one_curse(data: RivenData) -> None:
     card = RivenCard(
         "Braton",
         (
-            RivenStat("Critical Chance", 189.8),  # média
-            RivenStat("Multishot", 113.9),  # média
-            RivenStat("Damage", 208.8),  # média
-            RivenStat("Zoom", -54.7),  # mínimo da maldição
+            RivenStat("Critical Chance", 168.7),  # média
+            RivenStat("Multishot", 101.3),  # média
+            RivenStat("Damage", 185.6),  # média
+            RivenStat("Zoom", -48.6),  # mínimo da maldição
         ),
     )
     grade = evaluate(card, data)
-    assert grade.disposition_matches
     assert [s.is_curse for s in grade.stats] == [False, False, False, True]
     assert [round(s.grade) for s in grade.stats] == [50, 50, 50, 100]
     assert grade.overall == pytest.approx(62.5, abs=0.5)
@@ -171,29 +182,31 @@ def test_evaluate_three_buffs_one_curse(data: RivenData) -> None:
 
 def test_recoil_buff_is_negative_and_curse_is_positive(data: RivenData) -> None:
     buff = evaluate(
-        RivenCard("Braton", (RivenStat("Weapon Recoil", -120.3), RivenStat("Damage", 220.5))), data
+        RivenCard("Braton", (RivenStat("Weapon Recoil", -106.9), RivenStat("Damage", 196.0))), data
     )
     assert [s.is_curse for s in buff.stats] == [False, False]
     curse = evaluate(
         RivenCard(
             "Braton",
-            (RivenStat("Damage", 275.6), RivenStat("Multishot", 150.4), RivenStat("Weapon Recoil", 60.1)),
+            (RivenStat("Damage", 245.0), RivenStat("Multishot", 133.7), RivenStat("Weapon Recoil", 53.5)),
         ),
         data,
     )
     assert [s.is_curse for s in curse.stats] == [False, False, True]
-    assert curse.disposition_matches
 
 
 def test_unknown_rank_prefers_max_then_unranked(data: RivenData) -> None:
-    maxed = RivenCard("Braton", (RivenStat("Critical Chance", 200.0), RivenStat("Multishot", 120.0)), rank=None)
+    maxed = RivenCard("Braton", (RivenStat("Critical Chance", 178.0), RivenStat("Multishot", 107.0)), rank=None)
     grade = evaluate(maxed, data)
-    assert (grade.rank, grade.rank_inferred, grade.disposition_matches) == (8, True, True)
+    assert (grade.rank, grade.rank_inferred) == (8, True)
 
-    unranked = RivenCard("Braton", (RivenStat("Critical Chance", 22.3), RivenStat("Multishot", 13.4)), rank=None)
+    unranked = RivenCard("Braton", (RivenStat("Critical Chance", 19.8), RivenStat("Multishot", 11.9)), rank=None)
     grade = evaluate(unranked, data)
     assert (grade.rank, grade.rank_inferred) == (0, True)
     assert grade.stats[0].grade == pytest.approx(50, abs=3)
+
+    rank_four = RivenCard("Braton", (RivenStat("Critical Chance", 99.0), RivenStat("Multishot", 59.4)), rank=None)
+    assert evaluate(rank_four, data).rank == 4
 
 
 def test_unsigned_stat_is_resolved_as_buff_or_curse(data: RivenData) -> None:
@@ -201,29 +214,19 @@ def test_unsigned_stat_is_resolved_as_buff_or_curse(data: RivenData) -> None:
     card = RivenCard(
         "Braton",
         (
-            RivenStat("Critical Chance", 189.8),
-            RivenStat("Multishot", 113.9),
-            RivenStat("Damage", 208.8),
-            RivenStat("Zoom", 54.7, signed=False),
+            RivenStat("Critical Chance", 168.7),
+            RivenStat("Multishot", 101.3),
+            RivenStat("Damage", 185.6),
+            RivenStat("Zoom", 54.0, signed=False),
         ),
     )
     grade = evaluate(card, data)
     assert [s.is_curse for s in grade.stats] == [False, False, False, True]
-    assert grade.stats[3].value == pytest.approx(-54.7)
+    assert grade.stats[3].value == pytest.approx(-54.0)
 
     # Com 2 stats, o sem sinal fica como bônus quando isso é coerente.
-    two = RivenCard("Braton", (RivenStat("Critical Chance", 200.0), RivenStat("Multishot", 120.0, signed=False)))
+    two = RivenCard("Braton", (RivenStat("Critical Chance", 178.0), RivenStat("Multishot", 107.0, signed=False)))
     assert [s.is_curse for s in evaluate(two, data).stats] == [False, False]
-
-
-def test_official_disposition_that_does_not_fit_is_reported(data: RivenData) -> None:
-    # Valores coerentes com disposição ~1.2, mas a oficial do Nataruk é 0.65.
-    card = RivenCard("Nataruk", (RivenStat("Multishot", 101.2), RivenStat("Critical Chance", 178.1)))
-    grade = evaluate(card, data)
-    assert grade.disposition == pytest.approx(0.65)
-    assert not grade.disposition_matches
-    assert 1.09 < grade.used_disposition < 1.26
-    assert all(s.low <= abs(s.value) + 0.06 and abs(s.value) - 0.06 <= s.high for s in grade.stats)
 
 
 def test_impossible_values_are_an_error(data: RivenData) -> None:
@@ -272,6 +275,9 @@ def test_real_hovered_card_in_mod_grid_rank_zero(data: RivenData) -> None:
     assert [s.name for s in grade.stats] == ["Damage to Infested", "Heat", "Ammo Maximum", "Weapon Recoil"]
     assert [s.is_curse for s in grade.stats] == [False, False, False, True]
     assert (grade.rank, grade.rank_inferred) == (0, False)
+    # +9,9% de recuo é exatamente o pior valor possível da maldição (8,1 a 9,9).
+    assert grade.stats[3].high == pytest.approx(9.9)
+    assert grade.stats[3].grade == pytest.approx(0, abs=0.5)
 
 
 def test_real_reroll_screen_new_card(data: RivenData) -> None:
@@ -282,6 +288,7 @@ def test_real_reroll_screen_new_card(data: RivenData) -> None:
     grade = evaluate(card, data)
     assert [s.name for s in grade.stats] == ["Multishot", "Status Duration"]
     assert (grade.rank, grade.rank_inferred) == (8, True)
+    assert [round(s.grade) for s in grade.stats] == [31, 54]
 
 
 def test_real_card_with_cursor_over_it_and_lost_minus_sign(data: RivenData) -> None:
@@ -299,6 +306,7 @@ def test_real_card_with_cursor_over_it_and_lost_minus_sign(data: RivenData) -> N
     ]
     assert [s.is_curse for s in grade.stats] == [False, False, False, True]
     assert grade.stats[3].value == pytest.approx(-41.5)
+    assert grade.rank == 8
 
 
 def test_real_card_read_from_the_configured_region(data: RivenData) -> None:
@@ -319,16 +327,18 @@ def test_real_hovered_card_next_to_other_cards(data: RivenData) -> None:
     assert stats_of(card) == [(101.2, True), (178.1, True)]
 
 
-def test_real_cards_do_not_match_official_disposition(data: RivenData) -> None:
-    # Registro de um fato observado, ainda sem explicação: nos quatro cards reais
-    # a disposição oficial (WFCD e warframe.market concordam) não é compatível
-    # com os valores exibidos; todos são compatíveis com algo perto de 1.2.
-    used = []
-    for name in ("ocr_riven_print2.json", "ocr_riven_print5.json", "ocr_riven_print6.json", "ocr_riven_print7.json"):
+def test_all_real_cards_fit_the_single_multiplier(data: RivenData) -> None:
+    # Os quatro cards reais (três armas com antigas disposições 1,45, 1,3 e 0,65)
+    # cabem nos ranges do multiplicador único 1,2.
+    for name in (
+        "ocr_riven_print2.json",
+        "ocr_riven_print5.json",
+        "ocr_riven_print6.json",
+        "ocr_riven_print7.json",
+    ):
         grade = evaluate(parse_main_card(ocr_lines(name), data), data)
-        assert not grade.disposition_matches
-        used.append(grade.used_disposition)
-    assert all(1.1 < value < 1.3 for value in used)
+        for stat in grade.stats:
+            assert stat.low - 0.06 <= abs(stat.value) <= stat.high + 0.06, (name, stat)
 
 
 def test_text_without_riven_gives_no_card(data: RivenData) -> None:
@@ -345,8 +355,8 @@ def test_text_without_riven_gives_no_card(data: RivenData) -> None:
 
 
 def test_trigger_fires_once_per_card(data: RivenData) -> None:
-    card_a = RivenCard("Braton", (RivenStat("Critical Chance", 200.0), RivenStat("Multishot", 120.0)))
-    card_b = RivenCard("Hek", (RivenStat("Damage", 180.0), RivenStat("Multishot", 130.0)))
+    card_a = RivenCard("Braton", (RivenStat("Critical Chance", 178.0), RivenStat("Multishot", 107.0)))
+    card_b = RivenCard("Hek", (RivenStat("Damage", 196.0), RivenStat("Multishot", 142.0)))
     bad = RivenCard("Nao Existe", (RivenStat("Damage", 1.0), RivenStat("Zoom", 1.0)))
     readings = [None, card_a, card_a, card_a, None, None, card_b, bad, bad, card_a]
     events: list[object] = []

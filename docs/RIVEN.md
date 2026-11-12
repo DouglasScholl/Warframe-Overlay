@@ -6,39 +6,21 @@ Implementado em `core/riven.py` e `core/riven_data.py`.
 
 | Parte | Situação |
 | --- | --- |
-| Dados (disposição das armas, valores-base e nomes dos stats) | Pronto, vindo do WFCD |
+| Dados (armas que aceitam riven, valores-base e nomes dos stats) | Pronto, vindo do WFCD |
 | Ler o card na tela (arma, stats, sinal, rank) | Pronto e testado com 4 cards de prints reais (1440x900, inglês) |
 | Gatilho automático sem repetição | Pronto e ligado no `main.py` |
-| Cálculo de range e nota | Pronto, mas **a nota ainda é aproximada**: ver "Descoberta com rivens reais" |
+| Cálculo de range e nota | Pronto e **conferido com os 4 cards reais** |
 
-## Descoberta com rivens reais (2026-11-12)
+## Disposição de riven não existe mais
 
-Quatro cards reais, lidos da tela de mods e da tela de reroll, foram conferidos contra a fórmula. Em **nenhum** os valores exibidos são compatíveis com a disposição oficial da arma:
+O Hotfix 44.1.3 (22 de outubro de 2026) aposentou a disposição por arma. Todo riven passou a usar o mesmo multiplicador, equivalente à antiga disposição **1,2**. Por isso o avaliador usa a constante `RIVEN_MULTIPLIER = 1.2` e o range depende só do tipo de riven (rifle, shotgun, pistola, corpo a corpo, arch-gun), do rank e do número de bônus e maldições.
 
-| Card | Disposição oficial | Disposições compatíveis com o card |
-| --- | --- | --- |
-| Burston, rank 0, 3 bônus + 1 maldição | 1,45 (Burston Prime: 1,35) | 1,20 a 1,35 |
-| Torid, rank 8, 3 bônus + 1 maldição | 1,30 | 1,19 a 1,23 |
-| Torid, rank 8, 2 bônus | 1,30 | 1,10 a 1,28 |
-| Nataruk, rank 8, 2 bônus | 0,65 | 1,09 a 1,26 |
+Isso foi confirmado de duas formas:
 
-O que isso mostra:
+- Pelas notas do hotfix e pela cobertura da comunidade.
+- Pelos dados: quatro cards reais de três armas com antigas disposições bem diferentes (Burston 1,45, Torid 1,30, Nataruk 0,65) só são explicados por um multiplicador entre 1,20 e 1,23, e todos cabem nos ranges com 1,2.
 
-- A disposição oficial foi conferida em duas fontes públicas independentes (WFCD e `api.warframe.market/v2/riven/weapons`), que concordam.
-- O caso do Nataruk é o decisivo: o card mostra +178,1% Critical Chance, e com disposição 0,65 o máximo possível seria cerca de 106%.
-- Os quatro cards são compatíveis com uma mesma disposição entre 1,20 e 1,23, apesar de as armas terem disposições oficiais bem diferentes.
-
-Hipótese, **não confirmada**: a tela de mods e a de reroll não mostram os valores com a disposição da arma, e sim com um valor de referência perto de 1,2. Outras explicações possíveis: constantes da fórmula erradas ou dados de disposição desatualizados nas duas fontes.
-
-Como confirmar: olhar o mesmo riven do Nataruk **equipado na arma, na tela de upgrade do Arsenal**. Se ali o Critical Chance aparecer bem menor (perto de +96%), a hipótese está certa.
-
-Enquanto isso, o avaliador faz o seguinte:
-
-1. Calcula a faixa de disposições compatíveis com todos os stats do card.
-2. Se a oficial está na faixa, usa a oficial e a nota é exata.
-3. Se não está, usa o **meio da faixa** e marca a nota como aproximada (`~` no painel, com um aviso).
-
-Com 4 stats a faixa é estreita e a nota aproximada é boa; com 2 stats a faixa é larga e a nota vale menos.
+As APIs públicas (WFCD e warframe.market) ainda devolvem a disposição antiga de cada arma. Esse valor é ignorado; o campo só serve para saber se a arma aceita riven.
 
 ## Como o card é lido
 
@@ -46,7 +28,7 @@ Implementado em `core/riven_card.py`, a partir das linhas do OCR da região `riv
 
 - **Título**: `<Arma> <sufixo>`, em uma ou duas linhas, logo acima dos stats. A arma é o nome conhecido mais longo que inicia o título. É isso que distingue um riven de um mod comum.
 - **Stats**: de 2 a 4 linhas no formato `<sinal><número><%> <nome>`. O número aceita vírgula ou ponto. Stats de facção aparecem como multiplicador (`x1,05` vale +0,05).
-- **Rank**: vem do custo do mod no canto do card (10 no rank 0, 18 no rank 8). Quando o OCR não lê o custo, o avaliador deduz o rank, tentando primeiro 8 e depois 0, que é como quase todo riven está. Ranks intermediários só são reconhecidos quando o custo é lido.
+- **Rank**: vem do custo do mod no canto do card (10 no rank 0, 18 no rank 8). Quando o OCR não lê o custo, o avaliador deduz o rank pelo próprio valor dos stats, tentando primeiro 8 e depois 0, que é como quase todo riven está.
 - **Sinal**: quando o OCR perde o `-` de uma maldição, o avaliador testa as duas hipóteses e fica com a coerente.
 - **Card em destaque**: havendo mais de um card legível, vale o de texto maior. Na tela de reroll, o card antigo fica apagado e normalmente não é lido.
 
@@ -54,7 +36,7 @@ Implementado em `core/riven_card.py`, a partir das linhas do OCR da região `riv
 
 Tudo vem de `api.warframestat.us` (dados WFCD, extraídos dos arquivos públicos do jogo), com cache em disco de 24 horas:
 
-- `/weapons`: nome, categoria, tipo e **disposição** (`omegaAttenuation`) de cada arma.
+- `/weapons`: nome, categoria e tipo de cada arma.
 - `/mods/search/riven`: para cada tipo de riven, os stats possíveis, com o **valor-base por rank** e o **texto que o jogo exibe** (`locTag`, por exemplo `|val|% Critical Chance`).
 
 O tipo de riven de cada arma é deduzido das categorias do WFCD:
@@ -75,14 +57,14 @@ Kitguns e armas de companheiros não aparecem em `/weapons` e por isso não são
 Para cada stat do card:
 
 ```
-média   = base × 10 × (rank + 1) × disposição × multiplicador
+média   = base × 10 × (rank + 1) × 1,2 × multiplicador
 mínimo  = média × 0,9
 máximo  = média × 1,1
 ```
 
 - **base**: valor-base por rank do stat para o tipo de riven da arma (do WFCD). Em stats percentuais é multiplicado por 100.
 - **rank**: de 0 a 8. No rank máximo, `10 × (rank + 1) = 90`.
-- **disposição**: a oficial da arma cujo nome está no card, ou a deduzida do próprio card quando a oficial não é compatível (ver "Descoberta com rivens reais").
+- **1,2**: o multiplicador único que substituiu a disposição.
 - **multiplicador**: depende de quantos bônus e maldições o riven tem.
 
 | Bônus | Maldições | Multiplicador dos bônus | Multiplicador da maldição |
@@ -92,12 +74,14 @@ máximo  = média × 1,1
 | 3 | 0 | 0,75 | (não há) |
 | 3 | 1 | 0,9375 | 0,75 |
 
-Exemplo: Critical Chance em um riven de Braton (rifle, base 1,6666% por rank, disposição 1,35), rank 8, com 2 bônus e nenhuma maldição:
+Exemplo: Critical Chance em um riven de rifle (base 1,6666% por rank), rank 8, com 2 bônus e nenhuma maldição:
 
 ```
-média  = 1,6666 × 90 × 1,35 × 0,99 = 200,5%
-range  = 180,4% a 220,5%
+média  = 1,6666 × 90 × 1,2 × 0,99 = 178,2%
+range  = 160,4% a 196,0%
 ```
+
+O Nataruk real dos prints tem +178,1%: quase exatamente na média.
 
 ### Bônus ou maldição
 
@@ -120,16 +104,27 @@ Os valores entram em módulo. Para bônus, 100 é o maior valor possível. Para 
 
 **Nota geral** = média simples das notas dos stats.
 
-Se não existir nenhuma combinação de rank, sinais e disposição que explique os valores, o painel mostra "valores não batem com nenhum roll possível". Isso normalmente indica erro de leitura do OCR.
+Se não existir nenhuma combinação de rank e sinais em que os valores caibam nos ranges, o painel mostra "valores não batem com nenhum roll possível". Isso normalmente indica erro de leitura do OCR.
 
 ### O que a nota não mede
 
 A nota mede só a **qualidade do roll** dentro do que era possível. Ela não diz se os stats são bons para a arma: um riven com nota 100 em Zoom e Ammo Maximum continua sendo ruim.
 
+## Conferência com os cards reais
+
+| Card | Stats (valor e range calculado) |
+| --- | --- |
+| Burston, rank 0, 3 bônus + 1 maldição | x1,05 Infested (0,05 a 0,06) · +11,8% Heat (10,1 a 12,4) · +6,3% Ammo Maximum (5,6 a 6,9) · +9,9% Recoil (8,1 a 9,9) |
+| Torid, rank 8, 3 bônus + 1 maldição | +71,1% Fire Rate (60,8 a 74,3) · +147% Critical Damage (121,5 a 148,5) · +169,3% Critical Chance (151,9 a 185,6) · -41,5% Ammo Maximum (40,5 a 49,4) |
+| Torid, rank 8, 2 bônus | +102,9% Multishot (96,2 a 117,6) · +119,7% Status Duration (106,9 a 130,7) |
+| Nataruk, rank 8, 2 bônus | +101,2% Multishot (96,2 a 117,6) · +178,1% Critical Chance (160,4 a 196,0) |
+
+Todos os 12 stats caem dentro do range. Dois deles ficam exatamente na borda (o recuo do Burston no máximo e o Critical Damage do Torid perto do máximo), o que é um bom sinal de que as constantes estão certas.
+
 ## Suposições em aberto
 
-1. **Qual disposição a tela usa** para exibir os valores: ver "Descoberta com rivens reais". É a pendência principal.
-2. **Os multiplicadores e o intervalo de ±10%** são conhecimento da comunidade (wiki do Warframe) e não estão nos dados do WFCD. Os quatro cards reais são coerentes com eles (existe uma disposição única que explica todos), mas isso não os confirma isoladamente.
-3. **Arredondamento**: o Burston real mostra `x1,05` onde a conta dá entre 1,057 e 1,070 com disposição 1,35, o que sugere que o jogo trunca em vez de arredondar. A folga usada é 0,06 (0,01 em valores abaixo de 1).
-4. **Stats com dois valores** nos dados (ex.: Critical Chance de melee, "x2 for Heavy Attacks"): só o primeiro valor é usado.
-5. **Só foram vistos rivens de rifle.** Faltam prints de shotgun, pistola e corpo a corpo, e de um riven com maldição de facção (`x0,..`).
+1. **Os multiplicadores por número de bônus e maldições e o intervalo de ±10%** vêm da wiki do Warframe, não dos dados do WFCD. Os cards reais são coerentes com eles, mas só cobrem as combinações 2+0 e 3+1; faltam exemplos de 2+1 e 3+0.
+2. **Arredondamento**: a folga usada é 0,06 (0,01 em valores abaixo de 1).
+3. **Stats com dois valores** nos dados (ex.: Critical Chance de melee, "x2 for Heavy Attacks"): só o primeiro valor é usado.
+4. **Só foram vistos rivens de rifle.** Faltam prints de shotgun, pistola e corpo a corpo, e de um riven com maldição de facção (`x0,..`).
+5. **Rank intermediário sem o custo lido**: o avaliador testa os ranks em ordem (8, 0, depois os demais) e fica com o primeiro em que os valores cabem. Ranks vizinhos têm ranges que se sobrepõem um pouco, então pode haver engano; por isso o painel marca "(deduzido)".
