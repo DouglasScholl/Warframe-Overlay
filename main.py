@@ -60,7 +60,7 @@ def emit_demo_data(signals: OverlaySignals) -> None:
     """Dados inventados, só para ver os painéis sem o jogo."""
     demo_stat = StatGrade("(demo) Stat", "%", 120.5, False, 100.0, 122.2, 92.3)
     signals.riven_changed.emit(
-        RivenGrade("(demo) Arma", 1.0, 1.0, True, 8, False, (demo_stat,), 92.3)
+        RivenGrade("(demo) Arma", 8, False, (demo_stat,), 92.3)
     )
     signals.price_changed.emit(ItemPrice("(demo) Item", 15))
     demo_drops = (Drop("(demo) Item A", "Common", 25.0), Drop("(demo) Item B", "Rare", 5.0))
