@@ -33,9 +33,9 @@ def test_has_one_panel_per_module_hidden_until_data(qapp) -> None:
     assert [p.title for p in overlay.panels()] == [
         "Riven",
         "Preço",
-        "Mapa e recursos",
+        "Recursos",
         "Ciclos",
-        "Baro Ki'Teer",
+        "Baro",
     ]
     assert all(p.isHidden() for p in overlay.panels())
 
@@ -59,16 +59,16 @@ def test_signals_fill_panels(qapp) -> None:
     )
 
     assert overlay.riven.text() == (
-        "Braton · rank 8 (deduzido) · nota 25\n"
-        "+200.5% Critical Chance: 50  (bônus, 180.4 a 220.5)\n"
-        "-0.05 Damage to Grineer: 0  (maldição, 0.04 a 0.05)"
+        "Braton · 25\n"
+        "50 · +200.5% Critical Chance\n"
+        "0 · x0.95 Damage to Grineer ▾"
     )
     assert overlay.market.text() == "Item X: 15p"
     assert overlay.drops.text() == (
-        "Nó (Lua)\nSó neste nó: Lua Thrax Plasm\nRecursos de Lua:\n  Ferrite\n  Rubedo"
+        "Nó · Lua\nFerrite · Rubedo\n★ Lua Thrax Plasm"
     )
-    assert overlay.cycles.text() == "Cetus: night · 26m"
-    assert overlay.baro.text() == "Relay · sai em 5h 29m"
+    assert overlay.cycles.text() == "Cetus night · 26m"
+    assert overlay.baro.text() == "Relay\nsai em 5h 29m"
     assert not any(p.isHidden() for p in overlay.panels())
 
 
@@ -88,15 +88,15 @@ def test_two_rivens_are_compared(qapp) -> None:
     )
     signals.riven_changed.emit([acri, zeti])
     assert overlay.riven.text() == (
-        "Melhor roll: Torid Acri-cronicron (+18)\n"
-        "Selecionado: Torid Acri-cronicron · rank 8 (deduzido) · nota 78\n"
-        "  +147% Critical Damage: 94\n"
-        "  -41.5% Ammo Maximum: 88  (maldição)\n"
-        "Outro: Torid Zeti-cronitron · rank 8 (deduzido) · nota 60\n"
-        "  -87.3% Weapon Recoil: 89"
+        "Melhor: Acri-cronicron (+18)\n"
+        "▸ Acri-cronicron · 78\n"
+        "   94 · +147% Critical Damage\n"
+        "   88 · -41.5% Ammo Maximum ▾\n"
+        "Zeti-cronitron · 60\n"
+        "   89 · -87.3% Weapon Recoil"
     )
     signals.riven_changed.emit([zeti, zeti])
-    assert overlay.riven.text().startswith("Empate nas notas")
+    assert overlay.riven.text().startswith("Empate\n")
     signals.riven_changed.emit([])
     assert overlay.riven.isHidden()
 
@@ -129,7 +129,7 @@ def test_baro_not_arrived_yet(qapp) -> None:
     overlay.baro.update_baro(
         BaroStatus("Relay", now + timedelta(days=1, hours=2, minutes=30), now + timedelta(days=3))
     )
-    assert overlay.baro.text() == "Relay · chega em 1d 2h"
+    assert overlay.baro.text() == "Relay\nchega em 1d 2h"
 
 
 def test_world_note_shows_below_data_and_alone(qapp) -> None:
@@ -143,10 +143,10 @@ def test_world_note_shows_below_data_and_alone(qapp) -> None:
 
     now = datetime.now(UTC)
     signals.cycles_changed.emit([WorldCycle("Cetus", "day", now + timedelta(minutes=5, seconds=30))])
-    assert overlay.cycles.text() == "Cetus: day · 5m\n⚠ sem conexão"
+    assert overlay.cycles.text() == "Cetus day · 5m\n⚠ sem conexão"
 
     signals.world_note_changed.emit("")
-    assert overlay.cycles.text() == "Cetus: day · 5m"
+    assert overlay.cycles.text() == "Cetus day · 5m"
 
 
 def test_none_clears_panel(qapp) -> None:

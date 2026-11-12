@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 
 from PySide6.QtCore import Qt, Slot
@@ -13,6 +14,10 @@ from ui.mission_loot import MissionLoot
 from core.worldstate import BaroStatus, WorldCycle, time_left
 
 
+PANEL_MAX_WIDTH = 270
+_PARENTHETICAL = re.compile(r"\s*\(.*\)$")
+
+
 class Panel(QFrame):
     """Caixa com título, texto e um aviso opcional. Oculta enquanto vazia."""
 
@@ -21,13 +26,15 @@ class Panel(QFrame):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("panel")
-        self._title = QLabel(self.title)
+        self._title = QLabel(self.title.upper())
         self._title.setObjectName("panelTitle")
         self._body = QLabel()
         self._body.setTextFormat(Qt.TextFormat.PlainText)
+        self._body.setWordWrap(True)
+        self.setMaximumWidth(PANEL_MAX_WIDTH)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(10, 8, 10, 8)
-        layout.setSpacing(4)
+        layout.setContentsMargins(10, 6, 10, 7)
+        layout.setSpacing(2)
         layout.addWidget(self._title)
         layout.addWidget(self._body)
         self._text = ""
@@ -58,42 +65,47 @@ class Panel(QFrame):
         self.set_text("")
 
 
-def _stat_line(stat, with_range: bool) -> str:
-    kind = "maldição" if stat.is_curse else "bônus"
-    line = f"{stat.value:+g}{stat.unit} {stat.name}: {stat.grade:.0f}"
-    if with_range:
-        digits = 2 if stat.high < 1 else 1
-        line += f"  ({kind}, {stat.low:.{digits}f} a {stat.high:.{digits}f})"
-    elif stat.is_curse:
-        line += "  (maldição)"
-    return line
+def _stat_line(stat) -> str:
+    """ "76 · +71.1% Fire Rate": a nota primeiro, depois o stat. Maldição leva ▾."""
+    name = _PARENTHETICAL.sub("", stat.name)
+    if not stat.unit and name.startswith("Damage to"):
+        value = f"x{1 + stat.value:.2f}"  # como o jogo mostra stats de facção
+    else:
+        value = f"{stat.value:+g}{stat.unit}"
+    return f"{stat.grade:.0f} · {value} {name}" + (" ▾" if stat.is_curse else "")
 
 
-def _riven_header(grade: RivenGrade) -> str:
-    rank = f"rank {grade.rank}" + (" (deduzido)" if grade.rank_inferred else "")
-    return f"{grade.name} · {rank} · nota {grade.overall:.0f}"
+def _short_name(grade: RivenGrade) -> str:
+    """Só o sufixo do riven ("Acri-cronicron"), quando o título foi lido."""
+    if grade.title.casefold().startswith(grade.weapon.casefold() + " "):
+        return grade.title[len(grade.weapon) + 1 :]
+    return grade.name
+
+
+def _rank_note(grade: RivenGrade) -> str:
+    return "" if grade.rank == 8 else f" · rank {grade.rank}"
 
 
 def format_riven(grade: RivenGrade) -> str:
-    """Um card: nota geral e, por stat, valor, nota e range possível."""
-    return "\n".join([_riven_header(grade), *(_stat_line(s, True) for s in grade.stats)])
+    """Um card: nome e nota geral, depois a nota de cada stat."""
+    header = f"{grade.name} · {grade.overall:.0f}{_rank_note(grade)}"
+    return "\n".join([header, *(_stat_line(s) for s in grade.stats)])
 
 
 def format_riven_comparison(first: RivenGrade, second: RivenGrade) -> str:
-    """Dois cards lado a lado na tela de reroll: mostra os dois e aponta o melhor roll.
+    """Dois cards na tela de reroll: aponta o melhor roll e resume os dois.
 
-    O primeiro é o card em destaque (o selecionado); o segundo, o outro.
+    O primeiro é o card em destaque (o selecionado, marcado com ▸).
     """
     if round(first.overall) == round(second.overall):
-        verdict = "Empate nas notas"
+        verdict = "Empate"
     else:
         best = first if first.overall > second.overall else second
-        diff = abs(first.overall - second.overall)
-        verdict = f"Melhor roll: {best.name} (+{diff:.0f})"
+        verdict = f"Melhor: {_short_name(best)} (+{abs(first.overall - second.overall):.0f})"
     lines = [verdict]
-    for label, grade in (("Selecionado", first), ("Outro", second)):
-        lines.append(f"{label}: {_riven_header(grade)}")
-        lines.extend("  " + _stat_line(stat, False) for stat in grade.stats)
+    for mark, grade in (("▸ ", first), ("", second)):
+        lines.append(f"{mark}{_short_name(grade)} · {grade.overall:.0f}{_rank_note(grade)}")
+        lines.extend("   " + _stat_line(stat) for stat in grade.stats)
     return "\n".join(lines)
 
 
@@ -130,22 +142,22 @@ class MarketPanel(Panel):
 
 
 def format_loot(loot: MissionLoot) -> str:
-    """Texto do painel: a missão e os recursos que caem no planeta."""
-    lines = [loot.label]
-    if loot.node_resources:
-        lines.append("Só neste nó: " + ", ".join(loot.node_resources))
+    """ "Yuvarium · Lua" e, embaixo, os recursos em uma linha corrida."""
+    node = loot.label.split(" (")[0]
+    lines = [f"{node} · {loot.planet}"]
     if loot.planet_resources:
-        lines.append(f"Recursos de {loot.planet}:")
-        lines.extend(f"  {name}" for name in loot.planet_resources)
-    elif not loot.node_resources:
-        lines.append(f"Sem recursos conhecidos para {loot.planet}")
+        lines.append(" · ".join(loot.planet_resources))
+    if loot.node_resources:
+        lines.append("★ " + " · ".join(loot.node_resources))
+    if len(lines) == 1:
+        lines.append("sem recursos conhecidos")
     return "\n".join(lines)
 
 
 class DropsPanel(Panel):
     """Recursos do mapa atual."""
 
-    title = "Mapa e recursos"
+    title = "Recursos"
 
     @Slot(object)
     def update_loot(self, loot: MissionLoot | None) -> None:
@@ -154,6 +166,9 @@ class DropsPanel(Panel):
 
 def _now() -> datetime:
     return datetime.now(UTC)
+
+
+SHORT_CYCLE_NAMES = {"Orb Vallis": "Vallis", "Cambion Drift": "Cambion"}
 
 
 class CyclesPanel(Panel):
@@ -165,14 +180,17 @@ class CyclesPanel(Panel):
     def update_cycles(self, cycles: list[WorldCycle]) -> None:
         now = _now()
         self.set_text(
-            "\n".join(f"{c.name}: {c.state} · {time_left(c.expires_at, now)}" for c in cycles)
+            "\n".join(
+                f"{SHORT_CYCLE_NAMES.get(c.name, c.name)} {c.state} · {time_left(c.expires_at, now)}"
+                for c in cycles
+            )
         )
 
 
 class BaroPanel(Panel):
     """Baro Ki'Teer."""
 
-    title = "Baro Ki'Teer"
+    title = "Baro"
 
     @Slot(object)
     def update_baro(self, baro: BaroStatus | None) -> None:
@@ -180,6 +198,6 @@ class BaroPanel(Panel):
         if baro is None:
             self.clear()
         elif baro.is_active(now):
-            self.set_text(f"{baro.location} · sai em {time_left(baro.leaves_at, now)}")
+            self.set_text(f"{baro.location}\nsai em {time_left(baro.leaves_at, now)}")
         else:
-            self.set_text(f"{baro.location} · chega em {time_left(baro.arrives_at, now)}")
+            self.set_text(f"{baro.location}\nchega em {time_left(baro.arrives_at, now)}")

@@ -8,9 +8,10 @@ from PySide6.QtWidgets import QLabel, QWidget
 from core.screens import RewardTag
 
 STYLE = (
-    "color: #ffe9a8; background: rgba(10, 14, 20, 215);"
-    "border: 1px solid rgba(212, 179, 106, 160); border-radius: 6px;"
-    "padding: 4px 10px; font-size: 16px; font-weight: bold;"
+    "color: #ffe9a8; background: rgba(8, 16, 30, 225);"
+    "border: 1px solid rgba(214, 180, 106, 200); border-radius: 2px;"
+    "padding: 3px 12px; font-size: 16px; font-weight: bold;"
+    'font-family: "Roboto Condensed", "Segoe UI", "Arial Narrow", sans-serif;'
 )
 
 
