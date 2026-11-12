@@ -61,13 +61,7 @@ class Panel(QFrame):
 def format_riven(grade: RivenGrade) -> str:
     """Texto do painel: nota geral e, por stat, valor, nota e range possível."""
     rank = f"rank {grade.rank}" + (" (deduzido)" if grade.rank_inferred else "")
-    approx = "" if grade.disposition_matches else "~"
-    lines = [f"{grade.weapon} · {rank} · nota {approx}{grade.overall:.0f}"]
-    if not grade.disposition_matches:
-        lines.append(
-            f"⚠ disposição oficial {grade.disposition:g} não bate com o card;"
-            f" usei {grade.used_disposition:.2f} (nota aproximada)"
-        )
+    lines = [f"{grade.weapon} · {rank} · nota {grade.overall:.0f}"]
     for stat in grade.stats:
         kind = "maldição" if stat.is_curse else "bônus"
         digits = 2 if stat.high < 1 else 1

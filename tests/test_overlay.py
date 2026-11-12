@@ -48,7 +48,7 @@ def test_signals_fill_panels(qapp) -> None:
         StatGrade("Critical Chance", "%", 200.5, False, 180.4, 220.5, 50.1),
         StatGrade("Damage to Grineer", "", -0.05, True, 0.04, 0.05, 0.0),
     )
-    signals.riven_changed.emit(RivenGrade("Braton", 1.35, 1.21, False, 8, True, stats, 25.05))
+    signals.riven_changed.emit(RivenGrade("Braton", 8, True, stats, 25.05))
     signals.price_changed.emit(ItemPrice("Item X", 15))
     signals.drops_changed.emit(
         Mission("Planeta", "Nó", "Modo", False, (Rotation("A", (Drop("Item A", "Rare", 7.69),)),))
@@ -60,8 +60,7 @@ def test_signals_fill_panels(qapp) -> None:
     )
 
     assert overlay.riven.text() == (
-        "Braton · rank 8 (deduzido) · nota ~25\n"
-        "⚠ disposição oficial 1.35 não bate com o card; usei 1.21 (nota aproximada)\n"
+        "Braton · rank 8 (deduzido) · nota 25\n"
         "+200.5% Critical Chance: 50  (bônus, 180.4 a 220.5)\n"
         "-0.05 Damage to Grineer: 0  (maldição, 0.04 a 0.05)"
     )

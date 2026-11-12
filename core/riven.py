@@ -5,7 +5,7 @@ A fórmula e as suposições estão documentadas em docs/RIVEN.md.
 Este módulo recebe o card já interpretado (RivenCard); quem lê o card da tela
 é core/riven_card.py. Como o OCR às vezes perde o sinal de um stat ou o rank,
 o avaliador deduz o que falta: testa as combinações possíveis e fica com a
-que é coerente com a fórmula.
+primeira em que todos os valores cabem nos ranges.
 """
 
 from __future__ import annotations
@@ -19,9 +19,9 @@ from core.riven_data import RivenData, StatInfo
 
 MAX_RANK = 8
 SPREAD = 0.10  # cada stat rola entre 90% e 110% do valor médio
-# Faixa de disposições que existem no jogo, com folga. Fora dela, a hipótese
-# (rank, sinais) é considerada implausível.
-PLAUSIBLE_DISPOSITION = (0.4, 1.7)
+# Desde o Hotfix 44.1.3 (22/10/2026) não existe mais disposição por arma: todo
+# riven usa o mesmo multiplicador, equivalente à antiga disposição 1,2.
+RIVEN_MULTIPLIER = 1.2
 # Sem o rank lido, tenta-se primeiro o máximo e depois o mínimo: é como quase
 # todo riven está. Os demais ficam por último.
 RANK_PREFERENCE = (8, 0, 7, 6, 5, 4, 3, 2, 1)
@@ -82,29 +82,19 @@ class StatGrade:
 class RivenGrade:
     """Nota do riven. overall é a média das notas dos stats (0 a 100).
 
-    disposition: a oficial da arma (WFCD).
-    used_disposition: a usada na conta. É a oficial quando os valores do card
-        são compatíveis com ela; senão, o meio da faixa compatível com o card.
-    disposition_matches: False quando foi preciso trocar a disposição, o que
-        torna a nota apenas aproximada.
     rank_inferred: True quando o rank não foi lido e teve de ser deduzido.
     """
 
     weapon: str
-    disposition: float
-    used_disposition: float
-    disposition_matches: bool
     rank: int
     rank_inferred: bool
     stats: tuple[StatGrade, ...]
     overall: float
 
 
-def stat_range(
-    display_base: float, disposition: float, rank: int, multiplier: float
-) -> tuple[float, float]:
+def stat_range(display_base: float, rank: int, multiplier: float) -> tuple[float, float]:
     """Range (mínimo, máximo) do módulo de um stat."""
-    average = display_base * 10 * (rank + 1) * disposition * multiplier
+    average = display_base * 10 * (rank + 1) * RIVEN_MULTIPLIER * multiplier
     return average * (1 - SPREAD), average * (1 + SPREAD)
 
 
@@ -126,51 +116,30 @@ def _tolerance(magnitude: float) -> float:
     return 0.01 if magnitude < 1 else 0.06
 
 
-@dataclass(frozen=True)
-class _Hypothesis:
-    rank: int
-    curses: tuple[bool, ...]
-    low: float  # menor disposição compatível com todos os stats
-    high: float  # maior disposição compatível
-
-
-def _hypotheses(
-    stats: list[tuple[RivenStat, StatInfo]], ranks: tuple[int, ...]
-) -> list[_Hypothesis]:
-    """Todas as combinações (rank, quem é maldição) coerentes com a fórmula."""
-    options = []
-    for stat, info in stats:
-        as_read = (stat.value > 0) != (info.buff_sign > 0)
-        options.append((as_read,) if stat.signed else (False, True))
-
-    found = []
-    for rank in ranks:
-        for curses in product(*options):
-            key = (curses.count(False), curses.count(True))
-            if key not in MULTIPLIERS:
-                continue
-            buff_multiplier, curse_multiplier = MULTIPLIERS[key]
-            low, high = 0.0, float("inf")
-            for (stat, info), is_curse in zip(stats, curses):
-                multiplier = curse_multiplier if is_curse else buff_multiplier
-                per_disposition = info.display_base * 10 * (rank + 1) * multiplier
-                magnitude = abs(stat.value)
-                tolerance = _tolerance(magnitude)
-                low = max(low, (magnitude - tolerance) / (per_disposition * (1 + SPREAD)))
-                high = min(high, (magnitude + tolerance) / (per_disposition * (1 - SPREAD)))
-            if low <= high:
-                found.append(_Hypothesis(rank, curses, low, high))
-    return found
-
-
-def _distance(hypothesis: _Hypothesis, disposition: float) -> float:
-    if hypothesis.low <= disposition <= hypothesis.high:
-        return 0.0
-    return min(abs(disposition - hypothesis.low), abs(disposition - hypothesis.high))
+def _fits(stats: list[tuple[RivenStat, StatInfo]], rank: int, curses: tuple[bool, ...]) -> bool:
+    """Diz se todos os valores cabem nos ranges para esse rank e esses sinais."""
+    key = (curses.count(False), curses.count(True))
+    if key not in MULTIPLIERS:
+        return False
+    buff_multiplier, curse_multiplier = MULTIPLIERS[key]
+    for (stat, info), is_curse in zip(stats, curses):
+        low, high = stat_range(
+            info.display_base, rank, curse_multiplier if is_curse else buff_multiplier
+        )
+        magnitude = abs(stat.value)
+        tolerance = _tolerance(magnitude)
+        if not low - tolerance <= magnitude <= high + tolerance:
+            return False
+    return True
 
 
 def evaluate(card: RivenCard, data: RivenData) -> RivenGrade:
-    """Avalia o card. Levanta RivenError com mensagem curta se não der."""
+    """Avalia o card. Levanta RivenError com mensagem curta se não der.
+
+    Quando o card não traz o rank ou o sinal de algum stat, testa as
+    combinações na ordem de preferência e fica com a primeira em que todos os
+    valores cabem nos ranges.
+    """
     weapon = data.find_weapon(card.weapon)
     if weapon is None:
         raise RivenError(f"arma desconhecida: {card.weapon}")
@@ -186,60 +155,44 @@ def evaluate(card: RivenCard, data: RivenData) -> RivenGrade:
             raise RivenError(f"valor zero: {stat.name}")
         stats.append((stat, info))
 
-    ranks = (card.rank,) if card.rank is not None else RANK_PREFERENCE
-    candidates = _hypotheses(stats, ranks)
-    if not candidates:
-        signed = [(s.value > 0) != (i.buff_sign > 0) for s, i in stats if s.signed]
-        if len(signed) == len(stats) and (signed.count(False), signed.count(True)) not in MULTIPLIERS:
-            raise RivenError(
-                f"combinação inválida: {signed.count(False)} bônus, {signed.count(True)} maldições"
-            )
-        raise RivenError("valores não batem com nenhum roll possível")
-
-    def score(hypothesis: _Hypothesis) -> tuple[int, int, int, float]:
-        # Ordem de preferência: disposição plausível, rank mais provável,
-        # sinais como foram lidos e, por fim, proximidade da disposição oficial.
-        # O rank vem antes da proximidade porque a disposição oficial nem
-        # sempre bate com o que a tela de mods mostra (ver docs/RIVEN.md).
-        distance = _distance(hypothesis, weapon.disposition)
-        nearest = min(max(weapon.disposition, hypothesis.low), hypothesis.high)
-        plausible = PLAUSIBLE_DISPOSITION[0] <= nearest <= PLAUSIBLE_DISPOSITION[1]
-        flipped = sum(
-            1
-            for (stat, info), is_curse in zip(stats, hypothesis.curses)
-            if not stat.signed and is_curse
+    # Para cada stat: as hipóteses de "é maldição?", começando pela leitura literal.
+    options = []
+    for stat, info in stats:
+        as_read = (stat.value > 0) != (info.buff_sign > 0)
+        options.append((as_read,) if stat.signed else (False, True))
+    sign_choices = sorted(product(*options), key=lambda curses: curses.count(True))
+    if not any((c.count(False), c.count(True)) in MULTIPLIERS for c in sign_choices):
+        literal = sign_choices[0]
+        raise RivenError(
+            f"combinação inválida: {literal.count(False)} bônus, {literal.count(True)} maldições"
         )
-        return (0 if plausible else 1, ranks.index(hypothesis.rank), flipped, distance)
 
-    best = min(candidates, key=score)
-    matches = _distance(best, weapon.disposition) == 0
-    used = weapon.disposition if matches else (best.low + best.high) / 2
-    key = (best.curses.count(False), best.curses.count(True))
-    buff_multiplier, curse_multiplier = MULTIPLIERS[key]
+    ranks = (card.rank,) if card.rank is not None else RANK_PREFERENCE
+    chosen = next(
+        ((rank, curses) for rank in ranks for curses in sign_choices if _fits(stats, rank, curses)),
+        None,
+    )
+    if chosen is None:
+        raise RivenError("valores não batem com nenhum roll possível")
+    rank, curses = chosen
+    buff_multiplier, curse_multiplier = MULTIPLIERS[(curses.count(False), curses.count(True))]
 
     grades = []
-    for (stat, info), is_curse in zip(stats, best.curses):
-        multiplier = curse_multiplier if is_curse else buff_multiplier
-        low, high = stat_range(info.display_base, used, best.rank, multiplier)
+    for (stat, info), is_curse in zip(stats, curses):
+        low, high = stat_range(
+            info.display_base, rank, curse_multiplier if is_curse else buff_multiplier
+        )
         magnitude = abs(stat.value)
-        value = magnitude * (info.buff_sign if not is_curse else -info.buff_sign)
+        value = magnitude * (-info.buff_sign if is_curse else info.buff_sign)
         grades.append(
             StatGrade(
-                info.name,
-                info.unit,
-                value,
-                is_curse,
-                low,
-                high,
+                info.name, info.unit, value, is_curse, low, high,
                 grade_value(magnitude, low, high, is_curse),
             )
         )
     return RivenGrade(
         weapon.name,
-        weapon.disposition,
-        used,
-        matches,
-        best.rank,
+        rank,
         card.rank is None,
         tuple(grades),
         sum(g.grade for g in grades) / len(grades),
