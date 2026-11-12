@@ -15,18 +15,21 @@ Atualizado em 2026-11-12. Este arquivo acompanha o que está pronto e o que falt
 | Ciclos do mundo e Baro | `core/worldstate.py` | warframestat.us, cache de 60 s, ligado aos painéis |
 | Tail do EE.log | `core/eelog.py` | Somente leitura, sem lock, começa do fim; trata ausente, vazio e rotacionado. **Desligado** até a regex ser calibrada |
 | Tabela de drops | `core/drops.py` | JSON do WFCD, cache em disco validado por hash |
+| Avaliador de riven (cálculo) | `core/riven.py`, `core/riven_data.py`, `docs/RIVEN.md` | Ranges e nota a partir de dados do WFCD; gatilho sem repetição. **Não ligado**: falta ler o card |
 | Mapa e drops na tela | `ui/mission.py` | Escolha manual pela bandeja (plano B) funcionando |
 
 ## Falta implementar (MVP)
 
-- [ ] Avaliador de riven (`core/riven.py` é stub)
+- [ ] Riven: detectar o card e extrair arma, stats e rank do OCR (precisa de prints); depois ligar `OcrWorker` → `RivenTrigger` → painel
 - [ ] Preço no warframe.market (`core/market.py` é stub)
 - [ ] Mapa atual automático: calibrar `eelog_mission_pattern` (hoje `None`) com um trecho real do log
 - [ ] Plano B por OCR do nome da missão (precisa de print para saber onde o nome aparece)
 
 ## Precisa do Douglas
 
-- [ ] **Prints reais 1920x1080, jogo em inglês**: card de riven; item sob o cursor na tela de recompensa de relíquia e no inventário. Sem eles não dá para calibrar regiões nem medir a precisão do OCR.
+- [ ] **Prints reais 1920x1080, jogo em inglês**:
+  - **card de riven**, de preferência 3 ou 4 diferentes: um com maldição, um sem, um de rank menor que 8 e um com "Damage to (facção)". Servem para calibrar a região, escrever a regex e **validar a fórmula** (os valores reais têm de cair nos ranges calculados);
+  - item sob o cursor na tela de recompensa de relíquia e no inventário.
 - [ ] **Trecho real do `EE.log`** cobrindo a entrada em uma missão (de preferência duas missões diferentes, e a volta para a nave), para calibrar a regex e saber como o nome do log se relaciona com o da tabela de drops (ex.: "Hydron (Sedna)").
 - [ ] **Print da tela onde aparece o nome da missão**, para o plano B por OCR.
 - [ ] **Testar no Windows** (conta de teste): `python main.py --demo` e `python main.py` com o jogo aberto.
@@ -58,7 +61,8 @@ Tudo abaixo só rodou em Linux sem tela, com dublês nos testes:
 - **Painel de drops**: mostra os 6 itens mais prováveis por rotação; pode ficar alto (3 rotações). Sem filtro por raridade.
 - **Config em arquivo**: hoje a config é só código (`DEFAULT_CONFIG`); não há `config.toml`.
 - **`requirements.txt` sem versões fixadas.** Testado com PySide6 6.12, mss 10.2, rapidocr-onnxruntime 1.4.4, Python 3.12.
-- **`RivenGrade`** tem campos provisórios, até haver amostra real do card.
+- **Riven**: as constantes da fórmula (multiplicadores e ±10%) vêm da wiki e não foram conferidas contra um riven real; ver "Suposições a validar" em `docs/RIVEN.md`. Kitguns e armas de companheiros não são avaliados (não constam em `/weapons` do WFCD).
+- **API do WFCD instável**: em 2026-11-12 `api.warframestat.us` respondeu timeout e 502 em algumas chamadas. Os erros são tratados, mas não há nova tentativa antes do próximo ciclo.
 
 ## Ambiente de desenvolvimento na nuvem
 
