@@ -124,7 +124,5 @@ class MissionController(QObject):
             # Sem missão na tela: explica por que o log não ajudou e o que fazer.
             if self._log_note:
                 notes.append(f"{self._log_note} {MANUAL_HINT}")
-            elif not self._name and self._resources:
-                notes.append("aguardando missão")
         self._signals.drops_changed.emit(loot)
         self._signals.drops_note_changed.emit("\n".join(f"⚠ {n}" for n in notes if n))
