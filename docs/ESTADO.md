@@ -92,7 +92,7 @@ Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e pr
 - **Ciclos**: a contagem regressiva só atualiza a cada 60 s.
 - **Config em arquivo**: a config é só código (`DEFAULT_CONFIG`).
 - **Distribuição**: ainda exige Python instalado. Próximo passo combinado: `.exe` via GitHub Actions.
-- **`requirements.txt` sem versões fixadas.** Testado com PySide6 6.12, mss 10.2, rapidocr-onnxruntime 1.4.4, Python 3.12.
+- **Versões**: `rapidocr-onnxruntime` fixado em 1.4.4, que exige Python 3.12 (no 3.13 o pip instalava a 1.2.3 e o OCR quebrava; aconteceu no PC do Douglas em 2026-11-12). O `instalar.bat` agora exige o 3.12 e refaz um `.venv` criado com outra versão. As demais dependências seguem sem versão fixa; testado com PySide6 6.12, mss 10.2, onnxruntime 1.31.
 - **Código sem uso**: `OcrWorker` (em `core/ocr.py`) e `RivenTrigger` (em `core/riven.py`) foram substituídos pelo leitor único e podem ser removidos.
 
 ## Ambiente de desenvolvimento na nuvem

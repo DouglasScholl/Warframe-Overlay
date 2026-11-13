@@ -105,6 +105,32 @@ def parse_rapidocr(raw: list | None, scale: float = 1.0) -> list[TextLine]:
 DET_MAX_SIDE = 960
 
 
+REQUIRED_OCR_VERSION = "1.4"
+
+
+class OcrSetupError(RuntimeError):
+    """Instalação inadequada para o OCR. A mensagem diz o que fazer."""
+
+
+def check_ocr_version(installed: str | None = None) -> None:
+    """Recusa versões do RapidOCR diferentes da calibrada (1.4.x).
+
+    No Python 3.13 o pip instala a 1.2.3, que tem outra API e outros modelos.
+    """
+    if installed is None:
+        from importlib.metadata import PackageNotFoundError, version
+
+        try:
+            installed = version("rapidocr-onnxruntime")
+        except PackageNotFoundError:
+            installed = "ausente"
+    if not installed.startswith(REQUIRED_OCR_VERSION + "."):
+        raise OcrSetupError(
+            f"RapidOCR {installed} instalado; o overlay precisa do 1.4.x, que exige"
+            " Python 3.12. Instale o Python 3.12 e rode instalar.bat de novo."
+        )
+
+
 class OcrEngine:
     """Wrapper do RapidOCR. Carregar os modelos leva um tempo: crie uma vez só.
 
@@ -113,6 +139,7 @@ class OcrEngine:
     """
 
     def __init__(self, settings: Preprocess = Preprocess(), threads: int = 1) -> None:
+        check_ocr_version()
         from rapidocr_onnxruntime import RapidOCR
 
         self.settings = settings
