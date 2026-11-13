@@ -148,6 +148,15 @@ def test_worker_reads_nothing_without_game_window() -> None:
     assert grabber.calls == 0
 
 
+def test_wrong_rapidocr_version_gives_a_clear_instruction() -> None:
+    from core.ocr import OcrSetupError, check_ocr_version
+
+    check_ocr_version("1.4.4")
+    for wrong in ("1.2.3", "1.3.24", "ausente"):
+        with pytest.raises(OcrSetupError, match="Python 3.12"):
+            check_ocr_version(wrong)
+
+
 def test_rapidocr_reads_synthetic_text() -> None:
     """Texto desenhado em código (NÃO é print do jogo): valida só a integração."""
     pytest.importorskip("rapidocr_onnxruntime")

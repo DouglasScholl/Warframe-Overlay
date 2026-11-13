@@ -24,7 +24,7 @@ from config import Config, Region
 from core.game_window import Rect
 from core.hover import HoverReader, Point
 from core.market import ItemPrice, MarketClient, MarketItems
-from core.ocr import LineReader, OcrEngine, RegionGrabber, TextLine, preprocess
+from core.ocr import LineReader, OcrEngine, OcrSetupError, RegionGrabber, TextLine, preprocess
 from core.riven import RivenCard, RivenError, RivenGrade, evaluate
 from core.riven_card import parse_cards
 from core.riven_data import RivenData, normalize
@@ -253,6 +253,10 @@ class ScreenWorker(threading.Thread):
         try:
             grabber = self._grabber_factory()
             engine = self._engine_factory()
+        except OcrSetupError as exc:
+            log.error("%s", exc)
+            self._on_note("OCR: rode instalar.bat com Python 3.12")
+            return
         except Exception:
             log.exception("captura de tela ou OCR indisponível")
             self._on_note("captura de tela ou OCR indisponível")
