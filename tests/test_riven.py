@@ -389,6 +389,36 @@ def test_title_is_found_above_an_unreadable_stat_line(data: RivenData) -> None:
     assert len(card.stats) == 3
 
 
+def test_locked_trait_line_with_icon_and_wrapped_name(data: RivenData) -> None:
+    # Textos reais do console do Douglas (2026-11-13), na tela de reroll com um
+    # stat travado (LOCK TRAIT): o cadeado vira "0" na frente do sinal e empurra
+    # "Chance" para a linha de baixo. As posições são reconstruídas.
+    def card(left: int, title: str, rows: list[str]) -> list[TextLine]:
+        lines = [TextLine(title, 1.0, Rect(left, 500, 200, 24))]
+        for index, text in enumerate(rows):
+            width = 60 if text == "Chance" else 190
+            lines.append(TextLine(text, 1.0, Rect(left + (200 - width) // 2, 526 + 18 * index, width, 19)))
+        return lines
+
+    lines = card(
+        620, "Torid Zeti-critatox",
+        ["-105,3% Weapon Recoil", "+93,2%Toxin", "+169,3%Critical", "Chance", "-43,9%Reload Speed"],
+    ) + card(
+        900, "Torid Toxi-critatis",
+        ["+107,2%Toxin", "+122%Critical Damage", "0+169,3% Critical", "Chance", "+81,7% Weapon Recoil"],
+    )
+    cards = {p.card.title: p.card for p in parse_cards(lines, data)}
+    assert stats_of(cards["Torid Zeti-critatox"]) == [(-105.3, True), (93.2, True), (169.3, True), (-43.9, True)]
+    assert stats_of(cards["Torid Toxi-critatis"]) == [(107.2, True), (122.0, True), (169.3, True), (81.7, True)]
+
+    zeti = evaluate(cards["Torid Zeti-critatox"], data)
+    toxi = evaluate(cards["Torid Toxi-critatis"], data)
+    assert [s.name for s in zeti.stats] == ["Weapon Recoil", "Toxin", "Critical Chance", "Reload Speed"]
+    assert [s.is_curse for s in zeti.stats] == [False, False, False, True]  # -recuo é bônus
+    assert [s.is_curse for s in toxi.stats] == [False, False, False, True]  # +recuo é maldição
+    assert (round(zeti.overall), round(toxi.overall)) == (49, 45)
+
+
 def test_text_without_riven_gives_no_card(data: RivenData) -> None:
     assert parse_cards([], data) == []
     lines = [
