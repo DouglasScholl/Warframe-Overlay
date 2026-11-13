@@ -114,6 +114,7 @@ class ScreenReader:
         self._riven_at = float("-inf")
         self._rewards_at = float("-inf")
         self._cards: tuple[RivenCard, ...] = ()
+        self._shown: set[str] = set()  # rivens cuja nota está no painel
         self._reward_names: tuple[str, ...] = ()
 
     def step(self) -> None:
@@ -144,6 +145,7 @@ class ScreenReader:
         self._riven_at = self._rewards_at = float("-inf")
         if previous is Screen.MODS:
             self._cards = ()
+            self._shown = set()
             self._on_rivens([], "")
         elif previous is Screen.REWARDS:
             self._reward_names = ()
@@ -177,6 +179,14 @@ class ScreenReader:
                 note = f"riven: {exc}"
                 # Fica no console para diagnóstico: é o que o OCR leu de fato.
                 log.warning("%s | card=%s | linhas=%s", note, card, [line.text for line in lines])
+        # O OCR erra um dígito de vez em quando. Uma leitura pior que a que já
+        # está na tela (menos cards avaliados, dos mesmos rivens) é descartada,
+        # para o painel não ficar piscando entre resultado e erro.
+        titles = {grade.name for grade in grades}
+        seen = {card.title or card.weapon for card in cards}
+        if len(grades) < len(self._shown) and seen & self._shown:
+            return
+        self._shown = titles
         self._on_rivens(grades, "" if grades else note)
 
     def _read_rewards(self, game: Rect, now: float) -> None:
