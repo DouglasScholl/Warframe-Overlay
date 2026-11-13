@@ -24,8 +24,10 @@ from core.ocr import TextLine
 from core.riven import RivenCard, RivenStat
 from core.riven_data import RivenData
 
+# Antes do sinal pode haver até 2 caracteres de lixo: o cadeado de um stat
+# travado (LOCK TRAIT) é lido como "0" ou "O" ("0+169,3%Critical").
 _STAT = re.compile(
-    r"^\s*(?P<sign>[+\-−–—xX×]?)\s*(?P<number>\d{1,4}(?:[.,]\d{1,2})?)\s*(?P<unit>[%s]?)\s*"
+    r"^\s*(?:\S{0,2}?(?=[+\-−–—]))?(?P<sign>[+\-−–—xX×]?)\s*(?P<number>\d{1,4}(?:[.,]\d{1,2})?)\s*(?P<unit>[%s]?)\s*"
     r"(?P<name>[A-Za-z].*)$"
 )
 _LOOKS_LIKE_STAT = re.compile(r"^\s*[+\-−–—xX×]?\s*\d")
@@ -81,19 +83,40 @@ def merge_rows(lines: list[TextLine]) -> list[_Row]:
     return sorted(rows, key=lambda r: (r.box.top, r.box.left))
 
 
-def _parse_stat(row: _Row, data: RivenData) -> RivenStat | None:
+def _continuation(row: _Row, rows: list[_Row]) -> str:
+    """Texto da linha logo abaixo, se for a continuação de um nome quebrado
+    ("+169,3% Critical" em uma linha e "Chance" na outra)."""
+    for other in rows:
+        step = other.box.top - row.box.top
+        if (
+            0 < step < 1.8 * row.box.height
+            and _same_column(row, other)
+            and not any(char.isdigit() for char in other.text)
+        ):
+            return other.text
+    return ""
+
+
+def _parse_stat(row: _Row, data: RivenData, rows: list[_Row] = ()) -> RivenStat | None:
     match = _STAT.match(row.text)
-    if not match or not data.is_stat_name(match["name"]):
+    if not match:
         return None
+    name = match["name"]
+    if not data.is_stat_name(name):
+        # O nome pode ter quebrado de linha: tenta com a linha de baixo.
+        joined = f"{name} {_continuation(row, list(rows))}".strip()
+        if joined == name or not data.is_stat_name(joined):
+            return None
+        name = joined
     number = float(match["number"].replace(",", "."))
     sign = match["sign"]
     if sign in "xX×" and sign:
         # Stat de facção: o jogo mostra o multiplicador ("x1,05" = +0,05).
         value = number - 1
-        return RivenStat(match["name"], value, signed=True) if value else None
+        return RivenStat(name, value, signed=True) if value else None
     if sign in "-−–—" and sign:
-        return RivenStat(match["name"], -number)
-    return RivenStat(match["name"], number, signed=bool(sign))
+        return RivenStat(name, -number)
+    return RivenStat(name, number, signed=bool(sign))
 
 
 def _same_column(a: _Row, b: _Row) -> bool:
@@ -168,7 +191,7 @@ class ParsedCard:
 def parse_cards(lines: list[TextLine], data: RivenData) -> list[ParsedCard]:
     """Todos os cards de riven legíveis nas linhas, do maior para o menor."""
     rows = merge_rows(lines)
-    stat_rows = [(row, stat) for row in rows if (stat := _parse_stat(row, data))]
+    stat_rows = [(row, stat) for row in rows if (stat := _parse_stat(row, data, rows))]
 
     blocks: list[list[tuple[_Row, RivenStat]]] = []
     for row, stat in stat_rows:

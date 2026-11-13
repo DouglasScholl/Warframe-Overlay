@@ -79,6 +79,8 @@ Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e pr
 - **Reconhecimento da tela pelo cabeçalho**: se outro programa cobrir o canto superior esquerdo, o overlay não reconhece a tela e não lê nada. Os próprios painéis começam abaixo do cabeçalho e, com `hide_from_capture`, nem aparecem na captura.
 - **Exclusão das capturas** (`SetWindowDisplayAffinity`) exige Windows 10 versão 2004 ou mais novo. Em versão mais antiga a chamada falha em silêncio e os painéis podem ser lidos pelo OCR.
 - **Comparação de rivens**: "melhor roll" é só a maior nota média, ou seja, a sorte do roll. Não considera se os stats servem para a arma.
+- **Riven com stat travado (LOCK TRAIT)**: o cadeado na frente da linha é lido como "0" e o nome do stat quebra em duas linhas. Tratado a partir do texto do console do Douglas (2026-11-13); as posições no teste são reconstruídas, falta um print dessa tela.
+- **Leituras ruins do OCR** (um dígito trocado de vez em quando) não substituem mais um resultado bom que já está no painel.
 - **Rank de riven**: quando o custo do mod não é lido, é deduzido pelos valores (8, depois 0, depois os demais).
 - **Recursos do mapa**: vêm do texto "Location:" da descrição de cada recurso. Recursos de mundo aberto, de Railjack e os que dependem de inimigo específico não entram. Em Lua aparece "Copernics", que parece erro do dado de origem.
 - **Etiquetas de preço**: posição vertical fixa em 50% da altura, calibrada em 1440x900 com 1 e 4 recompensas.

@@ -172,6 +172,28 @@ def test_mods_screen_compares_the_two_real_cards() -> None:
     assert len(h.rivens) == 1
 
 
+def test_a_worse_reading_of_the_same_rivens_does_not_replace_the_panel() -> None:
+    h = Harness()
+    h.engine.header = "INVENTORY/MODS "
+    good = ocr("ocr_riven_print8_two_cards.json")
+    h.engine.lines = good
+    h.tick()
+    assert len(h.rivens[-1][0]) == 2
+
+    # Próxima leitura com um dígito errado em um dos cards ("+1U9,3%" no lugar de "+169,3%").
+    bad = [
+        TextLine(l.text.replace("+169,3%", "+1U9,3%"), l.score, l.box) for l in good
+    ]
+    assert bad != good
+    h.engine.lines = bad
+    h.tick(2.5)
+    assert len(h.rivens) == 1  # o painel continua com a comparação boa
+
+    h.engine.lines = good
+    h.tick(2.5)
+    assert len(h.rivens[-1][0]) == 2
+
+
 def test_riven_reading_is_rate_limited() -> None:
     h = Harness()
     h.engine.header = "INVENTORY/MODS "
