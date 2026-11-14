@@ -35,7 +35,7 @@ def test_has_one_panel_per_module_hidden_until_data(qapp) -> None:
         "Preço",
         "Recursos",
         "Ciclos",
-        "Baro",
+        "Baro Ki'Teer",
     ]
     assert all(p.isHidden() for p in overlay.panels())
 
@@ -63,12 +63,13 @@ def test_signals_fill_panels(qapp) -> None:
         "50 · +200.5% Critical Chance\n"
         "0 · x0.95 Damage to Grineer ▾"
     )
-    assert overlay.market.text() == "Item X: 15p"
+    assert overlay.market.text() == "Item X · 15p"
     assert overlay.drops.text() == (
         "Nó · Lua\nFerrite · Rubedo\n★ Lua Thrax Plasm"
     )
     assert overlay.cycles.text() == "Cetus night · 26m"
-    assert overlay.baro.text() == "Relay\nsai em 5h 29m"
+    assert overlay.baro.text() == "Relay"
+    assert overlay.baro.aside() == "sai em 5h 29m"
     assert not any(p.isHidden() for p in overlay.panels())
 
 
@@ -129,7 +130,8 @@ def test_baro_not_arrived_yet(qapp) -> None:
     overlay.baro.update_baro(
         BaroStatus("Relay", now + timedelta(days=1, hours=2, minutes=30), now + timedelta(days=3))
     )
-    assert overlay.baro.text() == "Relay\nchega em 1d 2h"
+    assert overlay.baro.text() == "Relay"
+    assert overlay.baro.aside() == "chega em 1d 2h"
 
 
 def test_baro_active_lists_weapons_and_primed_mods(qapp) -> None:
@@ -145,7 +147,7 @@ def test_baro_active_lists_weapons_and_primed_mods(qapp) -> None:
         )
     )
     assert overlay.baro.text() == (
-        "Relay\nsai em 5h 29m\nArmas: Prisma Grakata, Supra Vandal\nPrimed: Flow, Bane of Corpus"
+        "Relay\nArmas: Prisma Grakata · Supra Vandal\nPrimed: Flow · Bane of Corpus"
     )
 
 
@@ -180,9 +182,9 @@ def test_none_clears_panel(qapp) -> None:
     signals = OverlaySignals()
     overlay.connect_signals(signals)
     signals.price_changed.emit(ItemPrice("Item X", None))
-    assert overlay.market.text() == "Item X: sem vendedores online"
+    assert overlay.market.text() == "Item X · sem vendedores online"
     signals.price_changed.emit(ItemPrice("Item X", None, "tempo esgotado"))
-    assert overlay.market.text() == "Item X: ⚠ tempo esgotado"
+    assert overlay.market.text() == "Item X · ⚠ tempo esgotado"
     signals.price_changed.emit(None)
     assert overlay.market.isHidden()
 

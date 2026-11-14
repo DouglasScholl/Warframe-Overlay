@@ -20,21 +20,27 @@ from ui.signals import OverlaySignals
 # dourado à esquerda, títulos pequenos em maiúsculas e texto azul-claro.
 STYLE = """
 #panel {
-    background: rgba(8, 16, 30, 205);
-    border: 1px solid rgba(120, 170, 220, 70);
-    border-left: 2px solid rgba(214, 180, 106, 220);
-    border-radius: 2px;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 rgba(14, 26, 46, 225), stop:1 rgba(8, 16, 30, 200));
+    border: 1px solid rgba(120, 170, 220, 60);
+    border-left: 2px solid rgba(214, 180, 106, 230);
+    border-radius: 3px;
 }
 QLabel {
-    color: #cfe6ff;
+    color: #dcebff;
     font-family: "Roboto Condensed", "Segoe UI", "Arial Narrow", sans-serif;
     font-size: 12px;
+    background: transparent;
 }
 QLabel#panelTitle {
     color: #d6b46a;
     font-size: 10px;
     font-weight: bold;
     letter-spacing: 2px;
+}
+QLabel#panelAside {
+    color: #8ea5c2;
+    font-size: 10px;
 }
 """
 
