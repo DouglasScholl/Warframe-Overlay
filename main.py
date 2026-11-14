@@ -27,6 +27,7 @@ from core.eelog import EELogTail, MissionMatcher, MissionWatcher, default_log_pa
 from core.game_window import Rect, find_game_rect, to_logical
 from core.hover import CursorState
 from core.market import ItemPrice, MarketClient
+from core.trade import TradeLookup
 from core.process import lower_priority
 from core.resources import ResourcesLoader
 from core.riven import RivenGrade, StatGrade
@@ -46,6 +47,7 @@ from ui.mission_loot import MissionLoot
 from ui.overlay import OverlayWindow
 from ui.signals import OverlaySignals
 from ui.tracker import GameWindowTracker, qt_screens
+from ui.trade import TradeWindow
 from ui.tray import TrayIcon
 
 
@@ -119,11 +121,12 @@ def start_mission_tracking(
     return controller
 
 
-def start_screen_reading(config: Config, signals: OverlaySignals, app: QApplication) -> None:
+def start_screen_reading(
+    config: Config, signals: OverlaySignals, app: QApplication, client: MarketClient
+) -> None:
     """Liga a leitura de tela: uma thread só, que lê conforme a tela do jogo."""
     cursor = CursorState()
     tracker = CursorTracker(cursor, 500, parent=app)
-    client = MarketClient(default_cache_dir())
 
     def load():
         riven = RivenDataLoader(default_cache_dir()).load()
@@ -153,6 +156,29 @@ def start_screen_reading(config: Config, signals: OverlaySignals, app: QApplicat
     app.aboutToQuit.connect(worker.stop)
     tracker.start()
     worker.start()
+
+
+def start_trade(
+    config: Config, signals: OverlaySignals, app: QApplication, client: MarketClient
+) -> None:
+    """Consulta de compra: janela aberta pelo atalho; a rede só começa na primeira vez."""
+    window = TradeWindow(config.whisper_template, config.hide_from_capture)
+    lookup = TradeLookup(client, signals.trade_items_changed.emit, signals.trade_offers_changed.emit)
+    signals.trade_items_changed.connect(window.set_items)
+    signals.trade_offers_changed.connect(window.show_offers)
+    window.offers_requested.connect(lookup.request_offers)
+    app.aboutToQuit.connect(lookup.stop)
+
+    def toggle() -> None:
+        if lookup.ident is None:  # ainda não iniciada
+            lookup.start()
+        window.toggle()
+
+    hotkey = GlobalHotkey(config.trade_hotkey, parent=app)
+    hotkey.activated.connect(toggle)
+    if not hotkey.register():
+        logging.getLogger(__name__).info("consulta de compra sem atalho (%s)", config.trade_hotkey)
+    app.aboutToQuit.connect(hotkey.unregister)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -194,7 +220,10 @@ def main(argv: list[str] | None = None) -> int:
         app.aboutToQuit.connect(poller.stop)
         poller.start()
         start_mission_tracking(config, signals, tray, app)
-        start_screen_reading(config, signals, app)
+        market = MarketClient(default_cache_dir())  # um cliente só: limite de 3 req/s no total
+        start_screen_reading(config, signals, app, market)
+        if config.trade_hotkey:
+            start_trade(config, signals, app, market)
     tracker.start()
     return app.exec()
 

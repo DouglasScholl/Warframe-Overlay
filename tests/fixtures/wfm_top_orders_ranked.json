@@ -1,0 +1,290 @@
+{
+ "apiVersion": "0.25.0",
+ "data": {
+  "sell": [
+   {
+    "id": "order-sell-0",
+    "type": "sell",
+    "platinum": 20,
+    "quantity": 1,
+    "perTrade": 1,
+    "rank": 0,
+    "visible": true,
+    "createdAt": "2026-11-13T14:33:50Z",
+    "updatedAt": "2026-11-13T14:33:50Z",
+    "itemId": "54c68672e7798913ba044082",
+    "user": {
+     "id": "user-sell-0",
+     "ingameName": "Seller0",
+     "slug": "seller0",
+     "reputation": 3,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "en",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-14T17:35:05Z"
+     },
+     "lastSeen": "2026-11-14T17:35:05Z"
+    }
+   },
+   {
+    "id": "order-sell-1",
+    "type": "sell",
+    "platinum": 24,
+    "quantity": 1,
+    "perTrade": 1,
+    "rank": 0,
+    "visible": true,
+    "createdAt": "2026-11-14T16:12:56Z",
+    "updatedAt": "2026-11-14T16:12:56Z",
+    "itemId": "54c68672e7798913ba044082",
+    "user": {
+     "id": "user-sell-1",
+     "ingameName": "Seller1",
+     "slug": "seller1",
+     "reputation": 2,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "en",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-14T16:57:12Z"
+     },
+     "lastSeen": "2026-11-14T16:57:12Z"
+    }
+   },
+   {
+    "id": "order-sell-2",
+    "type": "sell",
+    "platinum": 24,
+    "quantity": 2,
+    "perTrade": 1,
+    "rank": 0,
+    "visible": true,
+    "createdAt": "2026-11-14T16:35:43Z",
+    "updatedAt": "2026-11-14T16:35:43Z",
+    "itemId": "54c68672e7798913ba044082",
+    "user": {
+     "id": "user-sell-2",
+     "ingameName": "Seller2",
+     "slug": "seller2",
+     "reputation": 4,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "en",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-14T14:55:25Z"
+     },
+     "lastSeen": "2026-11-14T14:55:25Z"
+    }
+   },
+   {
+    "id": "order-sell-3",
+    "type": "sell",
+    "platinum": 25,
+    "quantity": 3,
+    "perTrade": 1,
+    "rank": 0,
+    "visible": true,
+    "createdAt": "2026-11-14T15:23:11Z",
+    "updatedAt": "2026-11-14T15:23:11Z",
+    "itemId": "54c68672e7798913ba044082",
+    "user": {
+     "id": "user-sell-3",
+     "ingameName": "Seller3",
+     "slug": "seller3",
+     "reputation": 0,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "en",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-14T16:34:50Z"
+     },
+     "lastSeen": "2026-11-14T16:34:50Z"
+    }
+   },
+   {
+    "id": "order-sell-4",
+    "type": "sell",
+    "platinum": 30,
+    "quantity": 1,
+    "perTrade": 1,
+    "rank": 0,
+    "visible": true,
+    "createdAt": "2026-11-14T08:52:16Z",
+    "updatedAt": "2026-11-14T08:52:16Z",
+    "itemId": "54c68672e7798913ba044082",
+    "user": {
+     "id": "user-sell-4",
+     "ingameName": "Seller4",
+     "slug": "seller4",
+     "reputation": 3,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "en",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-14T16:48:37Z"
+     },
+     "lastSeen": "2026-11-14T16:48:37Z"
+    }
+   }
+  ],
+  "buy": [
+   {
+    "id": "order-buy-0",
+    "type": "buy",
+    "platinum": 57,
+    "quantity": 1,
+    "perTrade": 1,
+    "rank": 10,
+    "visible": true,
+    "createdAt": "2026-11-14T15:59:15Z",
+    "updatedAt": "2026-11-14T17:33:57Z",
+    "itemId": "54c68672e7798913ba044082",
+    "user": {
+     "id": "user-buy-0",
+     "ingameName": "Buyer0",
+     "slug": "buyer0",
+     "reputation": 14,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "en",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-14T15:25:55Z"
+     },
+     "lastSeen": "2026-11-14T15:25:55Z"
+    }
+   },
+   {
+    "id": "order-buy-1",
+    "type": "buy",
+    "platinum": 57,
+    "quantity": 7,
+    "perTrade": 1,
+    "rank": 10,
+    "visible": true,
+    "createdAt": "2026-04-21T13:50:57Z",
+    "updatedAt": "2026-11-14T17:32:22Z",
+    "itemId": "54c68672e7798913ba044082",
+    "user": {
+     "id": "user-buy-1",
+     "ingameName": "Buyer1",
+     "slug": "buyer1",
+     "reputation": 69,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "ru",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-14T17:28:20Z"
+     },
+     "lastSeen": "2026-11-14T17:28:20Z"
+    }
+   },
+   {
+    "id": "order-buy-2",
+    "type": "buy",
+    "platinum": 22,
+    "quantity": 1,
+    "perTrade": 1,
+    "rank": 0,
+    "visible": true,
+    "createdAt": "2026-11-14T10:30:06Z",
+    "updatedAt": "2026-11-14T10:30:16Z",
+    "itemId": "54c68672e7798913ba044082",
+    "user": {
+     "id": "user-buy-2",
+     "ingameName": "Buyer2",
+     "slug": "buyer2",
+     "reputation": 3,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "en",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-14T16:11:43Z"
+     },
+     "lastSeen": "2026-11-14T16:11:43Z"
+    }
+   },
+   {
+    "id": "order-buy-3",
+    "type": "buy",
+    "platinum": 20,
+    "quantity": 1,
+    "perTrade": 1,
+    "rank": 0,
+    "visible": true,
+    "createdAt": "2026-11-13T17:02:02Z",
+    "updatedAt": "2026-11-13T17:02:02Z",
+    "itemId": "54c68672e7798913ba044082",
+    "user": {
+     "id": "user-buy-3",
+     "ingameName": "Buyer3",
+     "slug": "buyer3",
+     "reputation": 0,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "zh-hans",
+     "status": "online",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-14T16:39:13Z"
+     },
+     "lastSeen": "2026-11-14T16:39:13Z"
+    }
+   },
+   {
+    "id": "order-buy-4",
+    "type": "buy",
+    "platinum": 20,
+    "quantity": 85,
+    "perTrade": 1,
+    "rank": 0,
+    "visible": true,
+    "createdAt": "2025-12-27T00:39:47Z",
+    "updatedAt": "2026-11-13T19:37:41Z",
+    "itemId": "54c68672e7798913ba044082",
+    "user": {
+     "id": "user-buy-4",
+     "ingameName": "Buyer4",
+     "slug": "buyer4",
+     "reputation": 40,
+     "platform": "pc",
+     "crossplay": true,
+     "locale": "fr",
+     "status": "ingame",
+     "activity": {
+      "type": "UNKNOWN",
+      "details": "unknown",
+      "startedAt": "2026-11-14T17:34:13Z"
+     },
+     "lastSeen": "2026-11-14T17:34:13Z"
+    }
+   }
+  ]
+ },
+ "error": null
+}

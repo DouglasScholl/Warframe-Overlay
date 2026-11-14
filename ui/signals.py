@@ -18,3 +18,5 @@ class OverlaySignals(QObject):
     cycles_changed = Signal(list)  # list[WorldCycle]
     baro_changed = Signal(object)  # BaroStatus | None
     world_note_changed = Signal(str)  # aviso curto de ciclos/Baro; "" limpa
+    trade_items_changed = Signal(object, str)  # MarketItems | None, aviso curto
+    trade_offers_changed = Signal(object)  # OffersResult

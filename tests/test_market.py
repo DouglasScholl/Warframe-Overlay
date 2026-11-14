@@ -11,6 +11,9 @@ from core.market import (
     MarketClient,
     MarketDataError,
     MarketItem,
+    MarketItems,
+    SellOffer,
+    parse_sell_offers,
     RateLimiter,
     parse_items,
     parse_lowest_sell,
@@ -270,3 +273,64 @@ def test_items_offline(tmp_path: Path) -> None:
     result = make_client(tmp_path, offline, now=lambda: 9e12).load_items()
     assert len(result.items) == 15
     assert result.note == "itens do cache (sem conexão)"
+
+
+# Ordens reais de Primed Flow (2026-11-14), com nomes trocados por marcadores.
+RANKED = (FIXTURES / "wfm_top_orders_ranked.json").read_bytes()
+PRIMED_FLOW = MarketItem("Primed Flow", "primed_flow", None, 10)
+PF_URL = "https://api.warframe.market/v2/orders/item/primed_flow/top"
+
+
+def test_parse_items_reads_max_rank() -> None:
+    items = parse_items(ITEMS)
+    assert items.find("Arcane Energize").max_rank == 5
+    assert items.find("Braton Prime Barrel").max_rank is None
+
+
+def test_search_prefers_names_that_start_with_the_text() -> None:
+    items = MarketItems(
+        [
+            MarketItem("Braton Prime Barrel", "a"),
+            MarketItem("Braton Prime Set", "b"),
+            MarketItem("Paris Prime String", "c"),
+            MarketItem("Prime Braton Thing", "d"),
+        ]
+    )
+    assert [i.slug for i in items.search("braton")] == ["b", "a", "d"]
+    assert [i.slug for i in items.search("PRIME")] == ["d", "b", "c", "a"]
+    assert items.search("b") == []
+    assert len(items.search("prime", limit=2)) == 2
+
+
+def test_sell_offers_from_real_response() -> None:
+    offers = parse_sell_offers(RANKED)
+    assert [o.platinum for o in offers] == [20, 24, 24, 25, 30]
+    assert offers[0] == SellOffer("Seller0", 20, 1, 0, True)
+
+
+def test_sell_offers_order_ingame_first_on_same_price() -> None:
+    body = json.dumps(
+        {"data": {"sell": [
+            {"type": "sell", "platinum": 10, "visible": True, "user": {"ingameName": "Web", "status": "online"}},
+            {"type": "sell", "platinum": 10, "visible": True, "user": {"ingameName": "Game", "status": "ingame"}},
+            {"type": "sell", "platinum": 5, "visible": True, "user": {"ingameName": "Off", "status": "offline"}},
+        ]}}
+    ).encode()
+    assert [(o.user, o.ingame, o.rank, o.quantity) for o in parse_sell_offers(body)] == [
+        ("Game", True, None, 1),
+        ("Web", False, None, 1),
+    ]
+
+
+def test_sell_offers_filters_rank_and_caches(tmp_path: Path) -> None:
+    clock = FakeTime()
+    fetch = FakeFetch({PF_URL + "?rank=10": RANKED, PF_URL: HttpError("sem conexão")})
+    client = make_client(tmp_path, fetch, clock)
+
+    result = client.sell_offers(PRIMED_FLOW, 10)
+    assert result.error is None and result.rank == 10 and len(result.offers) == 5
+    client.sell_offers(PRIMED_FLOW, 10)
+    assert fetch.calls == [PF_URL + "?rank=10"]
+
+    failed = client.sell_offers(PRIMED_FLOW)
+    assert failed.offers == () and failed.error == "sem conexão"
