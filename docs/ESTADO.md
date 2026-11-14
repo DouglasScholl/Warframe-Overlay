@@ -14,6 +14,7 @@ Atualizado em 2026-11-14. Este arquivo acompanha o que está pronto e o que falt
 | OCR | `core/ocr.py`, `tools/ocr_bench.py` | RapidOCR em **um núcleo**, detector limitado a 960 px, sem ampliar nem mexer no contraste |
 | Leitor de tela único | `core/screens.py` | Uma thread. Lê o cabeçalho da tela 1 vez por segundo (~60 ms) e só faz OCR completo na tela de mods, na de recompensas de relíquia e no inventário |
 | Ciclos do mundo e Baro | `core/worldstate.py` | warframestat.us, cache de 60 s, ligado aos painéis. Durante a visita, o painel do Baro lista só armas e mods primed (classificados pelo caminho `uniqueName`, conferido com o inventário real de 2026-11-14) |
+| Consulta de compra | `core/trade.py`, `core/whisper.py`, `ui/trade.py` | Ctrl+Shift+M abre uma janela que recebe foco: busca o item, mostra até 5 vendedores online (a API devolve 5; filtro de rank 0 ou máximo para mods e arcanos) e copia o whisper. Usa o mesmo `MarketClient` da leitura de tela, então o limite de 3 req/s vale para os dois. Testado com a API real; **nunca testado no Windows** |
 | Atalho para mostrar/ocultar | `core/hotkey.py`, `ui/hotkey.py`, `config.py` | `RegisterHotKey` do Windows (não é hook), padrão Ctrl+Shift+O. **Nunca testado no Windows** |
 | Mapa atual pelo EE.log | `core/eelog.py`, `config.py` | Regex calibradas com log real. **Funcionou ao vivo no Windows** (Yuvarium detectado) |
 | Recursos do mapa | `core/resources.py`, `ui/mission.py` | Recursos do planeta e do nó, tirados da descrição pública dos itens (WFCD). Substituiu a lista de recompensas por rotação |
@@ -37,7 +38,8 @@ Atualizado em 2026-11-14. Este arquivo acompanha o que está pronto e o que falt
 - [ ] Um print do **inventário comum** com o mouse sobre um item, para o preço por hover.
 - [ ] Mais prints de riven, quando der: shotgun, pistola ou corpo a corpo, um com rank intermediário, um com 2 bônus + 1 maldição, um com 3 bônus sem maldição e um com maldição de facção.
 - [ ] Testar o atalho **Ctrl+Shift+O** com o jogo em foco e conferir se o jogo não usava essa combinação.
-- [ ] Decidir sobre o modal de compra/venda no warframe.market (ver "Propostas em avaliação").
+- [ ] Testar a consulta de compra (Ctrl+Shift+M) com o jogo aberto: a janela pega o foco? Depois do Esc, o jogo volta a receber o teclado?
+- [ ] Copiar um whisper pelo **site** do warframe.market e colar aqui, para conferir o formato. O do overlay foi escrito de memória e fica em `whisper_template` no `config.py`.
 - [ ] Lembrete: com `hide_from_capture` ligado, prints e gravações **não mostram o overlay**. Para mandar um print com o overlay, mudar para `False` em `config.py`.
 
 ## Amostras reais já recebidas (2026-11-12)
@@ -78,10 +80,11 @@ Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e pr
 
 ## Propostas em avaliação
 
-- **Modal para anunciar/comprar no warframe.market** (proposto em 2026-11-14). Anunciar exige login na conta do market e enviar ordens em nome do jogador, o que conflita com as regras 5 e 6 (só consultas públicas; nada do jogador sai da máquina). Não implementado; depende de decisão do Douglas. Alternativa dentro das regras: um modal que só consulta (menores vendas e compras) e copia para a área de transferência a mensagem de whisper ou abre a página do item no navegador.
+- **Anunciar venda no warframe.market** (proposto em 2026-11-14). Exige login na conta do market e enviar ordens em nome do jogador, o que conflita com as regras 5 e 6. Não implementado. O Douglas escolheu a alternativa só de consulta (consulta de compra, pronta).
 
 ## Pendências técnicas
 
+- **Consulta de compra**: só vendedores (comprar). Vendedores "no site" estão online no market mas fora do jogo, e o whisper pode não chegar. O formato do whisper não foi conferido com o site (o proxy da nuvem bloqueia warframe.market).
 - **Atalho global**: enquanto o overlay roda, a combinação deixa de chegar ao jogo. Se outro programa já tiver registrado a mesma, o atalho fica desligado (aviso no console) e a bandeja continua funcionando.
 - **Baro**: o nome de alguns itens vem cru da API (ex.: "Weapon Recoil Reduction Mod Expert" para um primed de shotgun) e é mostrado assim.
 
