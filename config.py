@@ -11,6 +11,7 @@ from pathlib import Path
 
 from core.eelog import compile_mission_pattern, compile_pattern
 from core.hotkey import parse_hotkey
+from core.whisper import DEFAULT_WHISPER_TEMPLATE, check_template
 
 
 @dataclass(frozen=True)
@@ -83,6 +84,10 @@ class Config:
     toggle_hotkey: atalho global que mostra/oculta o overlay (ex.: "Ctrl+Shift+O";
         modificadores Ctrl, Alt, Shift, Win; tecla A-Z, 0-9 ou F1-F24). Enquanto
         o overlay roda, o jogo não recebe essa combinação. None desliga.
+    trade_hotkey: atalho global que abre/fecha a consulta de compra no
+        warframe.market (mesmas regras do toggle_hotkey). None desliga.
+    whisper_template: mensagem copiada ao clicar em um vendedor, com {user},
+        {item} e {platinum}. Itens com rank recebem "(rank N)" no nome.
     """
 
     reads_per_second: float = 2.0
@@ -95,6 +100,8 @@ class Config:
     eelog_mission_pattern: str | None = EELOG_MISSION_PATTERN
     eelog_mission_end_pattern: str | None = EELOG_MISSION_END_PATTERN
     toggle_hotkey: str | None = "Ctrl+Shift+O"
+    trade_hotkey: str | None = "Ctrl+Shift+M"
+    whisper_template: str = DEFAULT_WHISPER_TEMPLATE
 
     def __post_init__(self) -> None:
         if not MIN_READS_PER_SECOND <= self.reads_per_second <= MAX_READS_PER_SECOND:
@@ -109,8 +116,10 @@ class Config:
             compile_mission_pattern(self.eelog_mission_pattern)
         if self.eelog_mission_end_pattern is not None:
             compile_pattern(self.eelog_mission_end_pattern)
-        if self.toggle_hotkey is not None:
-            parse_hotkey(self.toggle_hotkey)
+        hotkeys = [key for key in (self.toggle_hotkey, self.trade_hotkey) if key is not None]
+        if len({parse_hotkey(key) for key in hotkeys}) != len(hotkeys):
+            raise ValueError("toggle_hotkey e trade_hotkey não podem ser iguais")
+        check_template(self.whisper_template)
 
 
 DEFAULT_CONFIG = Config()

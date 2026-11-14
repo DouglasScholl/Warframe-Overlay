@@ -65,6 +65,7 @@ python tools/ocr_bench.py print.png --region 0.35,0.28,0.30,0.32
 - `tools/ocr_bench.py` roda o OCR em prints salvos e mostra as linhas lidas e o tempo por leitura.
 - O ícone "WF" na bandeja mostra/oculta o overlay (clique); o menu tem "Escolher missão…" (para ver os drops) e "Sair".
 - **Ctrl+Shift+O** mostra/oculta o overlay mesmo com o jogo em foco (Windows). Muda em `toggle_hotkey` no `config.py`; enquanto o overlay roda, o jogo não recebe essa combinação.
+- **Ctrl+Shift+M** abre a consulta de compra: digite o item, veja os vendedores online mais baratos no warframe.market e clique em um para copiar o whisper. Depois é só colar no chat do jogo (Ctrl+V). Só consulta: nada é anunciado nem comprado pelo programa. Esc fecha.
 
 O jogo deve estar em inglês e em modo borderless ou windowed. As regiões de tela são calibradas em 1440x900; outras resoluções ainda não foram verificadas.
 
