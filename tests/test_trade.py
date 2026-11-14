@@ -87,26 +87,26 @@ def test_window_flow_search_choose_and_copy(qapp) -> None:
     assert window.suggestions.count() == 1
     window._choose_first()
     assert requests == [(FLOW, 0)]
-    assert not window.max_rank.isHidden() and window.max_rank.text() == "Rank máximo (R10)"
+    assert not window.max_rank.isHidden() and window.max_rank.text() == "rank máximo (R10)"
 
     window.max_rank.setChecked(True)
     assert requests[-1] == (FLOW, 10)
 
     window.show_offers(OffersResult(FLOW, 0, (SellOffer("Old", 1, 1, 0, True),)))
-    assert window.offers.count() == 0  # resposta de uma busca anterior
+    assert window.offer_texts() == []  # resposta de uma busca anterior
 
     offers = (SellOffer("Player0", 70, 2, 10, True), SellOffer("Player1", 75, 1, 10, False))
     window.show_offers(OffersResult(FLOW, 10, offers))
-    assert [window.offers.item(i).text() for i in range(2)] == [
+    assert window.offer_texts() == [
         "70p · Player0 · x2 · R10",
         "75p · Player1 · x1 · R10 · no site",
     ]
     assert offer_line(offers[0]) == "70p · Player0 · x2 · R10"
 
     window._copy(window.offers.item(0))
-    assert QGuiApplication.clipboard().text() == (
-        '/w Player0 Hi! I want to buy: "Primed Flow (rank 10)" for 70 platinum. (warframe.market)'
-    )
+    copied = '/w Player0 Hi! I want to buy: "Primed Flow (rank 10)" for 70 platinum. (warframe.market)'
+    assert QGuiApplication.clipboard().text() == copied
+    assert window.status_text().startswith("✓ Whisper copiado.")
 
 
 def test_window_shows_errors_and_empty_results(qapp) -> None:
@@ -114,13 +114,13 @@ def test_window_shows_errors_and_empty_results(qapp) -> None:
 
     window = TradeWindow(DEFAULT_WHISPER_TEMPLATE)
     window.set_items(None, "sem lista de itens (sem conexão)")
-    assert window.status.text() == "⚠ sem lista de itens (sem conexão)"
+    assert window.status_text() == "⚠ sem lista de itens (sem conexão)"
 
     window.set_items(MarketItems([SET]), "")
     window.search.setText("braton")
     window._choose_first()
     assert window.max_rank.isHidden()
     window.show_offers(OffersResult(SET, None, (), "tempo esgotado"))
-    assert window.status.text() == "⚠ tempo esgotado"
+    assert window.status_text() == "⚠ tempo esgotado"
     window.show_offers(OffersResult(SET, None, ()))
-    assert window.status.text() == "Ninguém online vendendo."
+    assert window.status_text() == "Ninguém online vendendo agora."
