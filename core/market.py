@@ -42,6 +42,7 @@ class MarketItem:
     name: str
     slug: str
     ducats: int | None = None
+    max_rank: int | None = None  # mods e arcanos; None = item sem rank
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,16 @@ class MarketItems:
 
     def find(self, name: str) -> MarketItem | None:
         return self._by_name.get(_normalize(name))
+
+    def search(self, query: str, limit: int = 8) -> list[MarketItem]:
+        """Itens cujo nome contém o texto digitado: começo do nome primeiro, depois os mais curtos."""
+        key = _normalize(query)
+        if len(key) < 2:
+            return []
+        hits = [(not norm.startswith(key), len(norm), item.name, item)
+                for norm, item in self._by_name.items() if key in norm]
+        hits.sort(key=lambda hit: hit[:3])
+        return [hit[3] for hit in hits[:limit]]
 
     def _match(self, text: str, cutoff: float) -> MarketItem | None:
         key = _normalize(text)
@@ -165,11 +176,13 @@ def parse_items(body: bytes) -> MarketItems:
     for raw in data:
         try:
             ducats = raw.get("ducats")
+            max_rank = raw.get("maxRank")
             items.append(
                 MarketItem(
                     str(raw["i18n"]["en"]["name"]),
                     str(raw["slug"]),
                     int(ducats) if isinstance(ducats, (int, float)) else None,
+                    int(max_rank) if isinstance(max_rank, (int, float)) and max_rank > 0 else None,
                 )
             )
         except (KeyError, TypeError):
@@ -179,26 +192,51 @@ def parse_items(body: bytes) -> MarketItems:
     return MarketItems(items)
 
 
-def parse_lowest_sell(body: bytes) -> int | None:
-    """Menor preço entre as ofertas de venda visíveis de jogadores online."""
+@dataclass(frozen=True)
+class SellOffer:
+    """Oferta de venda de um jogador online. ingame=False: no site, fora do jogo."""
+
+    user: str
+    platinum: int
+    quantity: int
+    rank: int | None
+    ingame: bool
+
+
+def parse_sell_offers(body: bytes) -> list[SellOffer]:
+    """Ofertas de venda visíveis de jogadores online, da mais barata à mais cara."""
     try:
         sell = json.loads(body)["data"]["sell"]
         if not isinstance(sell, list):
             raise TypeError
     except (ValueError, KeyError, TypeError) as exc:
         raise MarketDataError("resposta inesperada") from exc
-    prices = []
+    offers = []
     for order in sell:
         try:
-            if (
-                order["type"] == "sell"
-                and order["visible"]
-                and order["user"]["status"] in ONLINE_STATUSES
-            ):
-                prices.append(int(order["platinum"]))
+            status = order["user"]["status"]
+            if order["type"] != "sell" or not order["visible"] or status not in ONLINE_STATUSES:
+                continue
+            rank = order.get("rank")
+            offers.append(
+                SellOffer(
+                    str(order["user"].get("ingameName") or ""),
+                    int(order["platinum"]),
+                    int(order.get("quantity", 1)),
+                    int(rank) if isinstance(rank, int) else None,
+                    status == "ingame",
+                )
+            )
         except (KeyError, TypeError, ValueError):
             continue
-    return min(prices) if prices else None
+    offers.sort(key=lambda offer: (offer.platinum, not offer.ingame))
+    return offers
+
+
+def parse_lowest_sell(body: bytes) -> int | None:
+    """Menor preço entre as ofertas de venda visíveis de jogadores online."""
+    offers = parse_sell_offers(body)
+    return offers[0].platinum if offers else None
 
 
 class RateLimiter:
@@ -237,6 +275,16 @@ class MarketItemsResult:
     note: str = ""
 
 
+@dataclass(frozen=True)
+class OffersResult:
+    """Vendedores online de um item (no rank pedido). error = mensagem curta."""
+
+    item: MarketItem
+    rank: int | None
+    offers: tuple[SellOffer, ...]
+    error: str | None = None
+
+
 class MarketClient:
     """Acesso ao warframe.market com limite de requisições e caches."""
 
@@ -258,6 +306,7 @@ class MarketClient:
         self._monotonic = monotonic
         self._now = now
         self._prices: dict[str, tuple[float, ItemPrice]] = {}
+        self._offers: dict[tuple[str, int | None], tuple[float, OffersResult]] = {}
 
     def _get(self, url: str) -> bytes:
         self._limiter.wait()
@@ -282,7 +331,7 @@ class MarketClient:
             return MarketItemsResult(None, f"sem lista de itens ({exc})")
         try:
             self._cache_dir.mkdir(parents=True, exist_ok=True)
-            temp = self._cache_dir / (CACHE_ITEMS + ".tmp")
+            temp = self._cache_dir / f"{CACHE_ITEMS}.{threading.get_ident()}.tmp"
             temp.write_bytes(body)
             temp.replace(path)
         except OSError:
@@ -302,3 +351,23 @@ class MarketClient:
             price = ItemPrice(item.name, None, str(exc))
         self._prices[item.slug] = (self._monotonic(), price)
         return price
+
+    def sell_offers(self, item: MarketItem, rank: int | None = None) -> OffersResult:
+        """Vendedores online mais baratos (até 5, como a API devolve). Não levanta exceção.
+
+        rank filtra pelo rank do mod/arcano; None = sem filtro.
+        """
+        key = (item.slug, rank)
+        now = self._monotonic()
+        hit = self._offers.get(key)
+        if hit and now - hit[0] < self._price_ttl:
+            return hit[1]
+        url = TOP_ORDERS_URL.format(slug=item.slug)
+        if rank is not None:
+            url += f"?rank={rank}"
+        try:
+            result = OffersResult(item, rank, tuple(parse_sell_offers(self._get(url))))
+        except (HttpError, MarketDataError) as exc:
+            result = OffersResult(item, rank, (), str(exc))
+        self._offers[key] = (self._monotonic(), result)
+        return result
