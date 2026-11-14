@@ -13,6 +13,8 @@ from core.worldstate import (
     WorldStateClient,
     WorldStateError,
     WorldStatePoller,
+    parse_baro,
+    parse_baro_inventory,
     parse_worldstate,
     time_left,
 )
@@ -171,3 +173,44 @@ def test_poller_updates_from_its_own_thread_and_stops() -> None:
     assert len(seen) == 1  # depois da primeira leitura, espera o TTL inteiro
     assert seen[0][0].error is None
     assert seen[0][1] == poller.ident != threading.get_ident()
+
+
+# voidTrader real de 2026-11-14 (Baro em Orcus Relay), com o inventário inteiro.
+BARO_FIXTURE = json.loads(
+    (Path(__file__).parent / "fixtures" / "baro_void_trader.json").read_text(encoding="utf-8")
+)
+
+
+def test_baro_lists_only_weapons_and_primed_mods() -> None:
+    baro = parse_baro(BARO_FIXTURE)
+    assert baro.weapons == ("Machete Wraith", "Prisma Grakata", "Supra Vandal")
+    assert baro.primed == (
+        "Primed Steady Hands",
+        "Primed Flow",
+        "Primed Heavy Trauma",
+        "Primed Target Cracker",
+        "Primed Bane of Corpus",
+        "Primed Bane of Infested",
+        "Primed Redirection",
+        # Nome cru que a API devolveu para um primed de shotgun (pasta Expert).
+        "Weapon Recoil Reduction Mod Expert",
+    )
+
+
+def test_baro_ignores_skins_relics_and_malformed_items() -> None:
+    weapons, primed = parse_baro_inventory(
+        [
+            {"item": "Xoris Exilis Skin", "uniqueName": "/Lotus/StoreItems/Upgrades/Skins/Weapons/Glaives/XorisExilisSkin"},
+            {"item": "Axi M5 Relic", "uniqueName": "/Lotus/StoreItems/Types/Game/Projections/T4VoidProjectionBaroAkmagnusPrimeBronze"},
+            {"item": "Pummel", "uniqueName": "/Lotus/StoreItems/Upgrades/Mods/Pistol/WeaponEventPistolImpactDamageMod"},
+            {"item": None, "uniqueName": "/Lotus/StoreItems/Weapons/X"},
+            "lixo",
+        ]
+    )
+    assert weapons == () and primed == ()
+    assert parse_baro_inventory(None) == ((), ())
+
+
+def test_baro_without_inventory_still_parses() -> None:
+    baro = parse_worldstate(FIXTURE, NOW).baro
+    assert baro is not None and baro.weapons == () and baro.primed == ()

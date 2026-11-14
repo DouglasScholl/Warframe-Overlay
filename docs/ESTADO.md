@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em 2026-11-13. Este arquivo acompanha o que está pronto e o que falta; atualize ao fim de cada tarefa.
+Atualizado em 2026-11-14. Este arquivo acompanha o que está pronto e o que falta; atualize ao fim de cada tarefa.
 
 ## Pronto
 
@@ -13,7 +13,8 @@ Atualizado em 2026-11-13. Este arquivo acompanha o que está pronto e o que falt
 | Captura de tela | `core/screen.py` | `mss`, por região, hash para detectar mudança |
 | OCR | `core/ocr.py`, `tools/ocr_bench.py` | RapidOCR em **um núcleo**, detector limitado a 960 px, sem ampliar nem mexer no contraste |
 | Leitor de tela único | `core/screens.py` | Uma thread. Lê o cabeçalho da tela 1 vez por segundo (~60 ms) e só faz OCR completo na tela de mods, na de recompensas de relíquia e no inventário |
-| Ciclos do mundo e Baro | `core/worldstate.py` | warframestat.us, cache de 60 s, ligado aos painéis |
+| Ciclos do mundo e Baro | `core/worldstate.py` | warframestat.us, cache de 60 s, ligado aos painéis. Durante a visita, o painel do Baro lista só armas e mods primed (classificados pelo caminho `uniqueName`, conferido com o inventário real de 2026-11-14) |
+| Atalho para mostrar/ocultar | `core/hotkey.py`, `ui/hotkey.py`, `config.py` | `RegisterHotKey` do Windows (não é hook), padrão Ctrl+Shift+O. **Nunca testado no Windows** |
 | Mapa atual pelo EE.log | `core/eelog.py`, `config.py` | Regex calibradas com log real. **Funcionou ao vivo no Windows** (Yuvarium detectado) |
 | Recursos do mapa | `core/resources.py`, `ui/mission.py` | Recursos do planeta e do nó, tirados da descrição pública dos itens (WFCD). Substituiu a lista de recompensas por rotação |
 | Tabela de drops | `core/drops.py` | Só alimenta a lista da escolha manual de missão |
@@ -35,6 +36,8 @@ Atualizado em 2026-11-13. Este arquivo acompanha o que está pronto e o que falt
 - [ ] Se o riven der erro, copiar da janela preta a linha que começa com `riven:` (ela traz o que o OCR leu).
 - [ ] Um print do **inventário comum** com o mouse sobre um item, para o preço por hover.
 - [ ] Mais prints de riven, quando der: shotgun, pistola ou corpo a corpo, um com rank intermediário, um com 2 bônus + 1 maldição, um com 3 bônus sem maldição e um com maldição de facção.
+- [ ] Testar o atalho **Ctrl+Shift+O** com o jogo em foco e conferir se o jogo não usava essa combinação.
+- [ ] Decidir sobre o modal de compra/venda no warframe.market (ver "Propostas em avaliação").
 - [ ] Lembrete: com `hide_from_capture` ligado, prints e gravações **não mostram o overlay**. Para mandar um print com o overlay, mudar para `False` em `config.py`.
 
 ## Amostras reais já recebidas (2026-11-12)
@@ -73,7 +76,14 @@ Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e pr
 - `find_game_rect` com escala de DPI diferente de 100% ou mais de um monitor.
 - OCR em resoluções diferentes de 1440x900.
 
+## Propostas em avaliação
+
+- **Modal para anunciar/comprar no warframe.market** (proposto em 2026-11-14). Anunciar exige login na conta do market e enviar ordens em nome do jogador, o que conflita com as regras 5 e 6 (só consultas públicas; nada do jogador sai da máquina). Não implementado; depende de decisão do Douglas. Alternativa dentro das regras: um modal que só consulta (menores vendas e compras) e copia para a área de transferência a mensagem de whisper ou abre a página do item no navegador.
+
 ## Pendências técnicas
+
+- **Atalho global**: enquanto o overlay roda, a combinação deixa de chegar ao jogo. Se outro programa já tiver registrado a mesma, o atalho fica desligado (aviso no console) e a bandeja continua funcionando.
+- **Baro**: o nome de alguns itens vem cru da API (ex.: "Weapon Recoil Reduction Mod Expert" para um primed de shotgun) e é mostrado assim.
 
 - **Custo de CPU**: fora das telas de interesse, cerca de 60 a 80 ms por segundo em um núcleo (leitura do cabeçalho). Na tela de mods, uma leitura de ~1 s a cada 2 s. Na de recompensas, 100 a 300 ms por segundo, mais as consultas de preço na primeira vez. Medido em 4 vCPUs na nuvem; falta medir o efeito no FPS real.
 - **Reconhecimento da tela pelo cabeçalho**: se outro programa cobrir o canto superior esquerdo, o overlay não reconhece a tela e não lê nada. Os próprios painéis começam abaixo do cabeçalho e, com `hide_from_capture`, nem aparecem na captura.
@@ -90,7 +100,6 @@ Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e pr
 - **Posição dos painéis**: riven e preço à esquerda, a partir de 10% da altura (só aparecem em menus); recursos, ciclos e Baro à direita, a partir de 30% da altura (abaixo do minimapa). Valores fixos em `ui/overlay.py`; ainda não configuráveis e não vistos ao vivo em missão.
 - **Visual**: fundo azul-escuro translúcido com filete dourado e textos resumidos (nota antes do stat, recursos em linha corrida). A fonte condensada depende do que estiver instalado no Windows.
 - **Overlay visível com o jogo em segundo plano**: só some se o jogo fechar ou minimizar.
-- **Baro**: o inventário não é lido.
 - **Ciclos**: a contagem regressiva só atualiza a cada 60 s.
 - **Config em arquivo**: a config é só código (`DEFAULT_CONFIG`).
 - **Distribuição**: ainda exige Python instalado. Próximo passo combinado: `.exe` via GitHub Actions.
