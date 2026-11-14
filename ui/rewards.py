@@ -6,24 +6,32 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QWidget
 
 from core.screens import RewardTag
+from ui.style import Line, icon, to_html, to_plain
 
 STYLE = (
-    "color: #ffe9a8; background: rgba(8, 16, 30, 225);"
-    "border: 1px solid rgba(214, 180, 106, 200); border-radius: 2px;"
-    "padding: 3px 12px; font-size: 16px; font-weight: bold;"
+    "color: #ffe9a8; background: rgba(8, 16, 30, 230);"
+    "border: 1px solid rgba(214, 180, 106, 200); border-radius: 3px;"
+    "padding: 3px 12px; font-size: 16px;"
     'font-family: "Roboto Condensed", "Segoe UI", "Arial Narrow", sans-serif;'
 )
 
 
-def format_tag(tag: RewardTag) -> str:
-    """ "12p" na primeira linha e "45 ducats" na segunda."""
+def tag_lines(tag: RewardTag) -> list[Line]:
+    """Preço com o ícone de platina e, embaixo, os ducats com o ícone de ducat."""
     if tag.price.error:
-        price = "preço: " + tag.price.error
+        price: Line = [("preço: " + tag.price.error, "warn")]
     elif tag.price.lowest_sell is None:
-        price = "sem vendedor online"
+        price = [("sem vendedor online", "muted")]
     else:
-        price = f"{tag.price.lowest_sell}p"
-    return price if tag.ducats is None else f"{price}\n{tag.ducats} ducats"
+        price = [(str(tag.price.lowest_sell), "plat"), icon("plat")]
+    if tag.ducats is None:
+        return [price]
+    return [price, [(str(tag.ducats), "gold"), icon("ducat")]]
+
+
+def format_tag(tag: RewardTag) -> str:
+    """Versão em texto puro: "12p" e "45 ducats"."""
+    return to_plain(tag_lines(tag))
 
 
 class RewardLabels:
@@ -35,7 +43,7 @@ class RewardLabels:
         self._tags: list[RewardTag] = []
 
     def texts(self) -> list[str]:
-        return [label.text() for label in self._labels]
+        return [label.property("plain") for label in self._labels]
 
     def set_tags(self, tags: list[RewardTag]) -> None:
         for label in self._labels:
@@ -43,7 +51,9 @@ class RewardLabels:
         self._labels = []
         self._tags = list(tags)
         for tag in tags:
-            label = QLabel(format_tag(tag), self._parent)
+            label = QLabel(to_html(tag_lines(tag), icon_size=16), self._parent)
+            label.setTextFormat(Qt.TextFormat.RichText)
+            label.setProperty("plain", format_tag(tag))
             label.setStyleSheet(STYLE)
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             label.adjustSize()

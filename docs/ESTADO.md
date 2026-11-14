@@ -40,6 +40,7 @@ Atualizado em 2026-11-14. Este arquivo acompanha o que está pronto e o que falt
 - [ ] Testar o atalho **Ctrl+Shift+O** com o jogo em foco e conferir se o jogo não usava essa combinação.
 - [ ] Testar a consulta de compra (Ctrl+Shift+M) com o jogo aberto: a janela pega o foco? Depois do Esc, o jogo volta a receber o teclado?
 - [ ] Copiar um whisper pelo **site** do warframe.market e colar aqui, para conferir o formato. O do overlay foi escrito de memória e fica em `whisper_template` no `config.py`.
+- [ ] Dizer o que achou do visual novo (ícones, cores, janela do market) quando abrir no jogo.
 - [ ] Lembrete: com `hide_from_capture` ligado, prints e gravações **não mostram o overlay**. Para mandar um print com o overlay, mudar para `False` em `config.py`.
 
 ## Amostras reais já recebidas (2026-11-12)
@@ -101,7 +102,7 @@ Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e pr
 - **Market**: sem nova tentativa em erro (o erro fica 60 s em cache); só PC.
 - **EE.log**: a rotação só é percebida quando o arquivo novo fica menor que a posição já lida. A missão aparece já ao escolher o nó e só é limpa ao voltar para a nave.
 - **Posição dos painéis**: riven e preço à esquerda, a partir de 10% da altura (só aparecem em menus); recursos, ciclos e Baro à direita, a partir de 30% da altura (abaixo do minimapa). Valores fixos em `ui/overlay.py`; ainda não configuráveis e não vistos ao vivo em missão.
-- **Visual**: fundo azul-escuro translúcido com filete dourado e textos resumidos (nota antes do stat, recursos em linha corrida). A fonte condensada depende do que estiver instalado no Windows.
+- **Visual**: ícones desenhados em código (`ui/style.py`: platina, ducat, riven, recursos, ciclos, Baro, status online), sem arquivos nem downloads. Texto com cores por papel (nota verde/amarela/vermelha, preço em azul-platina, nomes em branco, detalhes apagados) e quebra de linha só entre itens, nunca no meio de um nome. A fonte condensada depende do que estiver instalado no Windows. **Não visto no Windows**: só em renderizações na nuvem.
 - **Overlay visível com o jogo em segundo plano**: só some se o jogo fechar ou minimizar.
 - **Ciclos**: a contagem regressiva só atualiza a cada 60 s.
 - **Config em arquivo**: a config é só código (`DEFAULT_CONFIG`).
