@@ -198,6 +198,12 @@ class BaroPanel(Panel):
         if baro is None:
             self.clear()
         elif baro.is_active(now):
-            self.set_text(f"{baro.location}\nsai em {time_left(baro.leaves_at, now)}")
+            lines = [f"{baro.location}", f"sai em {time_left(baro.leaves_at, now)}"]
+            if baro.weapons:
+                lines.append("Armas: " + ", ".join(baro.weapons))
+            if baro.primed:
+                short = (name.removeprefix("Primed ") for name in baro.primed)
+                lines.append("Primed: " + ", ".join(short))
+            self.set_text("\n".join(lines))
         else:
             self.set_text(f"{baro.location}\nchega em {time_left(baro.arrives_at, now)}")

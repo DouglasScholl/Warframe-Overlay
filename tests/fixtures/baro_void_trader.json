@@ -1,0 +1,236 @@
+{
+ "activation": "2026-11-13T14:00:00.000Z",
+ "expiry": "2026-11-15T14:00:00.000Z",
+ "character": "Baro Ki'Teer",
+ "location": "Orcus Relay (Pluto)",
+ "inventory": [
+  {
+   "uniqueName": "/Lotus/StoreItems/Types/StoreItems/AvatarImages/Factions/GlyphFactionOrokin",
+   "item": "Glyph Faction Orokin",
+   "ducats": 60,
+   "credits": 75000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Mods/Pistol/Expert/WeaponRecoilReductionModExpert",
+   "item": "Primed Steady Hands",
+   "ducats": 300,
+   "credits": 220000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Mods/Pistol/WeaponEventPistolImpactDamageMod",
+   "item": "Pummel",
+   "ducats": 300,
+   "credits": 150000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Mods/Shotgun/WeaponEventShotgunImpactDamageMod",
+   "item": "Full Contact",
+   "ducats": 365,
+   "credits": 220000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Mods/Warframe/Expert/AvatarPowerMaxModExpert",
+   "item": "Primed Flow",
+   "ducats": 350,
+   "credits": 110000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Weapons/Grineer/Melee/GrineerMachetteAndCleaver/WraithMacheteWeapon",
+   "item": "Machete Wraith",
+   "ducats": 410,
+   "credits": 250000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Weapons/VoidTrader/PrismaGrakata",
+   "item": "Prisma Grakata",
+   "ducats": 610,
+   "credits": 100000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Mods/Melee/Expert/WeaponImpactDamageModExpert",
+   "item": "Primed Heavy Trauma",
+   "ducats": 350,
+   "credits": 100000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Mods/Pistol/Expert/PrimedWeaponCritDamageMod",
+   "item": "Primed Target Cracker",
+   "ducats": 400,
+   "credits": 150000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Mods/Rifle/Expert/PrimedWeaponFactionDamageCorpus",
+   "item": "Primed Bane of Corpus",
+   "ducats": 400,
+   "credits": 140000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Mods/Rifle/Expert/PrimedWeaponFactionDamageInfested",
+   "item": "Primed Bane of Infested",
+   "ducats": 400,
+   "credits": 140000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Skins/Operator/Accessories/EarpieceBaroA",
+   "item": "Ki'teer Earpiece",
+   "ducats": 500,
+   "credits": 400000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Skins/Sentinels/Wings/BaroPetWings",
+   "item": "Ki'teer Sentinel Wings",
+   "ducats": 400,
+   "credits": 250000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Weapons/Corpus/LongGuns/Machinegun/SupraVandal",
+   "item": "Supra Vandal",
+   "ducats": 500,
+   "credits": 275000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Types/Items/ShipDecos/OctaviaBobbleHead",
+   "item": "Octavia Bobble Head",
+   "ducats": 50,
+   "credits": 275000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Types/Items/ShipDecos/BaroKiTeerDecorationE",
+   "item": "Asra Luxxum Ornament",
+   "ducats": 100,
+   "credits": 100000
+  },
+  {
+   "uniqueName": "/Lotus/Types/StoreItems/Boosters/ModDropChanceBooster3DayStoreItem",
+   "item": "3 Day Mod Drop Chance Booster",
+   "ducats": 500,
+   "credits": 175000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Types/Items/ShipDecos/Plushies/Deimos/PlushyMoonMonsterCommon",
+   "item": "Plushy Moon Monster Common",
+   "ducats": 150,
+   "credits": 125000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Skins/Leverian/NezhaLeverian/NezhaLeverianPolearm",
+   "item": "Reshantur Cult Spear Skin",
+   "ducats": 350,
+   "credits": 325000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Skins/Scarves/NezhaLeverianCape",
+   "item": "Reshantur Cult Syandana",
+   "ducats": 400,
+   "credits": 350000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Skins/Archwing/GrendelArchwingSkin",
+   "item": "Grendel Archwing Skin",
+   "ducats": 400,
+   "credits": 300000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Types/Items/ShipDecos/ErraBobbleHead",
+   "item": "Noggle Statue - Erra",
+   "ducats": 75,
+   "credits": 300000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Skins/Operator/BodySuits/BodySuitNovaEngineer",
+   "item": "Masker's Theodolite Crewsuit",
+   "ducats": 300,
+   "credits": 275000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Skins/Operator/Hoods/HoodNovaEngineer",
+   "item": "Masker's Theodolite Crewsuit Hood",
+   "ducats": 350,
+   "credits": 375000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Skins/Operator/Sleeves/SleevesNovaEngineer",
+   "item": "Masker's Theodolite Crewsuit Sleeves",
+   "ducats": 300,
+   "credits": 275000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Skins/Operator/Leggings/LeggingsNovaEngineer",
+   "item": "Masker's Theodolite Crewsuit Leggings",
+   "ducats": 300,
+   "credits": 275000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Types/StoreItems/AvatarImages/CNY2023RabbitGlyph",
+   "item": "C N Y2023 Rabbit Glyph",
+   "ducats": 55,
+   "credits": 45000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Mods/Warframe/Expert/AvatarShieldMaxModExpert",
+   "item": "Primed Redirection",
+   "ducats": 350,
+   "credits": 225000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Types/Game/Projections/T4VoidProjectionBaroAkmagnusPrimeBronze",
+   "item": "Axi M5 Relic",
+   "ducats": 125,
+   "credits": 55000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Types/Items/SongItems/KuvaLichLoginSongItem",
+   "item": "Kuva Lich Login Song Item",
+   "ducats": 140,
+   "credits": 170000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Types/Items/SongItems/ZarimanLoginSongItem",
+   "item": "Zariman Login Song Item",
+   "ducats": 160,
+   "credits": 180000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Types/StoreItems/AvatarImages/Factions/GlyphFactionMurmur",
+   "item": "Glyph Faction Murmur",
+   "ducats": 60,
+   "credits": 75000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Mods/Shotgun/Expert/WeaponRecoilReductionModExpert",
+   "item": "Weapon Recoil Reduction Mod Expert",
+   "ducats": 300,
+   "credits": 220000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Skins/Weapons/Glaives/XorisExilisSkin",
+   "item": "Xoris Exilis Skin",
+   "ducats": 320,
+   "credits": 280000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Types/Items/ShipDecos/Plushies/PlushyNecraLoid",
+   "item": "Plushy Necra Loid",
+   "ducats": 140,
+   "credits": 130000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Types/Keys/MummyQuestKeyBlueprint",
+   "item": "Sands Of Inaros Blueprint",
+   "ducats": 100,
+   "credits": 25000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Upgrades/Skins/Effects/FootstepsMaple",
+   "item": "Fae Path Ephemera",
+   "ducats": 15,
+   "credits": 1000
+  },
+  {
+   "uniqueName": "/Lotus/StoreItems/Types/BoosterPacks/BaroTreasureBox",
+   "item": "Baro Treasure Box",
+   "ducats": 0,
+   "credits": 50000
+  }
+ ]
+}

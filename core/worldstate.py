@@ -53,6 +53,8 @@ class BaroStatus:
     location: str
     arrives_at: datetime
     leaves_at: datetime
+    weapons: tuple[str, ...] = ()
+    primed: tuple[str, ...] = ()
 
     def is_active(self, now: datetime) -> bool:
         return self.arrives_at <= now < self.leaves_at
@@ -103,12 +105,43 @@ def parse_cycle(name: str, data: object) -> WorldCycle:
     return WorldCycle(name, data["state"], _parse_time(data.get("expiry")))
 
 
+# Caminhos reais do inventário (2026-11-14):
+#   arma:        /Lotus/StoreItems/Weapons/VoidTrader/PrismaGrakata
+#   mod primed:  /Lotus/StoreItems/Upgrades/Mods/Warframe/Expert/AvatarPowerMaxModExpert
+# Skins de arma ficam em /Upgrades/Skins/ e não entram.
+_WEAPON_PATH = "/StoreItems/Weapons/"
+_MOD_PATH = "/Upgrades/Mods/"
+_PRIMED_DIR = "/Expert/"
+
+
+def parse_baro_inventory(items: object) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """(armas, mods primed) do inventário do Baro; o resto é ignorado."""
+    weapons: list[str] = []
+    primed: list[str] = []
+    for entry in items if isinstance(items, list) else ():
+        if not isinstance(entry, dict):
+            continue
+        name, path = entry.get("item"), entry.get("uniqueName")
+        if not isinstance(name, str) or not isinstance(path, str):
+            continue
+        if _WEAPON_PATH in path:
+            weapons.append(name)
+        elif _MOD_PATH in path and (_PRIMED_DIR in path or name.startswith("Primed ")):
+            primed.append(name)
+    return tuple(weapons), tuple(primed)
+
+
 def parse_baro(data: object) -> BaroStatus:
-    """Converte o objeto voidTrader da API. Usa "location", "activation" e "expiry"."""
+    """Converte o objeto voidTrader da API: local, chegada, saída e inventário."""
     if not isinstance(data, dict) or not isinstance(data.get("location"), str):
         raise ValueError("Baro sem local")
+    weapons, primed = parse_baro_inventory(data.get("inventory"))
     return BaroStatus(
-        data["location"], _parse_time(data.get("activation")), _parse_time(data.get("expiry"))
+        data["location"],
+        _parse_time(data.get("activation")),
+        _parse_time(data.get("expiry")),
+        weapons,
+        primed,
     )
 
 
