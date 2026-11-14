@@ -132,6 +132,32 @@ def test_baro_not_arrived_yet(qapp) -> None:
     assert overlay.baro.text() == "Relay\nchega em 1d 2h"
 
 
+def test_baro_active_lists_weapons_and_primed_mods(qapp) -> None:
+    overlay = OverlayWindow()
+    now = datetime.now(UTC)
+    overlay.baro.update_baro(
+        BaroStatus(
+            "Relay",
+            now - timedelta(hours=1),
+            now + timedelta(hours=5, minutes=30),
+            ("Prisma Grakata", "Supra Vandal"),
+            ("Primed Flow", "Primed Bane of Corpus"),
+        )
+    )
+    assert overlay.baro.text() == (
+        "Relay\nsai em 5h 29m\nArmas: Prisma Grakata, Supra Vandal\nPrimed: Flow, Bane of Corpus"
+    )
+
+
+def test_baro_items_hidden_before_arrival(qapp) -> None:
+    overlay = OverlayWindow()
+    now = datetime.now(UTC)
+    overlay.baro.update_baro(
+        BaroStatus("Relay", now + timedelta(days=1), now + timedelta(days=3), ("Prisma Grakata",))
+    )
+    assert "Armas" not in overlay.baro.text()
+
+
 def test_world_note_shows_below_data_and_alone(qapp) -> None:
     overlay = OverlayWindow()
     signals = OverlaySignals()

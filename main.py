@@ -40,6 +40,7 @@ from core.worldstate import (
     WorldStatePoller,
 )
 from ui.cursor import CursorTracker
+from ui.hotkey import GlobalHotkey
 from ui.mission import MissionController
 from ui.mission_loot import MissionLoot
 from ui.overlay import OverlayWindow
@@ -73,7 +74,13 @@ def emit_demo_data(signals: OverlaySignals) -> None:
     now = datetime.now(UTC)
     signals.cycles_changed.emit([WorldCycle("(demo) Ciclo", "estado", now + timedelta(minutes=26))])
     signals.baro_changed.emit(
-        BaroStatus("(demo) Relay", now + timedelta(days=1), now + timedelta(days=3))
+        BaroStatus(
+            "(demo) Relay",
+            now - timedelta(days=1),
+            now + timedelta(days=1),
+            ("(demo) Arma",),
+            ("Primed (demo) Mod A", "Primed (demo) Mod B"),
+        )
     )
 
 
@@ -172,6 +179,13 @@ def main(argv: list[str] | None = None) -> int:
         tray.show()
     else:
         print("Bandeja do sistema indisponível: feche com Ctrl+C no terminal.")
+
+    if config.toggle_hotkey:
+        hotkey = GlobalHotkey(config.toggle_hotkey, parent=app)
+        hotkey.activated.connect(overlay.toggle)
+        if hotkey.register():
+            tray.setToolTip(f"WF Overlay ({config.toggle_hotkey} mostra/oculta)")
+        app.aboutToQuit.connect(hotkey.unregister)
 
     if demo:
         emit_demo_data(signals)

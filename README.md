@@ -64,6 +64,7 @@ python tools/ocr_bench.py print.png --region 0.35,0.28,0.30,0.32
 - `python main.py --demo` dispensa o jogo: cobre o monitor principal com dados de exemplo.
 - `tools/ocr_bench.py` roda o OCR em prints salvos e mostra as linhas lidas e o tempo por leitura.
 - O ícone "WF" na bandeja mostra/oculta o overlay (clique); o menu tem "Escolher missão…" (para ver os drops) e "Sair".
+- **Ctrl+Shift+O** mostra/oculta o overlay mesmo com o jogo em foco (Windows). Muda em `toggle_hotkey` no `config.py`; enquanto o overlay roda, o jogo não recebe essa combinação.
 
 O jogo deve estar em inglês e em modo borderless ou windowed. As regiões de tela são calibradas em 1440x900; outras resoluções ainda não foram verificadas.
 
@@ -76,6 +77,6 @@ O jogo deve estar em inglês e em modo borderless ou windowed. As regiões de te
 - [x] Recursos do mapa atual (dados WFCD), com escolha manual da missão pela bandeja
 - [x] Mapa atual automático pelo `EE.log` (regex calibradas com log real)
 - [x] Ciclos do mundo (warframestat.us)
-- [x] Baro Ki'Teer: local e quando chega ou sai (warframestat.us)
+- [x] Baro Ki'Teer: local, quando chega ou sai e, durante a visita, armas e mods primed à venda (warframestat.us)
 
 Pendências detalhadas em [docs/ESTADO.md](docs/ESTADO.md).
