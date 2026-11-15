@@ -1,0 +1,185 @@
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from core.buffs import (
+    BUFF_NAME_REGION,
+    BUFF_ROW_REGION,
+    BuffLibrary,
+    BuffReader,
+    BuffView,
+    clean_name,
+    find_icons,
+    signature,
+    similarity,
+)
+from core.game_window import Rect
+from core.ocr import TextLine
+
+# Imagens sintéticas: fundo escuro, ícones em azul do HUD (BGR 230, 210, 60),
+# texto branco embaixo. As regiões reais ainda não foram calibradas com prints.
+CYAN = (230, 210, 60)
+GAME = Rect(0, 0, 1440, 900)
+
+
+def blank(w: int = 300, h: int = 60) -> np.ndarray:
+    image = np.zeros((h, w, 3), np.uint8)
+    image[:] = (40, 45, 50)
+    return image
+
+
+def draw(image: np.ndarray, x: int, shape: str) -> None:
+    """Ícone de 20x20 px a partir de x, no topo da fileira."""
+    top = 6
+    if shape == "box":
+        image[top : top + 20, x : x + 20] = CYAN
+        image[top + 4 : top + 16, x + 4 : x + 16] = (40, 45, 50)
+    elif shape == "cross":
+        image[top + 8 : top + 12, x : x + 20] = CYAN
+        image[top : top + 20, x + 8 : x + 12] = CYAN
+    elif shape == "diag":
+        for i in range(20):
+            image[top + i, x + i : x + min(20, i + 4)] = CYAN
+    image[44:52, x + 2 : x + 18] = (250, 250, 250)  # número branco embaixo (não conta como ícone)
+
+
+def line(text: str, x: int, y: int, w: int = 16, h: int = 8) -> TextLine:
+    return TextLine(text, 0.9, Rect(x, y, w, h))
+
+
+def test_find_icons_ignores_white_text_and_tiny_specks() -> None:
+    image = blank()
+    draw(image, 20, "box")
+    draw(image, 60, "cross")
+    image[10, 150] = CYAN  # um pixel solto
+    assert find_icons(image) == [(20, 40), (60, 80)]
+
+
+def test_signature_tells_icons_apart_and_matches_the_same_icon() -> None:
+    a, b = blank(), blank()
+    draw(a, 20, "box")
+    draw(a, 60, "cross")
+    draw(b, 100, "box")  # mesmo ícone, outra posição
+    box, cross = (signature(a, s) for s in find_icons(a))
+    assert similarity(box, signature(b, find_icons(b)[0])) > 0.99
+    assert similarity(box, cross) < 0.5
+
+
+def test_clean_name() -> None:
+    assert clean_name(" Molt  Augmented ") == "Molt Augmented"
+    assert clean_name("Arcane Energize") == "Arcane Energize"
+    assert clean_name("25,8") is None and clean_name("") is None and clean_name("x3") is None
+
+
+def test_library_persists_and_matches(tmp_path: Path) -> None:
+    image = blank()
+    draw(image, 20, "box")
+    sig = signature(image, find_icons(image)[0])
+    library = BuffLibrary(tmp_path)
+    assert library.match(sig) is None
+    assert library.learn("Molt Augmented", sig)
+    assert not library.learn("Molt Augmented", sig)  # já conhecido
+    again = BuffLibrary(tmp_path)
+    assert len(again) == 1 and again.match(sig) == "Molt Augmented"
+
+
+class FakeGrabber:
+    def __init__(self) -> None:
+        self.row = blank()
+        self.name = np.zeros((10, 50, 3), np.uint8)
+
+    def capture_region(self, region, bounds=None):
+        return self.row if region == BUFF_ROW_REGION else self.name
+
+
+class FakeEngine:
+    def __init__(self) -> None:
+        self.name_text = ""
+        self.lines: list[TextLine] = []
+        self.reads = 0
+
+    def read_text(self, image) -> str:
+        return self.name_text
+
+    def read_preprocessed(self, image) -> list[TextLine]:
+        self.reads += 1
+        return self.lines
+
+
+class Harness:
+    def __init__(self, tmp_path: Path) -> None:
+        self.now = 0.0
+        self.grabber, self.engine = FakeGrabber(), FakeEngine()
+        self.shown: list[list[BuffView]] = []
+        self.samples: list[str] = []
+        self.reader = BuffReader(
+            self.grabber, self.engine, BuffLibrary(tmp_path), self.shown.append,
+            clock=lambda: self.now, save_sample=lambda name, row, label: self.samples.append(name),
+        )
+
+    def frame(self, shapes: list[tuple[int, str]], name: str = "", lines=()) -> None:
+        row = blank()
+        for x, shape in shapes:
+            draw(row, x, shape)
+        self.grabber.row = row
+        self.grabber.name = np.full((10, 50, 3), len(name), np.uint8)  # muda junto com o nome
+        self.engine.name_text = name
+        self.engine.lines = list(lines)
+        self.now += 1.0
+        self.reader.step(GAME)
+
+
+def test_learns_a_new_icon_when_its_name_shows_up_then_recognizes_it(tmp_path: Path) -> None:
+    h = Harness(tmp_path)
+    h.frame([(20, "box")], lines=[line("12", 22, 44)])
+    assert h.shown[-1] == [BuffView(None, "12")]
+
+    h.frame([(20, "box"), (60, "cross")], name="Molt Augmented", lines=[line("25,8", 62, 44)])
+    assert h.samples == ["Molt Augmented"]
+    assert h.shown[-1] == [BuffView(None, ""), BuffView("Molt Augmented", "25,8")]
+
+    # Mais tarde, o mesmo ícone em outra posição, sem nome escrito: reconhecido.
+    h.frame([(100, "cross")], lines=[line("9,1", 102, 44), line("x2", 102, 0)])
+    assert h.shown[-1] == [BuffView("Molt Augmented", "9,1", "x2")]
+    assert BuffLibrary(tmp_path).names() == ["Molt Augmented"]
+
+
+def test_name_arriving_a_moment_after_the_icon_still_counts(tmp_path: Path) -> None:
+    h = Harness(tmp_path)
+    h.frame([(20, "box")])
+    h.frame([(20, "box"), (60, "diag")])  # ícone novo, nome ainda não apareceu
+    h.frame([(20, "box"), (60, "diag")], name="Arcane Energize")
+    assert h.samples == ["Arcane Energize"]
+
+
+def test_two_new_icons_at_once_are_not_learned(tmp_path: Path) -> None:
+    h = Harness(tmp_path)
+    h.frame([(20, "box"), (60, "cross")], name="Roar")
+    assert h.samples == [] and len(h.reader.library) == 0
+
+
+def test_empty_row_clears_and_does_not_run_ocr(tmp_path: Path) -> None:
+    h = Harness(tmp_path)
+    h.frame([(20, "box")])
+    h.frame([])
+    assert h.shown[-1] == []
+    reads = h.engine.reads
+    h.frame([])
+    assert h.engine.reads == reads
+
+
+def test_buff_panel_is_compact_and_survives_combat(qapp) -> None:
+    from ui.overlay import OverlayWindow
+    from ui.signals import OverlaySignals
+
+    overlay = OverlayWindow()
+    signals = OverlaySignals()
+    overlay.connect_signals(signals)
+    signals.buffs_changed.emit([BuffView("Molt Augmented", "25,8"), BuffView(None, "14%", "x2")])
+    assert overlay.buffs.text() == "Molt Augmented · 25,8\n? x2 · 14%"
+    assert overlay.buffs.aside() == "1 a aprender"
+    signals.combat_changed.emit(True)
+    assert overlay.panels_hidden() and not overlay.buffs.isHidden()
+    signals.buffs_changed.emit([])
+    assert overlay.buffs.isHidden()
