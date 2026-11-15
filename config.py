@@ -95,6 +95,9 @@ class Config:
         aparecem sem esperar a leitura do cabeçalho. None desliga.
     eelog_combat_start_pattern / eelog_combat_end_pattern: linhas que marcam
         entrada e saída de combate. None desliga.
+    read_buffs: lê a fileira de buffs do HUD em missão e mostra nome e número
+        de cada um. Os ícones são aprendidos sozinhos quando o jogo escreve o
+        nome do buff; a tabela fica na pasta de cache, no PC do jogador.
     hide_in_combat: esconde os painéis em combate (as etiquetas de preço das
         recompensas continuam).
     combat_show_delay_ms: tempo de calma antes de os painéis voltarem, para não
@@ -123,6 +126,7 @@ class Config:
     eelog_rewards_close_pattern: str | None = EELOG_REWARDS_CLOSE_PATTERN
     eelog_combat_start_pattern: str | None = EELOG_COMBAT_START_PATTERN
     eelog_combat_end_pattern: str | None = EELOG_COMBAT_END_PATTERN
+    read_buffs: bool = True
     hide_in_combat: bool = True
     combat_show_delay_ms: int = 3000
     toggle_hotkey: str | None = "Ctrl+Shift+O"

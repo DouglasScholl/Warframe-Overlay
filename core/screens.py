@@ -19,8 +19,10 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
 
 from config import Config, Region
+from core.buffs import BuffLibrary, BuffReader, BuffView, sample_saver
 from core.game_window import Rect
 from core.hover import HoverReader, Point
 from core.market import ItemPrice, MarketClient, MarketItems
@@ -91,8 +93,10 @@ class ScreenReader:
         on_rewards: Callable[[list[RewardTag]], None],
         on_price: Callable[[ItemPrice | None], None],
         clock: Callable[[], float] = time.monotonic,
+        buffs: BuffReader | None = None,
     ) -> None:
         self._config = config
+        self.buffs = buffs
         self._grabber = grabber
         self._engine = engine
         self._locate = locate
@@ -124,6 +128,8 @@ class ScreenReader:
         game = self._locate()
         if game is None:
             self._set_screen(Screen.OTHER)
+            if self.buffs is not None:
+                self.buffs.clear()
             return
         now = self._clock()
         if self.log_rewards is True:
@@ -145,11 +151,15 @@ class ScreenReader:
             self._read_rewards(game, now)
         elif self.screen is Screen.INVENTORY and self._hover is not None:
             self._hover.step()
+        elif self.screen is Screen.OTHER and self.buffs is not None:
+            self.buffs.step(game)  # em missão; nos menus a fileira não existe
 
     def _set_screen(self, screen: Screen) -> None:
         if screen is self.screen:
             return
         previous, self.screen = self.screen, screen
+        if previous is Screen.OTHER and self.buffs is not None:
+            self.buffs.clear()
         for name in ("riven", "rewards"):
             self._detector.forget(name)
         self._riven_at = self._rewards_at = float("-inf")
@@ -249,6 +259,8 @@ class ScreenWorker(threading.Thread):
         on_price: Callable[[ItemPrice | None], None],
         on_note: Callable[[str], None],
         tick_seconds: float = 0.5,
+        on_buffs: Callable[[list[BuffView]], None] | None = None,
+        buff_folder: Path | None = None,
         engine_factory: Callable[[], LineReader] = OcrEngine,
         grabber_factory: Callable[[], RegionGrabber] = ScreenGrabber,
     ) -> None:
@@ -265,6 +277,8 @@ class ScreenWorker(threading.Thread):
         self._grabber_factory = grabber_factory
         self._stop_event = threading.Event()
         self._log_rewards: bool | None = None
+        self._on_buffs = on_buffs
+        self._buff_folder = buff_folder
 
     def stop(self) -> None:
         self._stop_event.set()
@@ -286,9 +300,15 @@ class ScreenWorker(threading.Thread):
             log.exception("captura de tela ou OCR indisponível")
             self._on_note("captura de tela ou OCR indisponível")
             return
+        buffs = None
+        if self._on_buffs is not None and self._buff_folder is not None:
+            buffs = BuffReader(
+                grabber, engine, BuffLibrary(self._buff_folder), self._on_buffs,
+                save_sample=sample_saver(self._buff_folder / "samples"),
+            )
         reader = ScreenReader(
             self._config, grabber, engine, self._locate, self._cursor,
-            riven_data, items, self._client, *self._callbacks,
+            riven_data, items, self._client, *self._callbacks, buffs=buffs,
         )
         try:
             while not self._stop_event.is_set():

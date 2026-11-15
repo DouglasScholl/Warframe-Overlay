@@ -64,6 +64,7 @@ python tools/ocr_bench.py print.png --region 0.35,0.28,0.30,0.32
 - `python main.py --demo` dispensa o jogo: cobre o monitor principal com dados de exemplo.
 - `tools/ocr_bench.py` roda o OCR em prints salvos e mostra as linhas lidas e o tempo por leitura.
 - O ícone "WF" na bandeja mostra/oculta o overlay (clique); o menu tem "Escolher missão…" (para ver os drops) e "Sair".
+- Em missão, um painel pequeno à esquerda lista os buffs ativos (nome e número). Os ícones são aprendidos sozinhos: quando o jogo escreve o nome de um buff novo, o overlay guarda o par ícone→nome no seu PC. Até lá, o buff aparece como "?".
 - Em missão, os painéis somem durante o combate e voltam após 3 s de calma (lido do EE.log; `hide_in_combat` no `config.py` desliga).
 - **Ctrl+Shift+O** mostra/oculta o overlay mesmo com o jogo em foco (Windows). Muda em `toggle_hotkey` no `config.py`; enquanto o overlay roda, o jogo não recebe essa combinação.
 - **Ctrl+Shift+M** abre a consulta de compra: digite o item, veja os vendedores online mais baratos no warframe.market e a taxa de troca em créditos; clique em um vendedor para copiar o whisper. Depois é só colar no chat do jogo (Ctrl+V). Só consulta: nada é anunciado nem comprado pelo programa. Esc fecha.
