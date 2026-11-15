@@ -1,3 +1,4 @@
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -6,10 +7,12 @@ import pytest
 from core.buffs import (
     BUFF_NAME_REGION,
     BUFF_ROW_REGION,
-    BuffLibrary,
     BuffReader,
     BuffView,
+    Effect,
+    Registry,
     clean_name,
+    describe,
     find_icons,
     signature,
     similarity,
@@ -72,18 +75,6 @@ def test_clean_name() -> None:
     assert clean_name("25,8") is None and clean_name("") is None and clean_name("x3") is None
 
 
-def test_library_persists_and_matches(tmp_path: Path) -> None:
-    image = blank()
-    draw(image, 20, "box")
-    sig = signature(image, find_icons(image)[0])
-    library = BuffLibrary(tmp_path)
-    assert library.match(sig) is None
-    assert library.learn("Molt Augmented", sig)
-    assert not library.learn("Molt Augmented", sig)  # já conhecido
-    again = BuffLibrary(tmp_path)
-    assert len(again) == 1 and again.match(sig) == "Molt Augmented"
-
-
 class FakeGrabber:
     def __init__(self) -> None:
         self.row = blank()
@@ -94,8 +85,11 @@ class FakeGrabber:
 
 
 class FakeEngine:
+    """name_x: centro do nome na faixa do nome (a faixa começa 101 px à direita da fileira)."""
+
     def __init__(self) -> None:
         self.name_text = ""
+        self.name_x = 0.0
         self.lines: list[TextLine] = []
         self.reads = 0
 
@@ -104,113 +98,123 @@ class FakeEngine:
 
     def read_preprocessed(self, image) -> list[TextLine]:
         if image.shape[0] == 10:  # faixa do nome (as fileiras dos testes têm outra altura)
-            return [line(self.name_text, 0, 0)] if self.name_text else []
+            return [line(self.name_text, round(self.name_x) - 8, 0)] if self.name_text else []
         self.reads += 1
         return self.lines
 
 
+NAME_OFFSET = round(BUFF_NAME_REGION.x * 1440) - round(BUFF_ROW_REGION.x * 1440)  # 101 px
+REGISTRY = Registry([
+    ("Wellspring", Effect("Energy Recovery")),
+    ("Momentous Bulwark", Effect("armadura")),
+    ("Cat's Eye", Effect("Critical Chance", False, "2%")),
+    ("Galvanized Chamber", Effect("Multishot")),
+])
+
+
 class Harness:
-    def __init__(self, tmp_path: Path) -> None:
+    def __init__(self) -> None:
         self.now = 0.0
         self.grabber, self.engine = FakeGrabber(), FakeEngine()
         self.shown: list[list[BuffView]] = []
-        self.samples: list[str] = []
-        self.reader = BuffReader(
-            self.grabber, self.engine, BuffLibrary(tmp_path), self.shown.append,
-            clock=lambda: self.now, save_sample=lambda name, row, label: self.samples.append(name),
-        )
+        self.reader = BuffReader(self.grabber, self.engine, REGISTRY, self.shown.append, clock=lambda: self.now)
 
-    def frame(self, shapes: list[tuple[int, str]], name: str = "", lines=()) -> None:
+    def frame(self, icons: list[tuple[int, str, str]], name: str = "", under: int | None = None) -> list[BuffView]:
+        """icons: (x, forma, número embaixo). name escrito embaixo do ícone em x=under."""
         row = blank()
-        for x, shape in shapes:
+        for x, shape, _ in icons:
             draw(row, x, shape)
+        row[59, 0] = zlib.crc32("|".join(v for _, _, v in icons).encode()) % 256  # o número muda a imagem
         self.grabber.row = row
-        self.grabber.name = np.full((10, 50, 3), len(name), np.uint8)  # muda junto com o nome
+        self.engine.lines = [line(value, x + 2, 44) for x, _, value in icons if value]
         self.engine.name_text = name
-        self.engine.lines = list(lines)
+        self.engine.name_x = (under + 10 - NAME_OFFSET) if under is not None else 0
+        self.grabber.name = np.full((10, 50, 3), len(name) + (under or 0) % 7, np.uint8)
         self.now += 1.0
         self.reader.step(GAME)
+        return self.shown[-1] if self.shown else []
 
 
-def test_learns_a_new_icon_when_its_name_shows_up_then_recognizes_it(tmp_path: Path) -> None:
-    h = Harness(tmp_path)
-    h.frame([(20, "box")], lines=[line("12", 22, 44)])
-    assert h.shown[-1] == [BuffView(None, "12")]
-
-    h.frame([(20, "box"), (60, "cross")], name="Molt Augmented", lines=[line("25,8", 62, 44)])
-    assert h.samples == ["Molt Augmented"]
-    assert h.shown[-1] == [BuffView(None, ""), BuffView("Molt Augmented", "25,8")]
-
-    # Mais tarde, o mesmo ícone em outra posição, sem nome escrito: reconhecido.
-    h.frame([(100, "cross")], lines=[line("9,1", 102, 44), line("x2", 102, 0)])
-    # O "box" acabou sem nunca ter nome: sai da lista ("?" que some não volta a ser reconhecido).
-    assert h.shown[-1] == [BuffView("Molt Augmented", "9,1", "x2")]
-    assert BuffLibrary(tmp_path).names() == ["Molt Augmented"]
+def test_registry_tolerates_ocr_mistakes() -> None:
+    assert REGISTRY.match("Wellspring")[0] == "Wellspring"
+    assert REGISTRY.match("Welispfing")[0] == "Wellspring"  # visto no print
+    assert REGISTRY.match("wellspring")[0] == "Wellspring"
+    assert REGISTRY.match("Momentous Bu")[0] == "Momentous Bulwark"  # cortado
+    assert REGISTRY.match("Cats Eye")[0] == "Cat's Eye"
+    assert REGISTRY.match("Inner Might") is None  # não cadastrado
+    assert REGISTRY.match("ab") is None
+    twins = Registry([("Arcane Strike", Effect()), ("Arcane Strikes", Effect())])
+    assert twins.match("Arcane Strik") is None  # ambíguo
 
 
-def test_name_arriving_a_moment_after_the_icon_still_counts(tmp_path: Path) -> None:
-    h = Harness(tmp_path)
-    h.frame([(20, "box")])
-    h.frame([(20, "box"), (60, "diag")])  # ícone novo, nome ainda não apareceu
-    h.frame([(20, "box"), (60, "diag")], name="Arcane Energize")
-    assert h.samples == ["Arcane Energize"]
+def test_only_registered_buffs_whose_name_was_read_show_up() -> None:
+    h = Harness()
+    assert h.frame([(150, "box", "12,3"), (200, "cross", "x18")]) == []  # nenhum nome lido: nada
+    views = h.frame([(150, "box", "12,3"), (200, "cross", "x18")], name="Welispfing", under=200)
+    assert views == [BuffView("Wellspring", 18, "Energy Recovery")]
+    views = h.frame([(150, "box", "11,3"), (200, "cross", "x19")])  # o nome sumiu: continua
+    assert views == [BuffView("Wellspring", 19, "Energy Recovery")]
+    h.frame([(150, "box", "10,3"), (200, "cross", "x19")], name="Inner Might", under=150)
+    assert [v.name for v in h.shown[-1]] == ["Wellspring"]  # não cadastrado: ignorado
 
 
-def test_two_new_icons_at_once_are_not_learned(tmp_path: Path) -> None:
-    h = Harness(tmp_path)
-    h.frame([(20, "box"), (60, "cross")], name="Roar")
-    assert h.samples == [] and len(h.reader.library) == 0
+def test_tracked_buff_follows_its_icon_and_leaves_when_it_ends() -> None:
+    h = Harness()
+    h.frame([(200, "box", "13,5")], name="Cat's Eye", under=200)
+    assert h.shown[-1] == [BuffView("Cat's Eye", None, "Critical Chance", "+2%", "13,5s")]
+    # Outro buff entra e empurra o ícone 40 px: acompanhado pela assinatura.
+    h.frame([(160, "box", "12,5"), (240, "cross", "5,0")])
+    assert h.shown[-1][0].duration == "12,5s"
+    h.frame([(240, "cross", "4,0")])  # Cat's Eye acabou
+    assert h.shown[-1] == []
 
 
-def test_named_buffs_stay_inactive_until_the_mission_changes(tmp_path: Path) -> None:
-    h = Harness(tmp_path)
-    h.frame([(20, "box")])
-    h.frame([(20, "box"), (60, "cross")], name="Molt Augmented")
-    h.frame([])
-    assert h.shown[-1] == [BuffView("Molt Augmented", active=False)]  # o "?" do box sumiu
-    reads = h.engine.reads
-    h.frame([])
-    assert h.engine.reads == reads  # imagem igual: nada de OCR
+def test_reset_and_reload() -> None:
+    h = Harness()
+    h.frame([(200, "box", "9,0")], name="Wellspring", under=200)
+    h.reader.reload(Registry([("Wellspring", Effect("energia", True))]))
+    assert h.shown[-1] == [BuffView("Wellspring", None, "energia", "", "9,0s", "", True)]
+    h.reader.reload(Registry([]))  # descadastrado: sai
+    assert h.shown[-1] == []
+    h.frame([(200, "box", "8,0")], name="Wellspring", under=200)
     h.reader.reset()
     assert h.shown[-1] == []
 
 
-def test_one_noisy_buff_does_not_grow_the_list(tmp_path: Path) -> None:
-    """Caso real (v0.1.3): um buff só, e a lista chegou a 17 "?" porque cada leitura,
-    com o cenário mudando atrás do ícone, virava um buff novo."""
-    rng = np.random.default_rng(7)
-    h = Harness(tmp_path)
-    for _ in range(20):
-        row = blank()
-        draw(row, 200, "cross")
-        noise = rng.integers(-40, 41, row.shape)
-        h.grabber.row = np.clip(row.astype(int) + noise, 0, 255).astype(np.uint8)
-        h.now += 1.0
-        h.reader.step(GAME)
-    assert len(h.shown[-1]) == 1 and h.shown[-1][0].active
+def test_describe_reads_stacks_duration_and_amount() -> None:
+    cat = Effect("Critical Chance", None, "2%")
+    assert describe("Cat's Eye", cat, "13,5", "x3", False) == BuffView("Cat's Eye", 3, "Critical Chance", "+6%", "13,5s")
+    assert describe("Galvanized", Effect("Multishot"), "x57", "", False).stacks == 57
+    assert describe("Arcane", Effect(), "27,0", "120%", False).amount == "120%"
+    assert describe("Corrosivo", Effect("armadura", True), "6,0", "", False).debuff
 
 
-def test_board_keeps_order_names_and_reactivates(tmp_path: Path) -> None:
-    from core.buffs import BuffBoard
+def test_panel_line_format(qapp) -> None:
+    from ui.overlay import OverlayWindow
+    from ui.signals import OverlaySignals
 
-    image = blank()
-    for x, shape in ((20, "box"), (60, "cross"), (100, "diag")):
-        draw(image, x, shape)
-    box, cross, diag = (signature(image, slot) for slot in find_icons(image))
-    board = BuffBoard(BuffLibrary(tmp_path), {"wellspring": "energia"})
+    overlay = OverlayWindow()
+    signals = OverlaySignals()
+    overlay.connect_signals(signals)
+    signals.buffs_changed.emit([
+        BuffView("Cat's Eye", 3, "Critical Chance", "+6%", "13,5s"),
+        BuffView("Wellspring", 18, "Energy Recovery", "", "23,9s"),
+        BuffView("Arcane", None, "", "", "27,0s", "120%"),
+    ])
+    assert overlay.buffs.text() == (
+        "Cat's Eye · x3 · +6% Critical Chance · 13,5s\n"
+        "Wellspring · x18 · Energy Recovery · 23,9s\n"
+        "Arcane · +120% · 27,0s"
+    )
+    assert overlay.buffs.aside() == "3 ativos"
+    signals.combat_changed.emit(True)
+    assert overlay.panels_hidden() and not overlay.buffs.isHidden()
+    signals.buffs_changed.emit([])
+    assert overlay.buffs.isHidden()
 
-    board.update([(box, "Wellspring", "36%", "", False), (cross, None, "12,3", "", True)])
-    views = board.update([(cross, None, "11,3", "", True), (diag, None, "x3", "", False)])
-    assert [(v.name, v.active, v.value) for v in views] == [
-        ("Wellspring", False, ""),  # acabou: fica no lugar, sem número
-        (None, True, "11,3"),
-        (None, True, "x3"),  # novo entra embaixo
-    ]
-    assert views[1].debuff and views[0].attribute == "energia"
 
-    views = board.update([(box, None, "40%", "", False)])  # voltou, nome não se perde
-    assert (views[0].name, views[0].active, views[0].value) == ("Wellspring", True, "40%")
-    assert [v.active for v in views] == [True]  # os "?" que sumiram saíram da lista
+def test_clean_name_splits_glued_words() -> None:
+    assert clean_name("MoltAugmented") == "Molt Augmented"
 
 
 def test_effects_file_old_and_new_format(tmp_path: Path) -> None:
@@ -224,38 +228,6 @@ def test_effects_file_old_and_new_format(tmp_path: Path) -> None:
     assert read_effects_table(path) == [("Wellspring", Effect("energia", False)), ("Corrosivo", Effect("armadura", True))]
     path.write_text("{quebrado", encoding="utf-8")
     assert load_effects(path) == {}
-
-
-def test_board_uses_wiki_atlas_and_player_marks(tmp_path: Path) -> None:
-    from core.buffs import BuffBoard, Effect
-    from core.wiki_icons import AtlasEntry, BuffAtlas
-
-    image = blank()
-    draw(image, 20, "box")
-    draw(image, 60, "cross")
-    box, cross = (signature(image, slot) for slot in find_icons(image))
-    atlas = BuffAtlas([AtlasEntry("Critical Hit Chance", False, box), AtlasEntry("Cold", True, cross)])
-    board = BuffBoard(BuffLibrary(tmp_path), {"wellspring": Effect("energia", False)}, atlas)
-    views = board.update([(box, None, "12,3", "", False), (cross, "Wellspring", "5,0", "", False)])
-    assert (views[0].name, views[0].attribute, views[0].debuff) == (None, "Critical Hit Chance", False)
-    # O jogador marcou Wellspring como buff de energia: vale mais que o ícone (Cold, debuff).
-    assert (views[1].attribute, views[1].debuff) == ("energia", False)
-
-
-def test_buff_panel_is_compact_and_survives_combat(qapp) -> None:
-    from ui.overlay import OverlayWindow
-    from ui.signals import OverlaySignals
-
-    overlay = OverlayWindow()
-    signals = OverlaySignals()
-    overlay.connect_signals(signals)
-    signals.buffs_changed.emit([BuffView("Molt Augmented", "25,8"), BuffView(None, "14%", "x2")])
-    assert overlay.buffs.text() == "Molt Augmented · 25,8s\n? · +14% x2"
-    assert overlay.buffs.aside() == "2 ativos · 1 a aprender"
-    signals.combat_changed.emit(True)
-    assert overlay.panels_hidden() and not overlay.buffs.isHidden()
-    signals.buffs_changed.emit([])
-    assert overlay.buffs.isHidden()
 
 
 def test_diagnostic_saves_hud_crops_and_info(tmp_path: Path) -> None:
@@ -323,54 +295,6 @@ def test_value_tokens_split_numbers_the_ocr_glued_together() -> None:
     assert [round(x) for x, _ in tokens] == pytest.approx(expected, abs=12)
 
 
-def test_slots_come_from_numbers_and_badges_stay_apart(tmp_path: Path) -> None:
-    from core.buffs import find_slots
-
-    image = np.zeros((63, 494, 3), np.uint8)
-    slots = find_slots(image, REAL_ROW)
-    assert [v for _, _, v in slots] == ["27,0", "12,3", "18,3", "36%", "x10", "0,5", "24,5"]
-
-    class Grabber:
-        def capture_region(self, region, bounds=None):
-            return image if region == BUFF_ROW_REGION else np.zeros((10, 50, 3), np.uint8)
-
-    engine = FakeEngine()
-    engine.lines = REAL_ROW
-    shown: list[list[BuffView]] = []
-    BuffReader(Grabber(), engine, BuffLibrary(tmp_path), shown.append).step(GAME)
-    assert shown[-1][0] == BuffView(None, "27,0", "120%")
-    assert [b.value for b in shown[-1]] == ["27,0", "12,3", "18,3", "36%", "x10", "0,5", "24,5"]
-
-
-
-def test_panel_colors_and_amounts() -> None:
-    from ui.panels import buff_amount, format_buffs
-
-    assert [buff_amount(v) for v in ("36%", "24,5", "x10", "3", "+5%")] == ["+36%", "24,5s", "x10", "3", "+5%"]
-    lines = format_buffs([
-        BuffView("Wellspring", "36%", attribute="energia"),
-        BuffView("Corrosivo", "6,0", debuff=True),
-        BuffView("Roar", "12,0", active=False, attribute="dano"),
-    ])
-    assert lines[0] == [("Wellspring", "good"), (" ", ""), ("energia", ""), (" · ", "sep"), ("+36%", "plat")]
-    assert lines[1][0] == ("Corrosivo", "bad")
-    assert lines[2] == [("Roar", "muted"), (" ", ""), ("dano", "muted")]  # acabou: sem número
-
-
-def test_same_name_written_differently_is_one_buff(tmp_path: Path) -> None:
-    """Relato (v0.1.5): "InnerMight" e "Inner Might" viraram dois buffs no editor."""
-    image = blank()
-    draw(image, 20, "box")
-    draw(image, 60, "cross")
-    box, cross = (signature(image, slot) for slot in find_icons(image))
-    library = BuffLibrary(tmp_path)
-    library.learn("InnerMight", box)
-    library.learn("Inner Might", cross)  # outra amostra (ícone visto de outro jeito)
-    assert library.names() == ["Inner Might"]
-    assert BuffLibrary(tmp_path).names() == ["Inner Might"]  # e assim fica salvo
-    assert clean_name("MoltAugmented") == "Molt Augmented"
-
-
 def test_icon_extent_ignores_the_neighbor() -> None:
     from core.buffs import icon_extent
 
@@ -381,14 +305,3 @@ def test_icon_extent_ignores_the_neighbor() -> None:
     assert icon_extent(image, 300) is None
 
 
-def test_total_bonus_by_stack(tmp_path: Path) -> None:
-    from core.buffs import BuffBoard, Effect, stacks_of, total_bonus
-
-    assert stacks_of("13,5", "x3") == 3 and stacks_of("x57", "") == 57 and stacks_of("12,3", "") is None
-    assert total_bonus("2%", 3) == "+6%" and total_bonus("2%", None) == "+2%" and total_bonus("?", 2) == ""
-    image = blank()
-    draw(image, 20, "box")
-    sig = signature(image, find_icons(image)[0])
-    board = BuffBoard(BuffLibrary(tmp_path), {"catseye": Effect("Critical Chance", False, "2%")})
-    view = board.update([(sig, "Cat's Eye", "13,5", "x3", False)])[0]
-    assert (view.total, view.attribute, view.value) == ("+6%", "Critical Chance", "13,5")
