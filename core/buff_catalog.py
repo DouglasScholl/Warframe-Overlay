@@ -97,6 +97,9 @@ def build_catalog(mods: list[dict], arcanes: list[dict], warframes: list[dict]) 
             if effect is not None:
                 add(item["name"], effect)
                 break
+        else:
+            if item in arcanes:  # arcano sempre tem ícone no HUD (ex.: Arcane Battery, "223")
+                add(item["name"], Effect())
     for frame in warframes:
         for ability in frame.get("abilities") or []:
             name = ability.get("name")
