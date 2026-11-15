@@ -35,7 +35,8 @@ def test_editor_renames_removes_and_saves_effects(qapp, tmp_path: Path) -> None:
     editor.add_row()
     editor.table.item(2, 0).setText("Corrosivo")
     editor.table.item(2, 1).setText("armadura")
-    editor.table.cellWidget(2, 2).setCurrentIndex(2)  # debuff
+    editor.table.cellWidget(2, 3).setCurrentIndex(2)  # debuff
+    editor.table.item(2, 2).setText("2%")
     editor.save()
 
     assert saved == [True]
@@ -45,7 +46,7 @@ def test_editor_renames_removes_and_saves_effects(qapp, tmp_path: Path) -> None:
     assert dict(read_effects_table(tmp_path / EFFECTS_FILE)) == {
         "Wellspring": Effect("energia", None),
         "Roar": Effect("dano", False),
-        "Corrosivo": Effect("armadura", True),
+        "Corrosivo": Effect("armadura", True, "2%"),
     }
     assert "Salvo" in editor.status.text()
 

@@ -349,6 +349,8 @@ def format_buffs(buffs: list[BuffView]) -> list[Line]:
     for buff in buffs:
         role = "muted" if not buff.active else "bad" if buff.debuff else "good"
         line: Line = [(buff.name or "?", role)]
+        if buff.total:
+            line += [(" ", ""), (buff.total, "gold" if buff.active else "muted")]
         if buff.attribute:
             line += [(" ", ""), (buff.attribute, "muted" if not buff.active else "")]
         if buff.active and buff.value:

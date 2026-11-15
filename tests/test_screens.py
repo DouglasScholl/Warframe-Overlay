@@ -298,3 +298,29 @@ def test_log_opens_reward_screen_without_waiting_for_the_header() -> None:
     assert h.reader.log_rewards is None
     h.tick()
     assert h.engine.header_reads >= 1  # volta a ler o cabeçalho
+
+
+def test_buffs_are_only_read_in_a_mission() -> None:
+    """Relato (v0.1.5): fora de missão o painel lia os ícones do mapa de navegação."""
+
+    class Buffs:
+        def __init__(self) -> None:
+            self.steps = 0
+
+        def step(self, game) -> None:
+            self.steps += 1
+
+        def clear(self) -> None:
+            pass
+
+    h = Harness()
+    h.reader.buffs = Buffs()
+    h.engine.header = "MISSIO"
+    h.tick()
+    assert h.reader.buffs.steps == 1  # sem EE.log: lê sempre
+    h.reader.in_mission = False  # EE.log: voltou para a nave
+    h.tick()
+    assert h.reader.buffs.steps == 1
+    h.reader.in_mission = True
+    h.tick()
+    assert h.reader.buffs.steps == 2
