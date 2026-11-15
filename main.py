@@ -24,6 +24,7 @@ from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from config import DEFAULT_CONFIG, Config
+from core.buffs import BuffView
 from core.codex import CodexClient, CodexContext, CodexLookup
 from core.drops import DropTableLoader, default_cache_dir
 from core.eelog import EELogTail, MissionMatcher, MissionWatcher, ToggleMatcher, default_log_path
@@ -76,6 +77,9 @@ def emit_demo_data(signals: OverlaySignals) -> None:
     )
     signals.rewards_changed.emit(
         [RewardTag("(demo) Item", ItemPrice("(demo) Item", 12), 45, 0.5, 0.5)]
+    )
+    signals.buffs_changed.emit(
+        [BuffView("(demo) Buff", "25,8"), BuffView(None, "14%", "x2"), BuffView("(demo) Arcano", "x3")]
     )
     now = datetime.now(UTC)
     signals.cycles_changed.emit([WorldCycle("(demo) Ciclo", "estado", now + timedelta(minutes=26))])
@@ -186,6 +190,8 @@ def start_screen_reading(
         signals.rewards_changed.emit,
         signals.price_changed.emit,
         lambda note: signals.riven_note_changed.emit(f"⚠ {note}" if note else ""),
+        on_buffs=signals.buffs_changed.emit if config.read_buffs else None,
+        buff_folder=default_cache_dir().parent / "buffs",
     )
     app.aboutToQuit.connect(worker.stop)
     tracker.start()

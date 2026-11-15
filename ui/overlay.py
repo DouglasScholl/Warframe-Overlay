@@ -12,7 +12,7 @@ from PySide6.QtCore import Qt, QTimer, Signal, Slot
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from core.game_window import Rect
-from ui.panels import BaroPanel, CyclesPanel, DropsPanel, MarketPanel, Panel, RivenPanel
+from ui.panels import BaroPanel, BuffPanel, CyclesPanel, DropsPanel, MarketPanel, Panel, RivenPanel
 from ui.rewards import RewardLabels
 from ui.signals import OverlaySignals
 
@@ -48,6 +48,7 @@ QLabel#panelAside {
 # Topo de cada coluna, em fração da altura da janela.
 LEFT_TOP = 0.10  # abaixo do cabeçalho das telas de menu
 RIGHT_TOP = 0.30  # abaixo do minimapa
+BUFFS_TOP = 0.42  # abaixo do objetivo da missão (print de 1440x900; não verificado em outras)
 WDA_EXCLUDEFROMCAPTURE = 0x00000011
 
 
@@ -127,6 +128,9 @@ class OverlayWindow(QWidget):
         root.addStretch(1)
         root.addLayout(self._right)
 
+        # Buffs: abaixo do objetivo da missão, fora da caixa que some em combate.
+        self.buffs = BuffPanel(self)
+
         self.rewards = RewardLabels(self)
         self._user_visible = True
         self._has_game = False
@@ -139,6 +143,12 @@ class OverlayWindow(QWidget):
     def resizeEvent(self, event) -> None:  # noqa: N802 (nome do Qt)
         super().resizeEvent(event)
         self.rewards.reposition()
+        self._place_buffs()
+
+    def _place_buffs(self) -> None:
+        self.buffs.adjustSize()
+        self.buffs.move(12, round(BUFFS_TOP * self.height()))
+        self.buffs.raise_()
 
     def panels(self) -> list[Panel]:
         return [self.riven, self.market, self.drops, self.cycles, self.baro]
@@ -156,6 +166,8 @@ class OverlayWindow(QWidget):
         signals.baro_changed.connect(self.baro.update_baro)
         signals.world_note_changed.connect(self.cycles.set_note)
         signals.combat_changed.connect(self.set_combat)
+        signals.buffs_changed.connect(self.buffs.update_buffs)
+        signals.buffs_changed.connect(lambda _b: self._place_buffs())
 
     @Slot(object)
     def set_game_rect(self, rect: Rect | None) -> None:

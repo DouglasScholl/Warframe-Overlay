@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from PySide6.QtCore import Qt, Slot
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
+from core.buffs import BuffView
 from core.market import ItemPrice
 from core.riven import RivenGrade, StatGrade
 from core.worldstate import BaroStatus, WorldCycle, time_left
@@ -302,3 +303,35 @@ class BaroPanel(Panel):
             self.clear()
         else:
             self.set_lines(*format_baro(baro, _now()))
+
+
+# --- buffs ---
+
+
+def format_buffs(buffs: list[BuffView]) -> list[Line]:
+    """Uma linha curta por buff: "Molt Augmented · 25,8"; ainda não aprendido = "?"."""
+    lines = []
+    for buff in buffs:
+        line: Line = [(buff.name, "name") if buff.name else ("?", "muted")]
+        if buff.badge:
+            line += [(" ", ""), (buff.badge, "gold")]
+        if buff.value:
+            line += [SEP, (buff.value, "plat")]
+        lines.append(line)
+    return lines
+
+
+class BuffPanel(Panel):
+    """Buffs ativos, lidos da fileira de ícones do HUD."""
+
+    title = "Buffs"
+    icon_name = "buff"
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setMaximumWidth(210)
+
+    @Slot(list)
+    def update_buffs(self, buffs: list[BuffView]) -> None:
+        unknown = sum(1 for b in buffs if not b.name)
+        self.set_lines(format_buffs(buffs), f"{unknown} a aprender" if unknown else "")

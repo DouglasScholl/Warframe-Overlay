@@ -151,6 +151,14 @@ def _draw_codex(p: QPainter) -> None:
     p.drawLine(QPointF(7 * s, 3.5 * s), QPointF(7 * s, 13 * s))
 
 
+def _draw_buff(p: QPainter) -> None:
+    """Buffs: duas setas para cima, em azul do HUD."""
+    p.setPen(_pen("#7fe3ff", 1.8))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawPolyline(_poly([(3, 7), (7, 3), (11, 7)]))
+    p.drawPolyline(_poly([(3, 11.5), (7, 7.5), (11, 11.5)]))
+
+
 def _draw_dot_green(p: QPainter) -> None:
     _draw_dot(p, GOOD)
 
@@ -175,6 +183,7 @@ _DRAWERS = {
     "cycles": _draw_cycles,
     "baro": _draw_baro,
     "codex": _draw_codex,
+    "buff": _draw_buff,
     "online": _draw_dot_green,
     "offline": _draw_dot_gray,
 }
