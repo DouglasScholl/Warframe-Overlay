@@ -73,33 +73,58 @@ def test_signals_fill_panels(qapp) -> None:
     assert not any(p.isHidden() for p in overlay.panels())
 
 
-def test_two_rivens_are_compared(qapp) -> None:
+def test_two_rivens_are_compared_by_usefulness_then_roll(qapp) -> None:
     overlay = OverlayWindow()
     signals = OverlaySignals()
     overlay.connect_signals(signals)
     acri = RivenGrade(
         "Torid", 8, True,
-        (StatGrade("Critical Damage", "%", 147.0, False, 121.5, 148.5, 94.4),
-         StatGrade("Ammo Maximum", "%", -41.5, True, 40.5, 49.5, 88.4)),
+        (StatGrade("Critical Damage", "%", 147.0, False, 121.5, 148.5, 94.4, "WeaponCritDamageMod"),
+         StatGrade("Ammo Maximum", "%", -41.5, True, 40.5, 49.5, 88.4, "WeaponAmmoMaxMod")),
         78.0, "Torid Acri-cronicron",
     )
     zeti = RivenGrade(
-        "Torid", 8, True, (StatGrade("Weapon Recoil", "%", -87.3, False, 72.9, 89.1, 88.9),),
+        "Torid", 8, True,
+        (StatGrade("Weapon Recoil", "%", -87.3, False, 72.9, 89.1, 88.9, "WeaponRecoilReductionMod"),),
         60.0, "Torid Zeti-cronitron",
     )
     signals.riven_changed.emit([acri, zeti])
     assert overlay.riven.text() == (
-        "Melhor: Acri-cronicron (+18)\n"
-        "▸ Acri-cronicron · 78\n"
+        "Melhor: Acri-cronicron\n"
+        "stats mais úteis (3 x 0)\n"
+        "▸ Acri-cronicron · útil 3 · roll 78\n"
         "   94 · +147% Critical Damage\n"
         "   88 · -41.5% Ammo Maximum ▾\n"
-        "Zeti-cronitron · 60\n"
+        "Zeti-cronitron · útil 0 · roll 60\n"
         "   89 · -87.3% Weapon Recoil"
     )
     signals.riven_changed.emit([zeti, zeti])
-    assert overlay.riven.text().startswith("Empate\n")
+    assert overlay.riven.text().startswith("Empate · mesma utilidade e mesmo roll\n")
     signals.riven_changed.emit([])
     assert overlay.riven.isHidden()
+
+
+def test_lucky_zoom_roll_does_not_beat_critical_damage(qapp) -> None:
+    """Caso real do Torid (2026-11-15): o roll com Zoom alto não pode ganhar do de Critical Damage."""
+    from core.riven_value import compare
+
+    def stat(name, tag, grade, curse=False):
+        return StatGrade(name, "%", 1.0, curse, 0, 1, grade, tag)
+
+    zoom = RivenGrade("Torid", 8, False, (
+        stat("Punch Through", "WeaponPunctureDepthMod", 95),
+        stat("Zoom", "WeaponZoomFovMod", 98),
+        stat("Critical Chance", "WeaponCritChanceMod", 90),
+        stat("Fire Rate", "WeaponFireRateMod", 90, curse=True),
+    ), 93.0, "Torid Hera-lexicron")
+    crit = RivenGrade("Torid", 8, False, (
+        stat("Toxin", "WeaponToxinDamageMod", 60),
+        stat("Critical Damage", "WeaponCritDamageMod", 55),
+        stat("Critical Chance", "WeaponCritChanceMod", 90),
+        stat("Weapon Recoil", "WeaponRecoilReductionMod", 70, curse=True),
+    ), 69.0, "Torid Toxi-critatis")
+    verdict = compare(zoom, crit)
+    assert verdict.best is crit and verdict.reason == "stats mais úteis (9 x 2)"
 
 
 def test_reward_labels_sit_under_each_reward(qapp) -> None:

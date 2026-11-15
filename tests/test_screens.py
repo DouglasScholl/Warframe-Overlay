@@ -213,7 +213,24 @@ def test_leaving_the_mods_screen_clears_the_riven_panel() -> None:
     h.tick()
     h.engine.header = "MISSIO"
     h.tick()
+    assert h.rivens[-1][0]  # uma leitura só ainda não tira da tela
+    h.tick()
     assert h.rivens[-1] == ([], "")
+
+
+def test_one_bad_header_read_does_not_blink_the_riven_panel() -> None:
+    """Na tela de reroll o cabeçalho fica escuro e o OCR erra uma leitura de vez em quando."""
+    h = Harness()
+    h.engine.header = "INVENTORY/MODS"
+    h.engine.lines = ocr("ocr_riven_print8_two_cards.json")
+    h.tick()
+    shown = len(h.rivens)
+    h.engine.header = "INVENTORY/M"  # leitura ruim
+    h.tick()
+    h.engine.header = "INVENTORY/MODS"
+    h.tick()
+    assert h.reader.screen is Screen.MODS
+    assert all(grades for grades, _ in h.rivens[shown - 1 :])  # nunca apagou
 
 
 def test_reward_screen_prices_every_reward_under_its_column() -> None:
@@ -249,6 +266,7 @@ def test_reward_prices_stay_until_the_screen_leaves() -> None:
     assert h.client.asked == ["lex_prime_blueprint"]
 
     h.engine.header = "MISSIO"
+    h.tick()
     h.tick()
     assert h.rewards[-1] == []
 
