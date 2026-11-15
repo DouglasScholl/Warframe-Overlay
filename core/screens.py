@@ -297,14 +297,16 @@ class ScreenWorker(threading.Thread):
         self._log_rewards: bool | None = None
         self._on_buffs = on_buffs
         self._buff_folder = buff_folder
-        self._diagnostic: Callable[[str], None] | None = None
+        self._diagnostic: tuple[float, Callable[[str], None]] | None = None
 
-    def request_diagnostic(self, on_done: Callable[[str], None]) -> None:
-        """Pede para gravar o diagnóstico do HUD na próxima volta (qualquer thread).
+    def request_diagnostic(self, on_done: Callable[[str], None], delay: float = 5.0) -> None:
+        """Pede para gravar o diagnóstico do HUD daqui a `delay` segundos (qualquer thread).
 
-        on_done recebe uma mensagem curta (onde salvou, ou o erro), nesta thread.
+        A espera dá tempo de voltar ao jogo depois de clicar no menu da bandeja:
+        a captura pega o que estiver na tela. on_done recebe uma mensagem curta
+        (onde salvou, ou o erro), na thread do leitor.
         """
-        self._diagnostic = on_done
+        self._diagnostic = (time.monotonic() + delay, on_done)
 
     def stop(self) -> None:
         self._stop_event.set()
@@ -355,9 +357,10 @@ class ScreenWorker(threading.Thread):
                 hint, self._log_rewards = self._log_rewards, None
                 if hint is not None:
                     reader.log_rewards = hint
-                done, self._diagnostic = self._diagnostic, None
-                if done is not None:
-                    done(self._save_diagnostic(grabber, engine))
+                pending = self._diagnostic
+                if pending is not None and time.monotonic() >= pending[0]:
+                    self._diagnostic = None
+                    pending[1](self._save_diagnostic(grabber, engine))
                 try:
                     reader.step()
                 except Exception:
