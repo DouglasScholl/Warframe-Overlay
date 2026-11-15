@@ -80,6 +80,7 @@ class StatGrade:
     low: float
     high: float
     grade: float
+    tag: str = ""  # identificador do stat no jogo (ex.: "WeaponCritDamageMod")
 
 
 @dataclass(frozen=True)
@@ -196,7 +197,7 @@ def evaluate(card: RivenCard, data: RivenData) -> RivenGrade:
         grades.append(
             StatGrade(
                 info.name, info.unit, value, is_curse, low, high,
-                grade_value(magnitude, low, high, is_curse),
+                grade_value(magnitude, low, high, is_curse), info.tag,
             )
         )
     return RivenGrade(

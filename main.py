@@ -14,11 +14,14 @@ Uso:
 from __future__ import annotations
 
 import logging
+import logging.handlers
+import os
 import signal
 import sys
 import threading
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
@@ -37,6 +40,7 @@ from core.resources import ResourcesLoader
 from core.riven import RivenGrade, StatGrade
 from core.riven_data import RivenDataLoader
 from core.screens import RewardTag, ScreenWorker
+from core.settings import PANELS, UserSettings, default_settings_path, load_settings, save_settings
 from core.worldstate import (
     BaroStatus,
     WorldCycle,
@@ -50,10 +54,11 @@ from ui.hotkey import GlobalHotkey
 from ui.mission import MissionController
 from ui.mission_loot import MissionLoot
 from ui.overlay import OverlayWindow
+from ui.settings import SettingsWindow
 from ui.signals import OverlaySignals
 from ui.tracker import GameWindowTracker, qt_screens
 from ui.trade import TradeWindow
-from ui.tray import TrayIcon
+from ui.tray import TrayIcon, make_icon
 
 
 def locate_game(config: Config) -> Rect | None:
@@ -257,14 +262,69 @@ def start_codex(
     app.aboutToQuit.connect(hotkey.unregister)
 
 
+def log_path() -> Path:
+    return default_settings_path().parent / "overlay.log"
+
+
+def setup_logging() -> None:
+    """Console no modo de desenvolvimento; arquivo no .exe, que não tem console."""
+    fmt = "%(asctime)s %(name)s: %(message)s"
+    if getattr(sys, "frozen", False):
+        # Sem console, stdout/stderr vêm como None; algumas bibliotecas escrevem neles.
+        for name in ("stdout", "stderr"):
+            if getattr(sys, name) is None:
+                setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
+        path = log_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        handler = logging.handlers.RotatingFileHandler(
+            path, maxBytes=1_000_000, backupCount=2, encoding="utf-8"
+        )
+        logging.basicConfig(level=logging.INFO, format=fmt, handlers=[handler])
+    else:
+        logging.basicConfig(level=logging.INFO, format=fmt)
+
+
+def selftest() -> int:
+    """Confere se o pacote está completo: Qt, ícone, telas e o OCR com seus modelos.
+
+    Usado pelo build (GitHub Actions) para não publicar um .exe quebrado.
+    """
+    import numpy as np
+
+    from core.ocr import OcrEngine
+
+    app = QApplication.instance() or QApplication(sys.argv[:1])
+    app.setWindowIcon(make_icon())
+    windows = [OverlayWindow(), CodexWindow(), TradeWindow("{user} {item} {platinum}")]
+    engine = OcrEngine()
+    engine.read_preprocessed(np.zeros((32, 96, 3), np.uint8))
+    for window in windows:
+        window.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    print("selftest ok")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     demo = "--demo" in args
-    config = DEFAULT_CONFIG
+    settings_path = default_settings_path()
+    settings = load_settings(settings_path)
+    config = settings.apply(DEFAULT_CONFIG)
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s")
+    setup_logging()
+    if "--selftest" in args:
+        return selftest()
     lower_priority()  # o jogo tem a CPU primeiro
+    first_run = not settings_path.exists()
+    if first_run and not demo:
+        try:
+            save_settings(settings, settings_path)  # o aviso da bandeja aparece só uma vez
+        except OSError:
+            pass
     app = QApplication(sys.argv[:1])
+    app.setApplicationName("WF Overlay")
+    app.setWindowIcon(make_icon())
     app.setQuitOnLastWindowClosed(False)
     signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl+C no terminal encerra
 
@@ -280,9 +340,30 @@ def main(argv: list[str] | None = None) -> int:
     tracker = GameWindowTracker(locate, config.window_poll_ms)
     tracker.rect_changed.connect(overlay.set_game_rect)
 
+    for key in PANELS:
+        overlay.set_panel_enabled(key, settings.panel_enabled(key))
+    settings_window = SettingsWindow(settings, overlay.set_panel_enabled)
+
+    def on_saved(new: UserSettings) -> None:
+        try:
+            save_settings(new, settings_path)
+        except OSError:
+            logging.getLogger(__name__).exception("não foi possível salvar %s", settings_path)
+
+    settings_window.saved.connect(on_saved)
+
     tray = TrayIcon(overlay)
+    tray.settings_requested.connect(settings_window.open)
     if QSystemTrayIcon.isSystemTrayAvailable():
         tray.show()
+        if first_run and not demo:
+            tray.showMessage(
+                "WF Overlay rodando",
+                "O ícone WF fica aqui na bandeja (talvez escondido na setinha ^). "
+                "Clique com o botão direito para configurações.",
+                make_icon(),
+                8000,
+            )
     else:
         print("Bandeja do sistema indisponível: feche com Ctrl+C no terminal.")
 

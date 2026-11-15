@@ -504,3 +504,11 @@ def test_loader_offline_without_cache(tmp_path: Path) -> None:
     result = RivenDataLoader(tmp_path, FakeFetch({WEAPONS_URL: HttpError("tempo esgotado")})).load()
     assert result.data is None
     assert result.note == "sem dados de riven (tempo esgotado)"
+
+
+def test_short_stat_names_mangled_by_ocr(data: RivenData) -> None:
+    """Caso real (2026-11-15, tela de reroll do Torid): "+74,1%Zoom" lido como "+74,1%Zod"."""
+    assert data.find_stat("Rifle Riven Mod", "Zod").name == "Zoom"
+    assert data.is_stat_name("Zod")
+    for junk in ("Zo", "Chance", "CONFIRM", "MR13", "Bows)"):
+        assert not data.is_stat_name(junk)

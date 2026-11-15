@@ -123,6 +123,7 @@ class ScreenReader:
         # Aviso do EE.log: True = tela de recompensa aberta, False = fechou,
         # None = sem aviso (vale o cabeçalho lido na tela).
         self.log_rewards: bool | None = None
+        self._leaving: Screen | None = None  # tela vista uma vez ao sair de uma de interesse
 
     def step(self) -> None:
         game = self._locate()
@@ -142,8 +143,8 @@ class ScreenReader:
         elif now - self._header_at >= HEADER_INTERVAL:
             self._header_at = now
             image = self._grabber.capture_region(HEADER_REGION, game)
-            if self._detector.changed("header", image):
-                self._set_screen(classify_header(self._engine.read_text(image)))
+            if self._detector.changed("header", image) or self._leaving is not None:
+                self._from_header(classify_header(self._engine.read_text(image)))
 
         if self.screen is Screen.MODS:
             self._read_rivens(game, now)
@@ -153,6 +154,23 @@ class ScreenReader:
             self._hover.step()
         elif self.screen is Screen.OTHER and self.buffs is not None:
             self.buffs.step(game)  # em missão; nos menus a fileira não existe
+
+    def _from_header(self, screen: Screen) -> None:
+        """Troca de tela pelo cabeçalho, com cuidado para não piscar.
+
+        Entrar numa tela de interesse é imediato. Sair dela exige duas leituras
+        seguidas de outra tela: na tela de reroll o cabeçalho fica escurecido e
+        o OCR às vezes erra uma leitura, o que apagava o painel do riven.
+        """
+        if screen is self.screen or self.screen is Screen.OTHER:
+            self._leaving = None
+            self._set_screen(screen)
+            return
+        if self._leaving is screen:
+            self._leaving = None
+            self._set_screen(screen)
+        else:
+            self._leaving = screen  # confirma na próxima leitura
 
     def _set_screen(self, screen: Screen) -> None:
         if screen is self.screen:

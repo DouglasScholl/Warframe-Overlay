@@ -129,3 +129,16 @@ Todos os 12 stats caem dentro do range. Dois deles ficam exatamente na borda (o 
 3. **Stats com dois valores** nos dados (ex.: Critical Chance de melee, "x2 for Heavy Attacks"): só o primeiro valor é usado.
 4. **Só foram vistos rivens de rifle.** Faltam prints de shotgun, pistola e corpo a corpo, e de um riven com maldição de facção (`x0,..`).
 5. **Rank intermediário sem o custo lido**: o avaliador testa os ranks em ordem (8, 0, depois os demais) e fica com o primeiro em que os valores cabem. Ranks vizinhos têm ranges que se sobrepõem um pouco, então pode haver engano; por isso o painel marca "(deduzido)".
+
+
+## Comparação de dois rolls (tela de reroll)
+
+A nota de cada stat (0 a 100) mede só a **sorte**: onde o número caiu dentro do range possível. Ela não diz se o stat presta para a arma. Comparar pela média das notas levava a absurdos: um Zoom perto do máximo ganhava de um Critical Damage mediano (caso real com o Torid, 2026-11-15).
+
+Por isso a comparação (`core/riven_value.py`) usa primeiro a **utilidade**:
+
+- cada bônus tem um peso: 3 = muito útil (Critical Chance, Critical Damage, Multishot, Damage, elementos básicos), 2 = útil (Fire Rate, Status Chance, Slash, Range, Initial Combo), 1 = pouco (facção, Punch Through, magazine, recarga...) e 0 = inútil (Zoom, Recoil, Projectile Speed, Ammo Maximum, Impact...);
+- cada maldição desconta o quanto atrapalha: 3 para as que cortam dano (Critical Chance/Damage, Multishot, Damage), 2 para Fire Rate, 1 para outras, e 0 para as inofensivas (Zoom, Recoil, munição...);
+- o riven com maior soma ganha; se empatar, ganha o de roll melhor.
+
+A tabela é uma regra geral, não dado oficial: armas específicas podem fugir dela (uma arma de status vive de Status Chance, por exemplo). No painel, stats inúteis aparecem apagados e maldições inofensivas não ficam em vermelho.
