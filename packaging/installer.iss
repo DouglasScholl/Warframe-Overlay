@@ -1,0 +1,44 @@
+; Instalador do WF Overlay (Inno Setup 6). Gerado pelo GitHub Actions.
+; Instala na pasta do usuário, sem pedir administrador.
+; Uso: ISCC /DAppVersion=1.2.3 packaging\installer.iss
+
+#ifndef AppVersion
+  #define AppVersion "0.0.0-dev"
+#endif
+
+[Setup]
+AppId={{6F2B8C1E-5A0D-4F3B-9C2E-7D41A9E3B5F0}
+AppName=WF Overlay
+AppVersion={#AppVersion}
+AppPublisher=WF Overlay (projeto pessoal, sem vínculo com a Digital Extremes)
+DefaultDirName={localappdata}\Programs\WF Overlay
+DefaultGroupName=WF Overlay
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+OutputDir=..\dist
+OutputBaseFilename=WFOverlay-Setup-{#AppVersion}
+SetupIconFile=..\build\wf-overlay.ico
+UninstallDisplayIcon={app}\WFOverlay.exe
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+
+[Languages]
+Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; Flags: unchecked
+Name: "startup"; Description: "Abrir junto com o Windows"; Flags: unchecked
+
+[Files]
+Source: "..\dist\WFOverlay\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{group}\WF Overlay"; Filename: "{app}\WFOverlay.exe"
+Name: "{group}\WF Overlay (demo, sem o jogo)"; Filename: "{app}\WFOverlay.exe"; Parameters: "--demo"
+Name: "{group}\Desinstalar WF Overlay"; Filename: "{uninstallexe}"
+Name: "{userdesktop}\WF Overlay"; Filename: "{app}\WFOverlay.exe"; Tasks: desktopicon
+Name: "{userstartup}\WF Overlay"; Filename: "{app}\WFOverlay.exe"; Tasks: startup
+
+[Run]
+Filename: "{app}\WFOverlay.exe"; Description: "Abrir o WF Overlay agora"; Flags: nowait postinstall skipifsilent
