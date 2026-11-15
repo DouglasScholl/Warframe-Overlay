@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from core.buff_catalog import load_catalog, merge
 from core.buffs import EFFECTS_FILE, Effect, read_effects_table, save_effects
 from ui.settings import SETTINGS_STYLE
 from ui.style import GOLD, MUTED, icon_pixmap
@@ -109,15 +110,19 @@ class BuffEditorWindow(QWidget):
 
         add = QPushButton("+ Adicionar")
         remove = QPushButton("Remover")
-        for button in (add, remove):
+        fill = QPushButton("Completar com o catálogo")
+        fill.setToolTip("Adiciona arcanos, mods e habilidades do WFCD que ainda não estão na lista")
+        for button in (add, remove, fill):
             button.setObjectName("nav")
             button.setCursor(Qt.CursorShape.PointingHandCursor)
         add.clicked.connect(self.add_row)
         remove.clicked.connect(self.remove_selected)
+        fill.clicked.connect(self.fill_from_catalog)
         tools = QHBoxLayout()
         tools.addWidget(add)
         tools.addWidget(remove)
         tools.addStretch(1)
+        tools.addWidget(fill)
 
         self.status = QLabel()
         self.status.setObjectName("note")
@@ -171,6 +176,22 @@ class BuffEditorWindow(QWidget):
     def remove_selected(self) -> None:
         for index in sorted({i.row() for i in self.table.selectedIndexes()}, reverse=True):
             self.table.removeRow(index)
+
+    def fill_from_catalog(self) -> None:
+        """Junta o catálogo do WFCD (vem com o programa) e salva. O que já existe não muda."""
+        catalog = load_catalog()
+        if not catalog:
+            self.status.setText("⚠ catálogo não encontrado na instalação.")
+            return
+        rows, added = merge(self.rows(), catalog)
+        try:
+            save_effects(self._folder / EFFECTS_FILE, rows)
+        except OSError as exc:
+            self.status.setText(f"⚠ não foi possível salvar ({exc})")
+            return
+        self._on_saved()
+        self.reload()
+        self.status.setText(f"{added} buffs do catálogo adicionados ({len(rows)} no total).")
 
     def rows(self) -> list[tuple[str, Effect]]:
         """(nome, efeito) de cada linha com nome."""
