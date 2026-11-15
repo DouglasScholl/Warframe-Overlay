@@ -171,6 +171,9 @@ class TradeWindow(QWidget):
         heading_row.addWidget(self.heading)
         heading_row.addStretch(1)
         heading_row.addWidget(self.max_rank)
+        self.tax = QLabel()
+        self.tax.setTextFormat(Qt.TextFormat.RichText)
+        self.tax.hide()
         self.offers = QListWidget()
         self.offers.setCursor(Qt.CursorShape.PointingHandCursor)
         self.status = QLabel()
@@ -186,6 +189,7 @@ class TradeWindow(QWidget):
         layout.addWidget(self.search)
         layout.addWidget(self.suggestions)
         layout.addLayout(heading_row)
+        layout.addWidget(self.tax)
         layout.addWidget(self.offers)
         layout.addWidget(self.status)
         layout.addWidget(hint)
@@ -226,6 +230,7 @@ class TradeWindow(QWidget):
         if self._item is None or result.item != self._item or result.rank != self._rank():
             return  # resposta de uma busca anterior
         self.offers.clear()
+        self._show_tax(result.tax)
         if result.error:
             self._set_status([[(f"⚠ {result.error}", "warn")]])
         elif not result.offers:
@@ -323,6 +328,7 @@ class TradeWindow(QWidget):
         if self._item is None:
             return
         self.offers.clear()
+        self._show_tax(None)
         self._set_status([[("Buscando vendedores…", "muted")]])
         self._fit_lists()
         self.offers_requested.emit(self._item, self._rank())
@@ -340,9 +346,26 @@ class TradeWindow(QWidget):
             ]
         )
 
+    def tax_text(self) -> str:
+        return to_plain(self._tax_lines) if self.tax.isVisibleTo(self) else ""
+
+    _tax_lines: list[Line] = []
+
+    def _show_tax(self, tax: int | None) -> None:
+        """Taxa de troca em créditos, paga por quem envia o item na troca."""
+        if tax is None:
+            self.tax.hide()
+            return
+        amount = f"{tax:,}".replace(",", ".")
+        self._tax_lines = [[("Taxa de troca: ", "muted"), (amount, "name"), icon("credits")]]
+        self.tax.setText(to_html(self._tax_lines))
+        self.tax.show()
+
     def _show_offers_area(self, visible: bool) -> None:
         self.heading.setVisible(visible)
         self.offers.setVisible(visible)
+        if not visible:
+            self.tax.hide()
         self._fit_lists()
 
     def _fit_lists(self) -> None:

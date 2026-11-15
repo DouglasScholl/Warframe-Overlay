@@ -48,7 +48,7 @@ WRAP_ROLES = frozenset({"warn", "note"})  # só estes quebram no meio; o resto, 
 ICON_PX = 14
 _SCALE = 2  # desenha em 2x e exibe em 1x
 # Texto equivalente de cada ícone na versão em texto puro.
-ICON_PLAIN = {"plat": "p", "ducat": " ducats"}
+ICON_PLAIN = {"plat": "p", "ducat": " ducats", "credits": " créditos"}
 
 
 def _pen(color: str, width: float = 1.6) -> QPen:
@@ -83,6 +83,16 @@ def _draw_ducat(p: QPainter) -> None:
     p.setBrush(Qt.BrushStyle.NoBrush)
     p.setPen(_pen("#ffe08a", 1))
     p.drawEllipse(QRectF(4.2 * s, 4.2 * s, 5.6 * s, 5.6 * s))
+
+
+def _draw_credits(p: QPainter) -> None:
+    """Créditos: moeda prateada com um traço inclinado."""
+    s = _SCALE
+    p.setPen(_pen("#f2f6fb", 1))
+    p.setBrush(QColor("#8d9db1"))
+    p.drawEllipse(QRectF(1.5 * s, 1.5 * s, 11 * s, 11 * s))
+    p.setPen(_pen("#f2f6fb", 1.5))
+    p.drawLine(QPointF(5 * s, 9.6 * s), QPointF(9 * s, 4.4 * s))
 
 
 def _draw_riven(p: QPainter) -> None:
@@ -159,6 +169,7 @@ def _draw_dot(p: QPainter, color: str) -> None:
 _DRAWERS = {
     "plat": _draw_plat,
     "ducat": _draw_ducat,
+    "credits": _draw_credits,
     "riven": _draw_riven,
     "resources": _draw_resources,
     "cycles": _draw_cycles,

@@ -135,6 +135,12 @@ def card_html(result: CardResult, index: CodexIndex | None) -> str:
             value = _span(str(price.lowest_sell), "plat") + "&nbsp;" + _img("plat")
         else:
             value = _span(price.error or "ninguém online vendendo", "muted")
+        if result.tax is not None:
+            amount = f"{result.tax:,}".replace(",", ".")
+            value += (
+                f'<span style="color:{MUTED}">&nbsp;&nbsp;·&nbsp; taxa de troca&nbsp;</span>'
+                + _span(amount, "name") + "&nbsp;" + _img("credits")
+            )
         out.append(
             f'<div style="margin-top:8px">{_span("WARFRAME.MARKET  ", "label")}'
             f'{_span(price.item_name + ": ", "muted")}{value}</div>'
