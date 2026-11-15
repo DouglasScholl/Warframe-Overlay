@@ -34,7 +34,7 @@ from core.wiki_icons import ATLAS_FILE, BuffAtlas, WikiPageError, import_wiki_pa
 from ui.settings import SETTINGS_STYLE
 from ui.style import GOLD, MUTED, icon_pixmap
 
-WIDTH = 560
+WIDTH = 620
 KINDS = ("automático", "buff", "debuff")
 EDITOR_STYLE = SETTINGS_STYLE + f"""
 QTableWidget {{
@@ -97,17 +97,19 @@ class BuffEditorWindow(QWidget):
 
         hint = QLabel(
             "● = aprendido pelo overlay (pode renomear ou apagar). Atributo e tipo aparecem "
-            "ao lado do nome no painel. \"automático\" deixa a cor do ícone decidir."
+            "ao lado do nome no painel. \"Por stack\" (ex.: 2%) é multiplicado pelos stacks "
+            "do HUD (x3 = +6%). \"automático\" deixa a cor do ícone decidir."
         )
         hint.setObjectName("note")
         hint.setWordWrap(True)
 
-        self.table = QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(["NOME", "ATRIBUTO", "TIPO"])
+        self.table = QTableWidget(0, 4)
+        self.table.setHorizontalHeaderLabels(["NOME", "ATRIBUTO", "POR STACK", "TIPO"])
         self.table.verticalHeader().hide()
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        self.table.setColumnWidth(2, 110)
+        self.table.setColumnWidth(2, 80)
+        self.table.setColumnWidth(3, 110)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setMinimumHeight(260)
 
@@ -176,10 +178,11 @@ class BuffEditorWindow(QWidget):
             item.setIcon(icon_pixmap("online"))
         self.table.setItem(row, 0, item)
         self.table.setItem(row, 1, QTableWidgetItem(effect.attribute))
+        self.table.setItem(row, 2, QTableWidgetItem(effect.per_stack))
         kind = QComboBox()
         kind.addItems(KINDS)
         kind.setCurrentIndex(0 if effect.debuff is None else 2 if effect.debuff else 1)
-        self.table.setCellWidget(row, 2, kind)
+        self.table.setCellWidget(row, 3, kind)
 
     def add_row(self) -> None:
         self._add("", Effect(), learned=False)
@@ -199,8 +202,9 @@ class BuffEditorWindow(QWidget):
             name = (self.table.item(row, 0).text() if self.table.item(row, 0) else "").strip()
             original = self.table.item(row, 0).data(LEARNED) if self.table.item(row, 0) else None
             attribute = (self.table.item(row, 1).text() if self.table.item(row, 1) else "").strip()
-            choice = self.table.cellWidget(row, 2).currentIndex()
-            out.append((name, original, Effect(attribute, None if choice == 0 else choice == 2)))
+            per_stack = (self.table.item(row, 2).text() if self.table.item(row, 2) else "").strip()
+            choice = self.table.cellWidget(row, 3).currentIndex()
+            out.append((name, original, Effect(attribute, None if choice == 0 else choice == 2, per_stack)))
         return out
 
     def save(self) -> None:
@@ -214,7 +218,7 @@ class BuffEditorWindow(QWidget):
                 continue
             if original and name != original:
                 library.rename(original, name)
-            if name and (effect.attribute or effect.debuff is not None):
+            if name and (effect.attribute or effect.debuff is not None or effect.per_stack):
                 effects.append((name, effect))
         try:
             library.save()
