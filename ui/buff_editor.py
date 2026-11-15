@@ -32,7 +32,7 @@ from ui.settings import SETTINGS_STYLE
 from ui.style import GOLD, MUTED, icon_pixmap
 
 WIDTH = 620
-KINDS = ("automático", "buff", "debuff")
+KINDS = ("buff (padrão)", "buff", "debuff")
 EDITOR_STYLE = SETTINGS_STYLE + f"""
 QTableWidget {{
     background: rgba(4, 10, 20, 200); color: #dcebff; gridline-color: rgba(120, 170, 220, 40);
@@ -93,7 +93,7 @@ class BuffEditorWindow(QWidget):
         hint = QLabel(
             "O painel só mostra buffs cadastrados aqui. Escreva o nome como o jogo mostra "
             "(erros do OCR são tolerados). \"Por stack\" (ex.: 2%) é multiplicado pelos "
-            "stacks do HUD (x3 = +6%). \"automático\" deixa a cor do ícone decidir."
+            "stacks do HUD (x3 = +6%). Só aparece em vermelho o que estiver marcado como debuff."
         )
         hint.setObjectName("note")
         hint.setWordWrap(True)
