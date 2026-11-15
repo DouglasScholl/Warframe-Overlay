@@ -42,6 +42,30 @@ def test_old_registrations_get_the_stack_limit_from_the_catalog() -> None:
     assert rows == [("Galvanized Chamber", Effect("Multishot", False, "30%", 5))]
 
 
+def test_empty_fields_are_filled_but_written_ones_are_kept() -> None:
+    from core.buff_catalog import with_limits
+
+    catalog = [("Warcry", Effect("Armor, Attack Speed")), ("Adaptation", Effect("Resistance", None, "10%", 10))]
+    rows = with_limits([("Warcry", Effect()), ("Adaptation", Effect("resistência", True))], catalog)
+    assert rows == [
+        ("Warcry", Effect("Armor, Attack Speed")),
+        ("Adaptation", Effect("resistência", True, "10%", 10)),
+    ]
+
+
+def test_keyword_attribute_from_ability_descriptions() -> None:
+    from core.buff_catalog import keyword_attribute
+
+    # Descrições reais do warframe-items.
+    assert keyword_attribute("Grants all nearby Warframes increased damage for a short duration.") == "Damage"
+    assert keyword_attribute(
+        "Valkyr lets out a rallying cry that bolsters Armor and Attack Speed for allies while in"
+        " <AFFINITY_SHARE>Affinity Range."
+    ) == "Armor, Attack Speed"
+    assert keyword_attribute("Slam the ground to create a wave of incinerating plasma that knocks back enemies and strips their armor.") == ""
+    assert keyword_attribute("Gain 0.30 maximum Energy per Armor point, up to 1000 Energy.") == "Max Energy"
+
+
 def test_merge_keeps_what_the_player_wrote() -> None:
     mine = [("Cat's Eye", Effect("crítico", False, "1%"))]
     rows, added = merge(mine, [("Cats Eye", Effect("Critical Chance")), ("Roar", Effect())])

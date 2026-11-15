@@ -1,6 +1,6 @@
 {
  "Absorb": {
-  "attribute": ""
+  "attribute": "Invulnerability, Weapon Damage"
  },
  "Acidic Spittle": {
   "attribute": ""
@@ -11,7 +11,7 @@
   "max_stacks": 90
  },
  "Aegis Storm": {
-  "attribute": ""
+  "attribute": "Energy, Shields"
  },
  "Aerial Bond": {
   "attribute": ""
@@ -29,7 +29,7 @@
   "attribute": "Weapon Damage"
  },
  "Amp": {
-  "attribute": ""
+  "attribute": "Damage"
  },
  "Amp Spike": {
   "attribute": "Amp Damage"
@@ -62,13 +62,13 @@
   "attribute": "Damage"
  },
  "Arcane Barrier": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Arcane Battery": {
-  "attribute": ""
+  "attribute": "Max Energy"
  },
  "Arcane Bellicose": {
-  "attribute": ""
+  "attribute": "Ability Strength, Healing"
  },
  "Arcane Blade Charger": {
   "attribute": "Melee Damage"
@@ -79,13 +79,13 @@
   "max_stacks": 50
  },
  "Arcane Bodyguard": {
-  "attribute": ""
+  "attribute": "Healing"
  },
  "Arcane Camisado": {
-  "attribute": ""
+  "attribute": "Ability Strength, Speed"
  },
  "Arcane Circumvent": {
-  "attribute": ""
+  "attribute": "Armor"
  },
  "Arcane Concentration": {
   "attribute": "Ability Duration"
@@ -94,7 +94,7 @@
   "attribute": "Parkour Velocity"
  },
  "Arcane Crepuscular": {
-  "attribute": ""
+  "attribute": "Invisibility, Ability Strength"
  },
  "Arcane Defense": {
   "attribute": ""
@@ -106,19 +106,19 @@
   "attribute": ""
  },
  "Arcane Double Back": {
-  "attribute": ""
+  "attribute": "Damage Reduction"
  },
  "Arcane Energize": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Arcane Eruption": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Arcane Escapist": {
   "attribute": "Arcane Revive"
  },
  "Arcane Expertise": {
-  "attribute": ""
+  "attribute": "Ability Strength, Shields"
  },
  "Arcane Fury": {
   "attribute": "Melee Damage"
@@ -147,7 +147,7 @@
   "attribute": "Ability Strength"
  },
  "Arcane Intention": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Arcane Liquid": {
   "attribute": ""
@@ -159,7 +159,7 @@
   "attribute": ""
  },
  "Arcane Persistence": {
-  "attribute": ""
+  "attribute": "Shields, Armor"
  },
  "Arcane Phantasm": {
   "attribute": "Speed"
@@ -168,7 +168,7 @@
   "attribute": "Arcane Revive"
  },
  "Arcane Power Ramp": {
-  "attribute": ""
+  "attribute": "Ability Strength"
  },
  "Arcane Precision": {
   "attribute": "Damage"
@@ -180,7 +180,7 @@
   "attribute": ""
  },
  "Arcane Pulse": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Arcane Rage": {
   "attribute": "Damage"
@@ -270,7 +270,7 @@
   "attribute": ""
  },
  "Banish": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Bastille": {
   "attribute": ""
@@ -296,16 +296,16 @@
   "attribute": ""
  },
  "Blessing": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Blinding Reave": {
   "attribute": ""
  },
  "Blood Altar": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Bloodletting": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Brain Storm": {
   "attribute": ""
@@ -314,7 +314,7 @@
   "attribute": ""
  },
  "Brightbonnet": {
-  "attribute": ""
+  "attribute": "Energy, Ability Strength"
  },
  "Brimstone": {
   "attribute": ""
@@ -323,7 +323,7 @@
   "attribute": ""
  },
  "Calculated Victory": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Cascadia Accuracy": {
   "attribute": "Critical Chance"
@@ -337,13 +337,13 @@
   "max_stacks": 480
  },
  "Cascadia Overcharge": {
-  "attribute": ""
+  "attribute": "Overshields, Critical Chance"
  },
  "Cat's Eye": {
   "attribute": "Critical Chance"
  },
  "Cataclysm": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Cataclysmic Gate": {
   "attribute": ""
@@ -355,16 +355,16 @@
   "attribute": "Status Chance"
  },
  "Cathode Grace": {
-  "attribute": ""
+  "attribute": "Critical Chance, Energy"
  },
  "Celestial Clash": {
-  "attribute": ""
+  "attribute": "Critical Chance"
  },
  "Celestial Twin": {
-  "attribute": ""
+  "attribute": "Damage"
  },
  "Champion's Blessing": {
-  "attribute": ""
+  "attribute": "Critical Chance, Healing"
  },
  "Chaos": {
   "attribute": ""
@@ -376,7 +376,7 @@
   "attribute": ""
  },
  "Cloud Walker": {
-  "attribute": ""
+  "attribute": "Healing"
  },
  "Coil Horizon": {
   "attribute": ""
@@ -385,13 +385,13 @@
   "attribute": ""
  },
  "Combat Reload": {
-  "attribute": ""
+  "attribute": "Reload Speed"
  },
  "Combo Fury": {
   "attribute": "Reload Speed"
  },
  "Condemn": {
-  "attribute": ""
+  "attribute": "Energy, Shields"
  },
  "Conjunction Voltage": {
   "attribute": "Reload Speed",
@@ -414,10 +414,10 @@
   "attribute": ""
  },
  "Covenant": {
-  "attribute": ""
+  "attribute": "Energy, Critical Chance"
  },
  "Critical Surge": {
-  "attribute": ""
+  "attribute": "Energy, Critical Chance"
  },
  "Crucible Blast": {
   "attribute": ""
@@ -426,34 +426,34 @@
   "attribute": ""
  },
  "Crystallize": {
-  "attribute": ""
+  "attribute": "Critical Damage"
  },
  "Danse Macabre": {
-  "attribute": ""
+  "attribute": "Energy, Overshields"
  },
  "Dark Verse": {
   "attribute": ""
  },
  "Decoy": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Defiled Reckoning": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Deft Tempo": {
   "attribute": "Mobility"
  },
  "Defy": {
-  "attribute": ""
+  "attribute": "Invulnerability, Armor"
  },
  "Demonium": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Desecrate": {
   "attribute": ""
  },
  "Desiccation": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Desolate Hands": {
   "attribute": ""
@@ -471,7 +471,7 @@
   "attribute": "Movement Speed"
  },
  "Dispensary": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Diversified Denial": {
   "attribute": ""
@@ -483,10 +483,10 @@
   "attribute": ""
  },
  "Double Tap": {
-  "attribute": ""
+  "attribute": "Damage"
  },
  "Dread Mirror": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Dread Ward": {
   "attribute": ""
@@ -495,16 +495,16 @@
   "attribute": ""
  },
  "Eclipse": {
-  "attribute": ""
+  "attribute": "Damage Reduction, Weapon Damage"
  },
  "Effigy": {
   "attribute": ""
  },
  "Electric Shield": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Elemental Ward": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Elude": {
   "attribute": ""
@@ -513,13 +513,13 @@
   "attribute": "Status Chance"
  },
  "Emergence Dissipate": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Emergence Renewed": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Emergence Savior": {
-  "attribute": ""
+  "attribute": "Invulnerability, Healing"
  },
  "Emergent Aftermath": {
   "attribute": "Reload Speed"
@@ -531,22 +531,22 @@
   "attribute": ""
  },
  "Energy Vampire": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Enraged": {
-  "attribute": ""
+  "attribute": "Critical Chance"
  },
  "Ensnare": {
   "attribute": ""
  },
  "Enthrall": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Enveloping Cloud": {
-  "attribute": ""
+  "attribute": "Invisibility"
  },
  "Escape Velocity": {
-  "attribute": ""
+  "attribute": "Speed"
  },
  "Eternal Eradicate": {
   "attribute": "Damage"
@@ -555,10 +555,10 @@
   "attribute": "Amp Ammo Efficiency"
  },
  "Eternal Onslaught": {
-  "attribute": ""
+  "attribute": "Energy, Critical Chance"
  },
  "Evade": {
-  "attribute": ""
+  "attribute": "Invisibility, Healing"
  },
  "Evasive Denial": {
   "attribute": ""
@@ -576,7 +576,7 @@
   "attribute": ""
  },
  "Exalted Solo": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Exodia Brave": {
   "attribute": "Energy Rate",
@@ -590,7 +590,7 @@
   "attribute": ""
  },
  "Exodia Force": {
-  "attribute": ""
+  "attribute": "Weapon Damage"
  },
  "Exodia Hunt": {
   "attribute": ""
@@ -614,7 +614,7 @@
   "attribute": ""
  },
  "Fass Canticle": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Feast": {
   "attribute": ""
@@ -629,7 +629,7 @@
   "attribute": "Damage"
  },
  "Final Verse": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Fire Blast": {
   "attribute": ""
@@ -650,28 +650,28 @@
   "attribute": ""
  },
  "Forced Perspective": {
-  "attribute": ""
+  "attribute": "Invulnerability"
  },
  "Fractalized Reset": {
   "attribute": "Reload Speed"
  },
  "Fractured Blast": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Fracturing Crush": {
-  "attribute": ""
+  "attribute": "Casting Speed, Armor"
  },
  "Freeze": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Freeze Force": {
   "attribute": ""
  },
  "Furious Javelin": {
-  "attribute": ""
+  "attribute": "Melee Damage"
  },
  "Fusion Strike": {
-  "attribute": ""
+  "attribute": "Energy, Shields"
  },
  "Galvanized Acceleration": {
   "attribute": "Projectile Speed",
@@ -734,7 +734,7 @@
   "max_stacks": 4
  },
  "Gloom": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Glory On High": {
   "attribute": ""
@@ -749,28 +749,28 @@
   "attribute": ""
  },
  "Grave Spirit": {
-  "attribute": ""
+  "attribute": "Critical Damage"
  },
  "Gravemines": {
   "attribute": ""
  },
  "Gravitic Slash": {
-  "attribute": ""
+  "attribute": "Shields, Armor"
  },
  "Grenade Fan": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Growing Power": {
-  "attribute": ""
+  "attribute": "Ability Strength"
  },
  "Guard Mode": {
   "attribute": ""
  },
  "Guardian Break": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Guardian Shell": {
-  "attribute": ""
+  "attribute": "Invulnerability, Healing"
  },
  "Guided Ordnance": {
   "attribute": "Accuracy"
@@ -785,10 +785,10 @@
   "attribute": ""
  },
  "Haven": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Hideous Resistance": {
-  "attribute": ""
+  "attribute": "Status Immunity"
  },
  "Hit And Run": {
   "attribute": "Parkour Speed"
@@ -806,7 +806,7 @@
   "attribute": "Critical Chance"
  },
  "Hysteria": {
-  "attribute": ""
+  "attribute": "Healing, Status Immunity"
  },
  "Hysterical Assault": {
   "attribute": "Parkour Velocity"
@@ -815,7 +815,7 @@
   "attribute": ""
  },
  "Immolation": {
-  "attribute": ""
+  "attribute": "Armor, Energy"
  },
  "Infernalis": {
   "attribute": ""
@@ -824,16 +824,16 @@
   "attribute": ""
  },
  "Infested Mobility": {
-  "attribute": ""
+  "attribute": "Parkour Velocity"
  },
  "Invisibility": {
-  "attribute": ""
+  "attribute": "Invisibility"
  },
  "Iron Skin": {
   "attribute": ""
  },
  "Ironclad Charge": {
-  "attribute": ""
+  "attribute": "Armor"
  },
  "Irradiating Disarm": {
   "attribute": ""
@@ -848,16 +848,16 @@
   "attribute": "Reload Speed"
  },
  "Killer's Rush": {
-  "attribute": ""
+  "attribute": "Critical Chance"
  },
  "Kinetic Plating": {
-  "attribute": ""
+  "attribute": "Armor, Energy"
  },
  "Kumihimo": {
   "attribute": ""
  },
  "Landslide": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Lantern": {
   "attribute": ""
@@ -872,19 +872,19 @@
   "attribute": "Gas Damage"
  },
  "Lethal Levitation": {
-  "attribute": ""
+  "attribute": "Weapon Damage"
  },
  "Lethal Progeny": {
-  "attribute": ""
+  "attribute": "Melee Damage, Shields"
  },
  "Light Verse": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Light's Judgment": {
-  "attribute": ""
+  "attribute": "Healing"
  },
  "Light's Sanctuary": {
-  "attribute": ""
+  "attribute": "Healing"
  },
  "Lingering Transmutation": {
   "attribute": ""
@@ -905,7 +905,7 @@
   "attribute": ""
  },
  "Lycath's Hunt": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Mach Rush": {
   "attribute": ""
@@ -914,7 +914,7 @@
   "attribute": ""
  },
  "Magnetic Flare": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Magnetize": {
   "attribute": ""
@@ -923,7 +923,7 @@
   "attribute": ""
  },
  "Magus Aggress": {
-  "attribute": ""
+  "attribute": "Critical Damage"
  },
  "Magus Anomaly": {
   "attribute": ""
@@ -938,43 +938,43 @@
   "attribute": ""
  },
  "Magus Drive": {
-  "attribute": ""
+  "attribute": "Speed"
  },
  "Magus Elevate": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Magus Firewall": {
-  "attribute": ""
+  "attribute": "Damage Reduction"
  },
  "Magus Glitch": {
   "attribute": ""
  },
  "Magus Husk": {
-  "attribute": ""
+  "attribute": "Armor"
  },
  "Magus Lockdown": {
   "attribute": ""
  },
  "Magus Melt": {
-  "attribute": ""
+  "attribute": "Damage"
  },
  "Magus Nourish": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Magus Overload": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Magus Repair": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Magus Replenish": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Magus Revert": {
-  "attribute": ""
+  "attribute": "Energy, Healing"
  },
  "Magus Vigor": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Malicious Code": {
   "attribute": ""
@@ -989,13 +989,13 @@
   "attribute": ""
  },
  "Mass Vitrify": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Master's Summons": {
-  "attribute": ""
+  "attribute": "Healing"
  },
  "Meathook": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Mecha Pulse": {
   "attribute": "Armor"
@@ -1004,19 +1004,19 @@
   "attribute": ""
  },
  "Melee Animosity": {
-  "attribute": ""
+  "attribute": "Critical Chance"
  },
  "Melee Assimilation": {
   "attribute": "Melee Damage"
  },
  "Melee Careen": {
-  "attribute": ""
+  "attribute": "Melee Damage"
  },
  "Melee Crescendo": {
   "attribute": ""
  },
  "Melee Doughty": {
-  "attribute": ""
+  "attribute": "Critical Damage, Status Chance"
  },
  "Melee Duplicate": {
   "attribute": ""
@@ -1033,16 +1033,16 @@
   "attribute": ""
  },
  "Melee Retaliation": {
-  "attribute": ""
+  "attribute": "Melee Damage, Shields"
  },
  "Melee Vortex": {
   "attribute": ""
  },
  "Mend & Maim": {
-  "attribute": ""
+  "attribute": "Shields, Healing"
  },
  "Mercy's Kiss": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Merulina": {
   "attribute": ""
@@ -1051,31 +1051,31 @@
   "attribute": "Reload Speed"
  },
  "Mesmer Skin": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Metamorphic Magazine": {
   "attribute": ""
  },
  "Metamorphosis": {
-  "attribute": ""
+  "attribute": "Shields, Armor"
  },
  "Metronome": {
-  "attribute": ""
+  "attribute": "Speed, Multishot"
  },
  "Miasma": {
   "attribute": ""
  },
  "Mind Control": {
-  "attribute": ""
+  "attribute": "Status Chance, Damage"
  },
  "Minelayer": {
-  "attribute": ""
+  "attribute": "Speed, Weapon Damage"
  },
  "Mischief": {
-  "attribute": ""
+  "attribute": "Invisibility"
  },
  "Molecular Prime": {
-  "attribute": ""
+  "attribute": "Speed"
  },
  "Molt": {
   "attribute": ""
@@ -1086,13 +1086,13 @@
   "max_stacks": 250
  },
  "Molt Efficiency": {
-  "attribute": ""
+  "attribute": "Shields, Ability Duration"
  },
  "Molt Reconstruct": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Molt Vigor": {
-  "attribute": ""
+  "attribute": "Ability Strength"
  },
  "Momentary Pause": {
   "attribute": "Heal Rate"
@@ -1104,7 +1104,7 @@
   "attribute": "Damage"
  },
  "Motus Setup": {
-  "attribute": ""
+  "attribute": "Status Chance"
  },
  "Muzzle Flash": {
   "attribute": ""
@@ -1113,7 +1113,7 @@
   "attribute": "Status Chance"
  },
  "Naraemagi": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Narrow Barrel": {
   "attribute": "Accuracy"
@@ -1139,25 +1139,25 @@
   "attribute": ""
  },
  "No Quarter": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Noctua": {
   "attribute": ""
  },
  "Noctua Swarm": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Nourish": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Null Audit": {
   "attribute": ""
  },
  "Null Star": {
-  "attribute": ""
+  "attribute": "Damage Reduction, Healing"
  },
  "Nurinarim": {
-  "attribute": ""
+  "attribute": "Armor, Shields"
  },
  "Odomedic": {
   "attribute": "Health",
@@ -1165,7 +1165,7 @@
   "max_stacks": 3
  },
  "Omamori": {
-  "attribute": ""
+  "attribute": "Healing, Invulnerability"
  },
  "Omikuji": {
   "attribute": ""
@@ -1174,19 +1174,19 @@
   "attribute": ""
  },
  "Ophanim Eyes": {
-  "attribute": ""
+  "attribute": "Shields, Armor"
  },
  "Ophidian Bite": {
-  "attribute": ""
+  "attribute": "Healing"
  },
  "Overdrive": {
-  "attribute": ""
+  "attribute": "Critical Chance"
  },
  "Overwhelming Power": {
   "attribute": "Ability Strength"
  },
  "Pacify & Provoke": {
-  "attribute": ""
+  "attribute": "Damage Reduction, Ability Strength"
  },
  "Pacifying Bolts": {
   "attribute": ""
@@ -1197,22 +1197,22 @@
   "max_stacks": 10
  },
  "Paralysis": {
-  "attribute": ""
+  "attribute": "Melee Damage"
  },
  "Paralytic Spores": {
   "attribute": ""
  },
  "Parasitic Armor": {
-  "attribute": ""
+  "attribute": "Shields, Armor"
  },
  "Parasitic Link": {
-  "attribute": ""
+  "attribute": "Ability Strength, Weapon Damage"
  },
  "Path Of Statues": {
   "attribute": ""
  },
  "Pax Bolt": {
-  "attribute": ""
+  "attribute": "Ability Efficiency, Ability Strength"
  },
  "Pax Charge": {
   "attribute": ""
@@ -1230,19 +1230,19 @@
   "attribute": ""
  },
  "Penance": {
-  "attribute": ""
+  "attribute": "Shields, Reload Speed"
  },
  "Perspicacity": {
   "attribute": ""
  },
  "Petrify": {
-  "attribute": ""
+  "attribute": "Healing"
  },
  "Photon Strike": {
   "attribute": ""
  },
  "Pillage": {
-  "attribute": ""
+  "attribute": "Shields, Armor"
  },
  "Plan B": {
   "attribute": "Secondary Weapon Fire Rate"
@@ -1251,16 +1251,16 @@
   "attribute": ""
  },
  "Plunder": {
-  "attribute": ""
+  "attribute": "Armor, Damage"
  },
  "Poise": {
   "attribute": ""
  },
  "Polarize": {
-  "attribute": ""
+  "attribute": "Energy, Shields"
  },
  "Power Transfer": {
-  "attribute": ""
+  "attribute": "Critical Damage, Casting Speed"
  },
  "Precision Strike": {
   "attribute": "Reload Speed"
@@ -1280,7 +1280,7 @@
   "max_stacks": 40
  },
  "Primary Bulwark": {
-  "attribute": ""
+  "attribute": "Armor"
  },
  "Primary Compression": {
   "attribute": ""
@@ -1322,31 +1322,31 @@
   "attribute": ""
  },
  "Primary Overcharge": {
-  "attribute": ""
+  "attribute": "Energy, Multishot"
  },
  "Primary Plated Round": {
-  "attribute": ""
+  "attribute": "Damage"
  },
  "Prism": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Prismatic Gem": {
-  "attribute": ""
+  "attribute": "Weapon Damage, Status Chance"
  },
  "Prize Kill": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Protect": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Protective Sling": {
-  "attribute": ""
+  "attribute": "Healing, Energy"
  },
  "Proton Snap": {
   "attribute": "Status Chance"
  },
  "Prowl": {
-  "attribute": ""
+  "attribute": "Invisibility"
  },
  "Psychic Bolts": {
   "attribute": ""
@@ -1355,7 +1355,7 @@
   "attribute": ""
  },
  "Pulverize": {
-  "attribute": ""
+  "attribute": "Healing"
  },
  "Pyrotechnics": {
   "attribute": ""
@@ -1367,7 +1367,7 @@
   "attribute": ""
  },
  "Radial Disarm": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Radial Howl": {
   "attribute": ""
@@ -1379,37 +1379,37 @@
   "attribute": ""
  },
  "Rally Point": {
-  "attribute": ""
+  "attribute": "Energy, Shields"
  },
  "Ravenous": {
   "attribute": ""
  },
  "Razor Gyre": {
-  "attribute": ""
+  "attribute": "Energy, Healing"
  },
  "Razor Mortar": {
   "attribute": "Electricity Damage"
  },
  "Razorwing": {
-  "attribute": ""
+  "attribute": "Damage"
  },
  "Razorwing Blitz": {
-  "attribute": ""
+  "attribute": "Speed, Fire Rate"
  },
  "Reap": {
   "attribute": ""
  },
  "Reave": {
-  "attribute": ""
+  "attribute": "Energy, Shields"
  },
  "Rebuild Shields": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Reckoning": {
-  "attribute": ""
+  "attribute": "Armor, Healing"
  },
  "Recompense": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Recover": {
   "attribute": "Heal Rate"
@@ -1418,37 +1418,37 @@
   "attribute": "Heal Rate"
  },
  "Redline": {
-  "attribute": ""
+  "attribute": "Fire Rate, Attack Speed"
  },
  "Reflex Draw": {
   "attribute": "Accuracy"
  },
  "Regenerative Molt": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Regurgitate": {
-  "attribute": ""
+  "attribute": "Damage, Healing"
  },
  "Reinforced Return": {
-  "attribute": ""
+  "attribute": "Invulnerability"
  },
  "Relentless Assault": {
   "attribute": "Energy Rate"
  },
  "Remedium": {
-  "attribute": ""
+  "attribute": "Healing"
  },
  "Renewal": {
-  "attribute": ""
+  "attribute": "Armor, Healing"
  },
  "Repeater Clip": {
   "attribute": "Fire Rate"
  },
  "Reroot": {
-  "attribute": ""
+  "attribute": "Healing, Speed"
  },
  "Reservoirs": {
-  "attribute": ""
+  "attribute": "Attack Speed, Healing"
  },
  "Residual Boils": {
   "attribute": ""
@@ -1478,13 +1478,13 @@
   "attribute": ""
  },
  "Rift Surge": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Rip Line": {
   "attribute": ""
  },
  "Ripper's Wail": {
-  "attribute": ""
+  "attribute": "Invulnerability, Healing"
  },
  "Riptide": {
   "attribute": ""
@@ -1495,34 +1495,34 @@
   "max_stacks": 15
  },
  "Roar": {
-  "attribute": ""
+  "attribute": "Damage"
  },
  "Rolling Guard": {
-  "attribute": ""
+  "attribute": "Invulnerability"
  },
  "Rotorswell": {
   "attribute": ""
  },
  "Rumblers": {
-  "attribute": ""
+  "attribute": "Healing"
  },
  "Runtime": {
   "attribute": "Sprint Speed"
  },
  "Safeguard Switch": {
-  "attribute": ""
+  "attribute": "Invulnerability"
  },
  "Sandstorm": {
-  "attribute": ""
+  "attribute": "Healing"
  },
  "Scarab Shell": {
-  "attribute": ""
+  "attribute": "Armor, Healing"
  },
  "Scarab Swarm": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Sea Snares": {
-  "attribute": ""
+  "attribute": "Damage"
  },
  "Secondary Cryogenic": {
   "attribute": ""
@@ -1541,7 +1541,7 @@
   "attribute": ""
  },
  "Secondary Enervate": {
-  "attribute": ""
+  "attribute": "Critical Chance"
  },
  "Secondary Fortifier": {
   "attribute": ""
@@ -1550,7 +1550,7 @@
   "attribute": ""
  },
  "Secondary Kinship": {
-  "attribute": ""
+  "attribute": "Critical Chance"
  },
  "Secondary Merciless": {
   "attribute": "Damage",
@@ -1558,13 +1558,13 @@
   "max_stacks": 12
  },
  "Secondary Outburst": {
-  "attribute": ""
+  "attribute": "Critical Chance, Critical Damage"
  },
  "Secondary Shiver": {
   "attribute": ""
  },
  "Secondary Surge": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Secondary Wind": {
   "attribute": "Reload Speed"
@@ -1573,10 +1573,10 @@
   "attribute": ""
  },
  "Seek": {
-  "attribute": ""
+  "attribute": "Damage"
  },
  "Seeking Shuriken": {
-  "attribute": ""
+  "attribute": "Armor"
  },
  "Seeking Talons": {
   "attribute": ""
@@ -1585,7 +1585,7 @@
   "attribute": ""
  },
  "Sentient Wrath": {
-  "attribute": ""
+  "attribute": "Damage"
  },
  "Serene Storm": {
   "attribute": ""
@@ -1600,16 +1600,16 @@
   "attribute": "Critical Damage"
  },
  "Shatter Shield": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Shattered Lash": {
   "attribute": ""
  },
  "Shield Charger": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Shield Maiden": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Shock": {
   "attribute": ""
@@ -1627,7 +1627,7 @@
   "attribute": "Critical Damage"
  },
  "Shroud Of Dynar": {
-  "attribute": ""
+  "attribute": "Invisibility, Speed"
  },
  "Shuriken": {
   "attribute": ""
@@ -1642,7 +1642,7 @@
   "attribute": ""
  },
  "Silken Stride": {
-  "attribute": ""
+  "attribute": "Status Immunity, Healing"
  },
  "Skull Shots": {
   "attribute": ""
@@ -1654,46 +1654,46 @@
   "attribute": ""
  },
  "Sling Strength": {
-  "attribute": ""
+  "attribute": "Ability Strength"
  },
  "Sly Devolution": {
   "attribute": ""
  },
  "Smite": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Smite Infusion": {
   "attribute": ""
  },
  "Smoke Screen": {
-  "attribute": ""
+  "attribute": "Invisibility"
  },
  "Snow Globe": {
-  "attribute": ""
+  "attribute": "Invulnerability"
  },
  "Soft Hands": {
   "attribute": "Accuracy"
  },
  "Sol Gate": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Sonar": {
   "attribute": ""
  },
  "Sonic Boom": {
-  "attribute": ""
+  "attribute": "Armor"
  },
  "Sonic Siphon": {
-  "attribute": ""
+  "attribute": "Armor"
  },
  "Soul Punch": {
   "attribute": ""
  },
  "Sound Quake": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Sow": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Spare Parts": {
   "attribute": ""
@@ -1708,13 +1708,13 @@
   "attribute": ""
  },
  "Speed": {
-  "attribute": ""
+  "attribute": "Speed"
  },
  "Spellbind": {
-  "attribute": ""
+  "attribute": "Status Immunity"
  },
  "Splinter Storm": {
-  "attribute": ""
+  "attribute": "Armor, Damage Reduction"
  },
  "Split Flights": {
   "attribute": "Multishot",
@@ -1754,7 +1754,7 @@
   "attribute": ""
  },
  "Strain Consume": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Strangledome": {
   "attribute": ""
@@ -1769,10 +1769,10 @@
   "attribute": ""
  },
  "Symphony Of Mercy": {
-  "attribute": ""
+  "attribute": "Ability Strength, Weapon Damage"
  },
  "Synth Fiber": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Synth Reflex": {
   "attribute": "Bullet Jump"
@@ -1787,7 +1787,7 @@
   "attribute": ""
  },
  "Tandem Bond": {
-  "attribute": ""
+  "attribute": "Damage"
  },
  "Target Fixation": {
   "attribute": ""
@@ -1799,16 +1799,16 @@
   "attribute": ""
  },
  "Tectonics": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Teeming Virulence": {
-  "attribute": ""
+  "attribute": "Critical Chance"
  },
  "Tek Assault": {
   "attribute": ""
  },
  "Teleport": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Teleport Rush": {
   "attribute": "Parkour Velocity"
@@ -1838,10 +1838,10 @@
   "attribute": ""
  },
  "Tharros Strike": {
-  "attribute": ""
+  "attribute": "Shields, Armor"
  },
  "The Lost": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "The Relentless Lost": {
   "attribute": "Ability Strength",
@@ -1861,13 +1861,13 @@
   "attribute": ""
  },
  "Thermal Sunder": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Thermal Transfer": {
   "attribute": "Bonus Elemental"
  },
  "Thurible": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Tidal Surge": {
   "attribute": ""
@@ -1882,7 +1882,7 @@
   "attribute": "Melee Damage"
  },
  "Transmutation Probe": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Tribute": {
   "attribute": ""
@@ -1894,34 +1894,34 @@
   "attribute": "Tennokai Damage"
  },
  "Turbulence": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Twitch": {
   "attribute": "Accuracy"
  },
  "Ulfrun's Descent": {
-  "attribute": ""
+  "attribute": "Damage"
  },
  "Unairu Wisp": {
   "attribute": "Operator Damage"
  },
  "Untraceable": {
-  "attribute": ""
+  "attribute": "Invisibility"
  },
  "Valence Formation": {
   "attribute": ""
  },
  "Vanquished Prey": {
-  "attribute": ""
+  "attribute": "Shields"
  },
  "Venari": {
-  "attribute": ""
+  "attribute": "Healing"
  },
  "Venom Dose": {
   "attribute": ""
  },
  "Vex Armor": {
-  "attribute": ""
+  "attribute": "Armor, Shields"
  },
  "Vial Rush": {
   "attribute": ""
@@ -1960,13 +1960,13 @@
   "attribute": ""
  },
  "Virulence": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Void Radiance": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Void Strike": {
-  "attribute": ""
+  "attribute": "Energy, Damage"
  },
  "Volatile Recompense": {
   "attribute": ""
@@ -1977,10 +1977,10 @@
   "max_stacks": 15
  },
  "Voracious Metastasis": {
-  "attribute": ""
+  "attribute": "Energy, Healing"
  },
  "Warcry": {
-  "attribute": ""
+  "attribute": "Armor, Attack Speed"
  },
  "Warding Halo": {
   "attribute": ""
@@ -1989,7 +1989,7 @@
   "attribute": ""
  },
  "Well Of Life": {
-  "attribute": ""
+  "attribute": "Healing, Health"
  },
  "Wellspring": {
   "attribute": "Energy"
@@ -2007,13 +2007,13 @@
   "attribute": ""
  },
  "Wrathful Advance": {
-  "attribute": ""
+  "attribute": "Critical Chance"
  },
  "Wyrd Scythes": {
   "attribute": ""
  },
  "Xata Invocation": {
-  "attribute": ""
+  "attribute": "Energy"
  },
  "Xata's Whisper": {
   "attribute": ""
