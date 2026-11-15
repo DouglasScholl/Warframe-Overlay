@@ -139,8 +139,8 @@ class ScreenReader:
         game = self._locate()
         if game is None:
             self._set_screen(Screen.OTHER)
-            if self.buffs is not None:
-                self.buffs.clear()
+            if self.buffs is not None and self.in_mission is None:
+                self.buffs.clear()  # sem EE.log não dá para saber se a missão continua
             return
         now = self._clock()
         if self.log_rewards is True:
@@ -187,7 +187,9 @@ class ScreenReader:
         if screen is self.screen:
             return
         previous, self.screen = self.screen, screen
-        if previous is Screen.OTHER and self.buffs is not None:
+        if previous is Screen.OTHER and self.buffs is not None and self.in_mission is None:
+            # Com EE.log a lista vale a missão inteira (menu e alt-tab não apagam);
+            # quem zera é reset_buffs, ao começar outra missão ou voltar à nave.
             self.buffs.clear()
         for name in ("riven", "rewards"):
             self._detector.forget(name)

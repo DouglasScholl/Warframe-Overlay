@@ -47,6 +47,9 @@ SIGNATURE_PX = 12
 SAME_ICON_THRESHOLD = 0.55
 POSITION_TOLERANCE = 10  # px: buff que estava aqui na leitura anterior é o mesmo
 NAME_TOLERANCE = 30  # px: o nome fica centrado embaixo do ícone do buff que entrou
+FOLLOW_DISTANCE = 50  # px: quanto o ícone pode andar entre leituras (outro buff entrou/saiu)
+FOLLOW_SIMILARITY = 0.45  # longe do lugar antigo, só com ícone parecido
+MISSES_TO_END = 3  # leituras seguidas sem o ícone até o buff contar como acabado
 EFFECTS_FILE = "efeitos.json"
 MAX_SAMPLES = 40
 _NAME = re.compile(r"^[A-Za-z][A-Za-z'’ -]{2,40}$")
@@ -69,6 +72,7 @@ class BuffView:
     duration: str = ""
     amount: str = ""
     debuff: bool = False
+    active: bool = True  # False: acabou; fica na lista, em cinza, até voltar
 
 
 # --- ícones ---
@@ -212,11 +216,17 @@ _DURATION = re.compile(r"^\d+[.,]\d$")  # no HUD, número com uma casa decimal �
 
 
 def stacks_of(value: str, badge: str) -> int | None:
-    """Stacks lidos no HUD: "x3" no selo ou no número embaixo do ícone."""
+    """Stacks lidos no HUD: "x3" no selo ou no número embaixo do ícone.
+
+    Número inteiro sem "x" também é contagem (Molt Augmented mostra "223").
+    """
     for text in (badge, value):
         match = _STACKS.match(text.strip())
         if match:
             return int(match[1])
+    for text in (value, badge):
+        if text.strip().isdigit():
+            return int(text.strip())
     return None
 
 
@@ -338,10 +348,20 @@ class _Tracked:
     value: str = ""
     badge: str = ""
     debuff: bool = False
+    active: bool = True
+    misses: int = 0  # leituras seguidas sem achar o ícone
 
 
-def describe(name: str, effect: Effect, value: str, badge: str, debuff: bool) -> BuffView:
-    """Monta a linha do painel a partir do cadastro e do que o HUD mostra."""
+def describe(
+    name: str, effect: Effect, value: str, badge: str, debuff: bool, active: bool = True
+) -> BuffView:
+    """Monta a linha do painel a partir do cadastro e do que o HUD mostra.
+
+    Inativo (o buff acabou): só nome e atributo, em cinza.
+    """
+    if not active:
+        return BuffView(name, attribute=effect.attribute, active=False,
+                        debuff=effect.debuff if effect.debuff is not None else debuff)
     stacks = stacks_of(value, badge)
     duration = value if _DURATION.match(value) else ""
     amounts = [t for t in (value, badge) if t.endswith("%")]
@@ -435,7 +455,7 @@ class BuffReader:
         self._last_name: str | None = None
 
     def clear(self) -> None:
-        """Saiu da tela da missão (menu, jogo minimizado) ou missão nova: lista vazia."""
+        """Missão nova, volta para a nave ou jogo fechado: lista vazia."""
         self._tracked = []
         self._slots = []
         self._last_name = None
@@ -480,26 +500,41 @@ class BuffReader:
                 if _center_y(ln) < badge_y and x0 - 4 <= _center_x(ln) <= x1 + 12
             ).strip()
             self._slots.append(((x0 + x1) / 2, signature(row, (x0, x1)), value, badge, is_debuff(row, (x0, x1))))
-        kept = []
         free = list(range(len(self._slots)))
         for item in self._tracked:
             index = self._follow(item, free)
             if index is None:
-                continue  # o buff acabou
+                item.misses += 1
+                if item.misses >= MISSES_TO_END:
+                    item.active = False  # acabou: fica na lista, em cinza
+                continue
             free.remove(index)
             x, sig, value, badge, debuff = self._slots[index]
-            item.x, item.sig, item.value, item.badge, item.debuff = x, sig, value, badge, debuff
-            kept.append(item)
-        self._tracked = kept
+            item.x, item.value, item.badge, item.debuff = x, value, badge, debuff
+            if item.active:
+                item.sig = sig
+            item.misses = 0
 
     def _follow(self, item: _Tracked, free: list[int]) -> int | None:
-        """Ícone do buff acompanhado na leitura nova: pela posição ou pela assinatura."""
-        near = [i for i in free if abs(self._slots[i][0] - item.x) <= POSITION_TOLERANCE]
-        if near:
-            return min(near, key=lambda i: abs(self._slots[i][0] - item.x))
-        scored = [(similarity(item.sig, self._slots[i][1]), i) for i in free]
-        best = max(scored, default=(0.0, None))
-        return best[1] if best[0] >= SAME_ICON_THRESHOLD else None
+        """Ícone do buff na leitura nova.
+
+        Buff ativo: o ícone no mesmo lugar, ou um parecido até 50 px de distância
+        (a fileira anda quando outro buff entra ou sai). Buff que já acabou só
+        volta pelo nome (ver _read_name), para não acender com o ícone de outro.
+        """
+        if not item.active:
+            return None
+        best, best_score = None, -1.0
+        for i in free:
+            distance = abs(self._slots[i][0] - item.x)
+            if distance > FOLLOW_DISTANCE:
+                continue
+            score = similarity(item.sig, self._slots[i][1])
+            if distance <= POSITION_TOLERANCE or score >= FOLLOW_SIMILARITY:
+                ranked = score - distance / 200
+                if ranked > best_score:
+                    best, best_score = i, ranked
+        return best
 
     def _read_name(self, row: Image, game: Rect) -> None:
         """Nome escrito abaixo da fileira: se for um buff cadastrado, prende ao ícone de cima."""
@@ -522,28 +557,35 @@ class BuffReader:
         if _key(name).startswith(_key(text)) and len(_key(text)) < len(_key(name)):
             right = left + (right - left) * len(name) / max(1, len(text))
         name_x = (left + right) / 2
-        if any(item.name == name for item in self._tracked):
-            return
+        known = next((item for item in self._tracked if item.name == name), None)
+        if known is not None and known.active:
+            return  # já acompanhado
         # O nome fica centrado embaixo do ícone do buff que entrou. As duas regiões
         # são recortes da mesma tela: só muda a origem x.
         center = name_x + (round(BUFF_NAME_REGION.x * game.width) - round(BUFF_ROW_REGION.x * game.width))
         free = [
             s for s in self._slots
-            if not any(abs(s[0] - item.x) <= POSITION_TOLERANCE for item in self._tracked)
+            if not any(
+                item.active and abs(s[0] - item.x) <= POSITION_TOLERANCE for item in self._tracked
+            )
         ]
         if not free:
             return
         x, sig, value, badge, debuff = min(free, key=lambda s: abs(s[0] - center))
         if abs(x - center) > NAME_TOLERANCE:
             return
-        self._tracked.append(_Tracked(name, effect, sig, x, value, badge, debuff))
+        if known is not None:  # voltou: acende no mesmo lugar da lista
+            known.sig, known.x, known.value, known.badge, known.debuff = sig, x, value, badge, debuff
+            known.active, known.misses, known.effect = True, 0, effect
+        else:
+            self._tracked.append(_Tracked(name, effect, sig, x, value, badge, debuff))
         if self._save_sample is not None and text != self._last_name:
             self._save_sample(name, row, image)
         self._last_name = text
 
     def _views(self) -> list[BuffView]:
         return [
-            describe(item.name, item.effect, item.value, item.badge, item.debuff)
+            describe(item.name, item.effect, item.value, item.badge, item.debuff, item.active)
             for item in self._tracked
         ]
 

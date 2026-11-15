@@ -165,8 +165,32 @@ def test_tracked_buff_follows_its_icon_and_leaves_when_it_ends() -> None:
     # Outro buff entra e empurra o ícone 40 px: acompanhado pela assinatura.
     h.frame([(160, "box", "12,5"), (240, "cross", "5,0")])
     assert h.shown[-1][0].duration == "12,5s"
-    h.frame([(240, "cross", "4,0")])  # Cat's Eye acabou
-    assert h.shown[-1] == []
+    h.frame([(240, "cross", "4,0")])  # Cat's Eye sumiu: uma leitura falha não apaga
+    assert h.shown[-1][0].active
+    h.frame([(240, "cross", "3,0")])
+    h.frame([(240, "cross", "2,0")])  # terceira seguida: acabou, fica em cinza no lugar
+    assert h.shown[-1] == [BuffView("Cat's Eye", attribute="Critical Chance", active=False)]
+
+
+def test_list_order_is_fixed_and_ended_buff_comes_back_in_place() -> None:
+    h = Harness()
+    h.frame([(200, "box", "13,5")], name="Cat's Eye", under=200)
+    h.frame([(160, "box", "12,5"), (240, "cross", "x19")], name="Wellspring", under=240)
+    assert [v.name for v in h.shown[-1]] == ["Cat's Eye", "Wellspring"]
+    for t in ("x18", "x17", "x16"):  # Cat's Eye acaba; Wellspring anda 40 px para a esquerda
+        h.frame([(200, "cross", t)])
+    views = h.shown[-1]
+    assert [(v.name, v.active) for v in views] == [("Cat's Eye", False), ("Wellspring", True)]
+    assert views[1].stacks == 16
+    # Cat's Eye volta (nome lido de novo): acende na mesma linha, não vai para o fim.
+    h.frame([(160, "cross", "x15"), (240, "box", "14,0")], name="Cat's Eye", under=240)
+    views = h.shown[-1]
+    assert [(v.name, v.active) for v in views] == [("Cat's Eye", True), ("Wellspring", True)]
+    assert views[0].duration == "14,0s" and views[1].stacks == 15
+
+
+def test_plain_integer_under_icon_is_stacks() -> None:
+    assert describe("Molt Augmented", Effect("Ability Strength"), "223", "", False).stacks == 223
 
 
 def test_reset_and_reload() -> None:
@@ -207,6 +231,12 @@ def test_panel_line_format(qapp) -> None:
         "Arcane · +120% · 27,0s"
     )
     assert overlay.buffs.aside() == "3 ativos"
+    signals.buffs_changed.emit([
+        BuffView("Cat's Eye", attribute="Critical Chance", active=False),
+        BuffView("Molt Augmented", 223, "Ability Strength", "", "", "", False),
+    ])
+    assert overlay.buffs.text() == "Cat's Eye · Critical Chance\nMolt Augmented · x223 · Ability Strength"
+    assert overlay.buffs.aside() == "1 ativos"
     signals.combat_changed.emit(True)
     assert overlay.panels_hidden() and not overlay.buffs.isHidden()
     signals.buffs_changed.emit([])
