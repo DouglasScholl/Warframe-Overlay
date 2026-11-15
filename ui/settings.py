@@ -138,7 +138,7 @@ class SettingsWindow(QWidget):
         self.error.hide()
         layout.addWidget(self.error)
         footer = QHBoxLayout()
-        note = QLabel("Painéis mudam na hora. O resto vale ao abrir o overlay de novo.")
+        note = QLabel("Painéis e prints mudam na hora. O resto vale ao abrir o overlay de novo.")
         note.setObjectName("hint")
         note.setWordWrap(True)
         save = QPushButton("Salvar")

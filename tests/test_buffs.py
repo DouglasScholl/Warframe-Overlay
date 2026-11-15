@@ -183,3 +183,46 @@ def test_buff_panel_is_compact_and_survives_combat(qapp) -> None:
     assert overlay.panels_hidden() and not overlay.buffs.isHidden()
     signals.buffs_changed.emit([])
     assert overlay.buffs.isHidden()
+
+
+def test_diagnostic_saves_hud_crops_and_info(tmp_path: Path) -> None:
+    import json
+
+    from core.buffs import DIAGNOSTIC_REGION, save_diagnostic
+
+    class Grabber:
+        def capture_region(self, region, bounds=None):
+            image = blank(400, 80)
+            if region == BUFF_ROW_REGION:
+                draw(image, 20, "box")
+            return image
+
+    engine = FakeEngine()
+    engine.name_text = "Molt Augmented"
+    engine.lines = [line("25,8", 22, 44)]
+    out = save_diagnostic(Grabber(), engine, GAME, tmp_path)
+    assert {p.name for p in out.iterdir()} == {"hud.png", "row.png", "name.png", "row_mask.png", "info.json"}
+    info = json.loads((out / "info.json").read_text(encoding="utf-8"))
+    assert info["icons"] == [[20, 40]] and info["ocr_name"] == "Molt Augmented"
+    assert info["ocr_row"][0]["text"] == "25,8"
+    assert DIAGNOSTIC_REGION.x + DIAGNOSTIC_REGION.w <= 0.9  # nicks do squad ficam de fora
+
+
+def test_worker_diagnostic_without_game_explains(tmp_path: Path) -> None:
+    from config import DEFAULT_CONFIG
+    from core.screens import ScreenWorker
+
+    worker = ScreenWorker(
+        DEFAULT_CONFIG, lambda: None, lambda: None, None, lambda: (None, None),
+        lambda g, n: None, lambda t: None, lambda p: None, lambda n: None,
+        buff_folder=tmp_path,
+    )
+    assert "Jogo não encontrado" in worker._save_diagnostic(FakeGrabber(), FakeEngine())
+
+
+def test_capture_toggle_is_safe_outside_windows(qapp) -> None:
+    from ui.overlay import OverlayWindow
+
+    overlay = OverlayWindow(hide_from_capture=True)
+    overlay.set_hide_from_capture(False)
+    overlay.set_hide_from_capture(True)

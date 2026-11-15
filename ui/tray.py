@@ -61,6 +61,7 @@ class TrayIcon(QSystemTrayIcon):
 
     pick_mission_requested = Signal()
     settings_requested = Signal()
+    diagnostic_requested = Signal()
 
     def __init__(self, overlay: OverlayWindow, parent: QObject | None = None) -> None:
         super().__init__(make_icon(), parent)
@@ -77,6 +78,9 @@ class TrayIcon(QSystemTrayIcon):
         self.settings_action = QAction("Configurações…", self._menu)
         self.settings_action.triggered.connect(self.settings_requested)
         self._menu.addAction(self.settings_action)
+        self.diagnostic_action = QAction("Salvar diagnóstico do HUD", self._menu)
+        self.diagnostic_action.triggered.connect(self.diagnostic_requested)
+        self._menu.addAction(self.diagnostic_action)
         self._menu.addSeparator()
         self.quit_action = QAction("Sair", self._menu)
         self.quit_action.triggered.connect(QApplication.quit)

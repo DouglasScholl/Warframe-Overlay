@@ -22,7 +22,7 @@ from enum import Enum
 from pathlib import Path
 
 from config import Config, Region
-from core.buffs import BuffLibrary, BuffReader, BuffView, sample_saver
+from core.buffs import BuffLibrary, BuffReader, BuffView, sample_saver, save_diagnostic
 from core.game_window import Rect
 from core.hover import HoverReader, Point
 from core.market import ItemPrice, MarketClient, MarketItems
@@ -297,6 +297,14 @@ class ScreenWorker(threading.Thread):
         self._log_rewards: bool | None = None
         self._on_buffs = on_buffs
         self._buff_folder = buff_folder
+        self._diagnostic: Callable[[str], None] | None = None
+
+    def request_diagnostic(self, on_done: Callable[[str], None]) -> None:
+        """Pede para gravar o diagnóstico do HUD na próxima volta (qualquer thread).
+
+        on_done recebe uma mensagem curta (onde salvou, ou o erro), nesta thread.
+        """
+        self._diagnostic = on_done
 
     def stop(self) -> None:
         self._stop_event.set()
@@ -304,6 +312,19 @@ class ScreenWorker(threading.Thread):
     def set_reward_screen(self, is_open: bool) -> None:
         """Aviso do EE.log de que a tela de recompensa abriu ou fechou (qualquer thread)."""
         self._log_rewards = is_open
+
+    def _save_diagnostic(self, grabber: RegionGrabber, engine: LineReader) -> str:
+        game = self._locate()
+        if game is None:
+            return "Jogo não encontrado: abra o Warframe (borderless ou janela) e tente de novo."
+        if self._buff_folder is None:
+            return "Pasta do overlay indisponível."
+        try:
+            path = save_diagnostic(grabber, engine, game, self._buff_folder / "diagnostico")
+        except Exception as exc:  # diagnóstico nunca derruba a leitura
+            log.exception("falha ao salvar o diagnóstico")
+            return f"Não foi possível salvar o diagnóstico ({exc})."
+        return f"Diagnóstico salvo em {path}"
 
     def run(self) -> None:
         riven_data, items = self._load()
@@ -334,6 +355,9 @@ class ScreenWorker(threading.Thread):
                 hint, self._log_rewards = self._log_rewards, None
                 if hint is not None:
                     reader.log_rewards = hint
+                done, self._diagnostic = self._diagnostic, None
+                if done is not None:
+                    done(self._save_diagnostic(grabber, engine))
                 try:
                     reader.step()
                 except Exception:
