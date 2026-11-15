@@ -27,6 +27,7 @@ import numpy as np
 from config import Region
 from core.game_window import Rect
 from core.ocr import LineReader, RegionGrabber, TextLine
+from core.buff_icons import IconBank, hud_print, load_bank
 from core.screen import ChangeDetector, Image
 
 # Fileira de ícones (com o número embaixo e o selo em cima) e a faixa do nome.
@@ -50,6 +51,10 @@ NAME_TOLERANCE = 30  # px: o nome fica centrado embaixo do ícone do buff que en
 ALIGN_SIMILARITY = 0.3  # par fora do lugar antigo, com contagem diferente: ícone ao menos isso parecido
 FOLLOW_SIMILARITY = 0.45  # acima disso a assinatura guardada é trocada pela nova
 REVIVE_SIMILARITY = 0.6  # buff acabado volta a acender sem nome só com ícone bem parecido
+ANCHOR_SCORE = 0.65  # buff conhecido: ícone da fileira ao menos isso parecido com a imagem dele
+ANCHOR_MARGIN = 0.05  # e mais parecido que o 2º ícone da fileira por essa folga
+AUTO_SCORE = 0.85  # buff entra sozinho, sem nome, só com essa semelhança...
+AUTO_MARGIN = 0.12  # ...e essa folga para o 2º buff do banco (falsos nos prints: até 0,83 / 0,11)
 TIME_SLACK = 1.5  # s: diferença tolerada entre o tempo lido e o previsto pelo relógio
 BLANKS_TO_CLEAR = 3  # leituras sem número até a linha perder stacks/duração
 MISSES_TO_END = 4  # leituras seguidas sem o ícone até o buff contar como acabado
@@ -511,8 +516,13 @@ class BuffReader:
         interval: float = 1.0,
         clock: Callable[[], float] = time.monotonic,
         save_sample: Callable[[str, Image, Image], None] | None = None,
+        icons: IconBank | None = None,
     ) -> None:
         self._grabber = grabber
+        # Impressões dos ícones do WFCD (arcanos e habilidades); None = as do programa.
+        self._bank = load_bank() if icons is None else icons
+        self._refs: dict[str, np.ndarray] = {}
+        self._prints: list[np.ndarray | None] = []  # impressão de cada ícone da leitura atual
         self._engine = engine
         self.registry = registry
         self._on_buffs = on_buffs
@@ -529,6 +539,16 @@ class BuffReader:
         self._owners: list[str | None] = []  # dono de cada ícone da leitura atual
         self._shown: list[BuffView] | None = None
         self._last_name: str | None = None
+        self._set_refs()
+
+    def _set_refs(self) -> None:
+        """Impressão do ícone de cada buff cadastrado que tem imagem no WFCD."""
+        keys = {_key(name): name for name, _ in self.registry.rows}
+        self._refs = {
+            keys[_key(name)]: self._bank.prints[i]
+            for i, name in enumerate(self._bank.names)
+            if _key(name) in keys
+        }
 
     def clear(self) -> None:
         """Missão nova, volta para a nave ou jogo fechado: lista vazia."""
@@ -536,6 +556,7 @@ class BuffReader:
         self._slots = []
         self._row = []
         self._owners = []
+        self._prints = []
         self._last_name = None
         self._detector.forget("buffs")
         self._detector.forget("buff-name")
@@ -557,6 +578,7 @@ class BuffReader:
         self._tracked = kept
         self._row = [(x, sig, renamed.get(owner) if owner else None, ghost) for x, sig, owner, ghost in self._row]
         self._owners = [renamed.get(owner) if owner else None for owner in self._owners]
+        self._set_refs()
         self._publish(self._views(self._clock()))
 
     def step(self, game: Rect) -> None:
@@ -575,14 +597,18 @@ class BuffReader:
         lines = self._engine.read_preprocessed(row)
         badge_y = row.shape[0] * BADGE_BAND
         self._slots = []
+        self._prints = []
         for x0, x1, value in find_slots(row, lines):
+            self._prints.append(hud_print(row, (x0, x1)) if self._refs else None)
             badge = " ".join(
                 ln.text for ln in lines
                 if _center_y(ln) < badge_y and x0 - 4 <= _center_x(ln) <= x1 + 12
             ).strip()
             # Debuff só pelo cadastro: a cor do ícone se confunde com o cenário vermelho.
             self._slots.append(((x0 + x1) / 2, signature(row, (x0, x1)), value, badge, False))
-        self._slots.sort(key=lambda slot: slot[0])
+        order = sorted(range(len(self._slots)), key=lambda j: self._slots[j][0])
+        self._slots = [self._slots[j] for j in order]
+        self._prints = [self._prints[j] for j in order]
         by_name = {item.name: item for item in self._tracked}
         prev = [(x, sig) for x, sig, _, _ in self._row]
         pairs = self._align(prev, [(x, sig) for x, sig, *_ in self._slots])
@@ -591,9 +617,10 @@ class BuffReader:
             owner = self._row[p][2]
             if owner in by_name and by_name[owner].active:
                 owners[j] = owner
+        self._anchor_by_icon(owners, by_name, now)
         # Buff que já tinha acabado e voltou sem mostrar o nome: só com o ícone bem parecido.
         for item in self._tracked:
-            if item.active:
+            if item.active or item.name in owners:
                 continue
             options = [
                 (similarity(item.sig, self._slots[j][1]), j)
@@ -630,6 +657,65 @@ class BuffReader:
                 row.append((item.x, item.sig, item.name, True))
         self._row = sorted(row, key=lambda entry: entry[0])
         self._owners = owners
+
+    def _anchor_by_icon(self, owners: list[str | None], by_name: dict[str, _Tracked], now: float) -> None:
+        """Usa o desenho do ícone (WFCD) para dizer qual ícone é de qual buff.
+
+        Para cada buff conhecido com imagem, o ícone da fileira mais parecido com
+        ela é o dele, se for claramente o mais parecido: isso vale mais que o
+        acompanhamento por posição e reacende o buff que estava cinza. Ícone sem
+        dono que é um buff cadastrado com muita certeza entra na lista sozinho,
+        sem esperar o nome (limites altos: mods e focus não estão no banco e às
+        vezes lembram um arcano).
+        """
+        if not self._refs or not self._slots:
+            return
+        known = [
+            (score, j, name)
+            for name, ref in self._refs.items()
+            if name in by_name
+            for score, j, ok in [self._best_slot(ref)]
+            if ok
+        ]
+        taken: set[int] = set()
+        for score, j, name in sorted(known, reverse=True):
+            if j in taken:
+                continue
+            taken.add(j)
+            for k, owner in enumerate(owners):
+                if owner == name:
+                    owners[k] = None
+            owners[j] = name
+            by_name[name].active = True
+        for j, sample in enumerate(self._prints):
+            if owners[j] is not None or sample is None:
+                continue
+            name, score, margin = self._identify(sample)
+            if name is None or name in by_name or score < AUTO_SCORE or margin < AUTO_MARGIN:
+                continue
+            found = self.registry.match(name)
+            if found is None:
+                continue
+            x, sig, value, badge, _ = self._slots[j]
+            item = _Tracked(found[0], found[1], sig, x)
+            self._tracked.append(item)
+            by_name[item.name] = item
+            owners[j] = item.name
+
+    def _best_slot(self, ref: np.ndarray) -> tuple[float, int, bool]:
+        scores = [float(ref @ p) if p is not None else -1.0 for p in self._prints]
+        order = sorted(range(len(scores)), key=lambda j: scores[j], reverse=True)
+        best = order[0]
+        second = scores[order[1]] if len(order) > 1 else -1.0
+        ok = scores[best] >= ANCHOR_SCORE and scores[best] - second >= ANCHOR_MARGIN
+        return scores[best], best, ok
+
+    def _identify(self, sample: np.ndarray) -> tuple[str | None, float, float]:
+        scores = sorted(((float(ref @ sample), name) for name, ref in self._refs.items()), reverse=True)
+        if not scores:
+            return None, 0.0, 0.0
+        second = scores[1][0] if len(scores) > 1 else -1.0
+        return scores[0][1], scores[0][0], scores[0][0] - second
 
     @staticmethod
     def _align(prev: list[tuple[float, np.ndarray]], new: list[tuple[float, np.ndarray]]) -> dict[int, int]:
@@ -700,13 +786,25 @@ class BuffReader:
         # O nome fica centrado embaixo do ícone do buff que entrou. As duas regiões
         # são recortes da mesma tela: só muda a origem x.
         center = name_x + (round(BUFF_NAME_REGION.x * game.width) - round(BUFF_ROW_REGION.x * game.width))
-        free = [slot for slot, owner in zip(self._slots, self._owners) if owner is None]
-        if not free:
-            return
-        slot = min(free, key=lambda s: abs(s[0] - center))
+        slot = None
+        if name in self._refs:  # com imagem no WFCD: o ícone diz qual é, a posição do nome não importa
+            score, j, ok = self._best_slot(self._refs[name])
+            if ok:
+                slot = self._slots[j]
+                for k, owner in enumerate(self._owners):
+                    if owner == name:
+                        self._owners[k] = None
+        if slot is None:
+            free = [
+                s for j, (s, owner) in enumerate(zip(self._slots, self._owners))
+                if owner is None and not self._looks_like_other(j, name)
+            ]
+            if not free:
+                return
+            slot = min(free, key=lambda s: abs(s[0] - center))
+            if abs(slot[0] - center) > NAME_TOLERANCE:
+                return
         x, sig, value, badge, debuff = slot
-        if abs(x - center) > NAME_TOLERANCE:
-            return
         if known is not None:  # voltou: acende no mesmo lugar da lista
             known.sig, known.x, known.active, known.misses, known.effect = sig, x, True, 0, effect
             known.expires = None  # recomeça a contagem pelo tempo lido agora
@@ -723,6 +821,14 @@ class BuffReader:
         if self._save_sample is not None and text != self._last_name:
             self._save_sample(name, row, image)
         self._last_name = text
+
+    def _looks_like_other(self, j: int, name: str) -> bool:
+        """O ícone j é, com certeza, de outro buff cadastrado (não pode receber este nome)."""
+        sample = self._prints[j] if j < len(self._prints) else None
+        if sample is None:
+            return False
+        other, score, margin = self._identify(sample)
+        return other is not None and other != name and score >= AUTO_SCORE and margin >= AUTO_MARGIN
 
     def _views(self, now: float = 0.0) -> list[BuffView]:
         views = []
@@ -766,6 +872,20 @@ def sample_saver(folder: Path, limit: int = MAX_SAMPLES) -> Callable[[str, Image
 DIAGNOSTIC_REGION = Region(0.45, 0.0, 0.45, 0.2)
 
 
+def _icon_guesses(row: Image, top: int = 3) -> list[dict]:
+    """Para calibrar o reconhecimento: os 3 ícones do WFCD mais parecidos com cada ícone da fileira."""
+    bank = load_bank()
+    out = []
+    for x0, x1 in find_icons(row):
+        sample = hud_print(row, (x0, x1))
+        if sample is None or not len(bank):
+            continue
+        scores = bank.prints @ sample
+        best = np.argsort(scores)[::-1][:top]
+        out.append({"x": [x0, x1], "best": [[bank.names[i], round(float(scores[i]), 3)] for i in best]})
+    return out
+
+
 def save_diagnostic(grabber: RegionGrabber, engine: LineReader, game: Rect, folder: Path) -> Path:
     """Grava o que o leitor de buffs vê agora, para calibrar as regiões.
 
@@ -796,6 +916,7 @@ def save_diagnostic(grabber: RegionGrabber, engine: LineReader, game: Rect, fold
             for ln in lines
         ],
         "ocr_name": (read_name(engine, name) or ("",))[0],
+        "icon_guesses": _icon_guesses(row),
     }
     (out / "info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
     return out

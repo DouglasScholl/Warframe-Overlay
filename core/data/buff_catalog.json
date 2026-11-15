@@ -22,6 +22,9 @@
  "Airburst Rounds": {
   "attribute": "Secondary Damage"
  },
+ "Akimbo Slip Shot": {
+  "attribute": ""
+ },
  "Ambush": {
   "attribute": "Weapon Damage"
  },
@@ -58,6 +61,15 @@
  "Arcane Awakening": {
   "attribute": "Damage"
  },
+ "Arcane Barrier": {
+  "attribute": ""
+ },
+ "Arcane Battery": {
+  "attribute": ""
+ },
+ "Arcane Bellicose": {
+  "attribute": ""
+ },
  "Arcane Blade Charger": {
   "attribute": "Melee Damage"
  },
@@ -66,17 +78,47 @@
   "per_stack": "24",
   "max_stacks": 50
  },
+ "Arcane Bodyguard": {
+  "attribute": ""
+ },
+ "Arcane Camisado": {
+  "attribute": ""
+ },
+ "Arcane Circumvent": {
+  "attribute": ""
+ },
  "Arcane Concentration": {
   "attribute": "Ability Duration"
  },
  "Arcane Consequence": {
   "attribute": "Parkour Velocity"
  },
+ "Arcane Crepuscular": {
+  "attribute": ""
+ },
+ "Arcane Defense": {
+  "attribute": ""
+ },
+ "Arcane Deflection": {
+  "attribute": ""
+ },
+ "Arcane Detoxifier": {
+  "attribute": ""
+ },
  "Arcane Double Back": {
+  "attribute": ""
+ },
+ "Arcane Energize": {
+  "attribute": ""
+ },
+ "Arcane Eruption": {
   "attribute": ""
  },
  "Arcane Escapist": {
   "attribute": "Arcane Revive"
+ },
+ "Arcane Expertise": {
+  "attribute": ""
  },
  "Arcane Fury": {
   "attribute": "Melee Damage"
@@ -87,8 +129,14 @@
  "Arcane Guardian": {
   "attribute": "Armor"
  },
+ "Arcane Healing": {
+  "attribute": ""
+ },
  "Arcane Hot Shot": {
   "attribute": "Weapon Critical"
+ },
+ "Arcane Ice": {
+  "attribute": ""
  },
  "Arcane Ice Storm": {
   "attribute": "Ability Strength",
@@ -98,8 +146,20 @@
  "Arcane Impetus": {
   "attribute": "Ability Strength"
  },
+ "Arcane Intention": {
+  "attribute": ""
+ },
+ "Arcane Liquid": {
+  "attribute": ""
+ },
  "Arcane Momentum": {
   "attribute": "Reload Speed"
+ },
+ "Arcane Nullifier": {
+  "attribute": ""
+ },
+ "Arcane Persistence": {
+  "attribute": ""
  },
  "Arcane Phantasm": {
   "attribute": "Speed"
@@ -107,11 +167,20 @@
  "Arcane Pistoleer": {
   "attribute": "Arcane Revive"
  },
+ "Arcane Power Ramp": {
+  "attribute": ""
+ },
  "Arcane Precision": {
   "attribute": "Damage"
  },
  "Arcane Primary Charger": {
   "attribute": "Primary Weapon Damage"
+ },
+ "Arcane Protection": {
+  "attribute": ""
+ },
+ "Arcane Pulse": {
+  "attribute": ""
  },
  "Arcane Rage": {
   "attribute": "Damage"
@@ -119,17 +188,32 @@
  "Arcane Reaper": {
   "attribute": "Health Regen"
  },
+ "Arcane Resistance": {
+  "attribute": ""
+ },
  "Arcane Rise": {
   "attribute": "Damage"
  },
  "Arcane Sculptor": {
   "attribute": "Arcane Revive"
  },
+ "Arcane Shield": {
+  "attribute": ""
+ },
+ "Arcane Steadfast": {
+  "attribute": ""
+ },
  "Arcane Strike": {
   "attribute": "Attack Speed"
  },
+ "Arcane Survival": {
+  "attribute": ""
+ },
  "Arcane Tanker": {
   "attribute": "Arcane Revive"
+ },
+ "Arcane Temperance": {
+  "attribute": ""
  },
  "Arcane Tempo": {
   "attribute": "Fire Rate"
@@ -137,14 +221,23 @@
  "Arcane Trickery": {
   "attribute": "Arcane Revive"
  },
+ "Arcane Truculence": {
+  "attribute": ""
+ },
  "Arcane Ultimatum": {
   "attribute": "Arcane Revive"
+ },
+ "Arcane Universal Fallout": {
+  "attribute": ""
  },
  "Arcane Velocity": {
   "attribute": "Fire Rate"
  },
  "Arcane Victory": {
   "attribute": "Health Regeneration"
+ },
+ "Arcane Warmth": {
+  "attribute": ""
  },
  "Archon Intensify": {
   "attribute": "Ability Strength"
@@ -235,10 +328,16 @@
  "Cascadia Accuracy": {
   "attribute": "Critical Chance"
  },
+ "Cascadia Empowered": {
+  "attribute": ""
+ },
  "Cascadia Flare": {
   "attribute": "Damage",
   "per_stack": "12%",
   "max_stacks": 480
+ },
+ "Cascadia Overcharge": {
+  "attribute": ""
  },
  "Cat's Eye": {
   "attribute": "Critical Chance"
@@ -413,6 +512,12 @@
  "Embedded Catalyzer": {
   "attribute": "Status Chance"
  },
+ "Emergence Dissipate": {
+  "attribute": ""
+ },
+ "Emergence Renewed": {
+  "attribute": ""
+ },
  "Emergence Savior": {
   "attribute": ""
  },
@@ -478,8 +583,26 @@
   "per_stack": "5",
   "max_stacks": 3
  },
+ "Exodia Contagion": {
+  "attribute": ""
+ },
+ "Exodia Epidemic": {
+  "attribute": ""
+ },
+ "Exodia Force": {
+  "attribute": ""
+ },
+ "Exodia Hunt": {
+  "attribute": ""
+ },
  "Exodia Might": {
   "attribute": "Life Steal"
+ },
+ "Exodia Triumph": {
+  "attribute": ""
+ },
+ "Exodia Valor": {
+  "attribute": ""
  },
  "Expedite Suffering": {
   "attribute": ""
@@ -772,6 +895,9 @@
  "Lohk Canticle": {
   "attribute": "Fire Rate"
  },
+ "Longbow Sharpshot": {
+  "attribute": ""
+ },
  "Loyal Companion": {
   "attribute": "Damage Reduction"
  },
@@ -793,16 +919,37 @@
  "Magnetize": {
   "attribute": ""
  },
+ "Magus Accelerant": {
+  "attribute": ""
+ },
+ "Magus Aggress": {
+  "attribute": ""
+ },
+ "Magus Anomaly": {
+  "attribute": ""
+ },
  "Magus Cadence": {
   "attribute": "Sprint Speed"
  },
  "Magus Cloud": {
   "attribute": "Void Sling Radius"
  },
+ "Magus Destruct": {
+  "attribute": ""
+ },
  "Magus Drive": {
   "attribute": ""
  },
+ "Magus Elevate": {
+  "attribute": ""
+ },
  "Magus Firewall": {
+  "attribute": ""
+ },
+ "Magus Glitch": {
+  "attribute": ""
+ },
+ "Magus Husk": {
   "attribute": ""
  },
  "Magus Lockdown": {
@@ -811,7 +958,22 @@
  "Magus Melt": {
   "attribute": ""
  },
+ "Magus Nourish": {
+  "attribute": ""
+ },
  "Magus Overload": {
+  "attribute": ""
+ },
+ "Magus Repair": {
+  "attribute": ""
+ },
+ "Magus Replenish": {
+  "attribute": ""
+ },
+ "Magus Revert": {
+  "attribute": ""
+ },
+ "Magus Vigor": {
   "attribute": ""
  },
  "Malicious Code": {
@@ -838,8 +1000,26 @@
  "Mecha Pulse": {
   "attribute": "Armor"
  },
+ "Melee Afflictions": {
+  "attribute": ""
+ },
+ "Melee Animosity": {
+  "attribute": ""
+ },
  "Melee Assimilation": {
   "attribute": "Melee Damage"
+ },
+ "Melee Careen": {
+  "attribute": ""
+ },
+ "Melee Crescendo": {
+  "attribute": ""
+ },
+ "Melee Doughty": {
+  "attribute": ""
+ },
+ "Melee Duplicate": {
+  "attribute": ""
  },
  "Melee Exposure": {
   "attribute": "Corrosive Damage",
@@ -850,6 +1030,12 @@
   "attribute": "Armor"
  },
  "Melee Influence": {
+  "attribute": ""
+ },
+ "Melee Retaliation": {
+  "attribute": ""
+ },
+ "Melee Vortex": {
   "attribute": ""
  },
  "Mend & Maim": {
@@ -898,6 +1084,15 @@
   "attribute": "Ability Strength",
   "per_stack": "0.24%",
   "max_stacks": 250
+ },
+ "Molt Efficiency": {
+  "attribute": ""
+ },
+ "Molt Reconstruct": {
+  "attribute": ""
+ },
+ "Molt Vigor": {
+  "attribute": ""
  },
  "Momentary Pause": {
   "attribute": "Heal Rate"
@@ -1016,6 +1211,18 @@
  "Path Of Statues": {
   "attribute": ""
  },
+ "Pax Bolt": {
+  "attribute": ""
+ },
+ "Pax Charge": {
+  "attribute": ""
+ },
+ "Pax Seeker": {
+  "attribute": ""
+ },
+ "Pax Soar": {
+  "attribute": ""
+ },
  "Peacemaker": {
   "attribute": ""
  },
@@ -1072,6 +1279,12 @@
   "per_stack": "3.6%",
   "max_stacks": 40
  },
+ "Primary Bulwark": {
+  "attribute": ""
+ },
+ "Primary Compression": {
+  "attribute": ""
+ },
  "Primary Crux": {
   "attribute": "Status Chance",
   "per_stack": "30%",
@@ -1081,6 +1294,9 @@
   "attribute": "Damage",
   "per_stack": "120%",
   "max_stacks": 3
+ },
+ "Primary Debilitate": {
+  "attribute": ""
  },
  "Primary Dexterity": {
   "attribute": "Damage",
@@ -1101,6 +1317,12 @@
   "attribute": "Damage",
   "per_stack": "30%",
   "max_stacks": 12
+ },
+ "Primary Obstruct": {
+  "attribute": ""
+ },
+ "Primary Overcharge": {
+  "attribute": ""
  },
  "Primary Plated Round": {
   "attribute": ""
@@ -1302,6 +1524,9 @@
  "Sea Snares": {
   "attribute": ""
  },
+ "Secondary Cryogenic": {
+  "attribute": ""
+ },
  "Secondary Deadhead": {
   "attribute": "Damage",
   "per_stack": "120%",
@@ -1312,12 +1537,33 @@
   "per_stack": "60%",
   "max_stacks": 6
  },
+ "Secondary Encumber": {
+  "attribute": ""
+ },
+ "Secondary Enervate": {
+  "attribute": ""
+ },
+ "Secondary Fortifier": {
+  "attribute": ""
+ },
+ "Secondary Irradiate": {
+  "attribute": ""
+ },
+ "Secondary Kinship": {
+  "attribute": ""
+ },
  "Secondary Merciless": {
   "attribute": "Damage",
   "per_stack": "30%",
   "max_stacks": 12
  },
  "Secondary Outburst": {
+  "attribute": ""
+ },
+ "Secondary Shiver": {
+  "attribute": ""
+ },
+ "Secondary Surge": {
   "attribute": ""
  },
  "Secondary Wind": {
@@ -1683,6 +1929,9 @@
  "Vigorous Swap": {
   "attribute": "Damage"
  },
+ "Virtuos Forge": {
+  "attribute": ""
+ },
  "Virtuos Fury": {
   "attribute": "Damage"
  },
@@ -1695,11 +1944,20 @@
  "Virtuos Shadow": {
   "attribute": "Critical Chance"
  },
+ "Virtuos Spike": {
+  "attribute": ""
+ },
  "Virtuos Strike": {
   "attribute": "Critical Damage"
  },
+ "Virtuos Surge": {
+  "attribute": ""
+ },
  "Virtuos Tempo": {
   "attribute": "Fire Rate"
+ },
+ "Virtuos Trojan": {
+  "attribute": ""
  },
  "Virulence": {
   "attribute": ""
