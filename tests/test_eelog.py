@@ -252,3 +252,54 @@ def test_whole_real_session_in_order(tmp_path: Path) -> None:
         "Yuvarium (Lua)",
         NO_MISSION,
     ]
+
+
+# Linhas reais do EE.log (2026-11-15); só o tempo e o texto do jogo, sem dados pessoais.
+REWARD_LINES = [
+    "15785.784 Sys [Info]: VoidProjections: OpenVoidProjectionRewardScreen - PostMigration: 0",
+    "15790.814 Script [Info]: ProjectionRewardChoice.lua: Relic rewards initialized",
+    "15806.657 Script [Info]: ProjectionRewardChoice.lua: Relic reward screen shut down",
+]
+COMBAT_LINES = [
+    "1617.450 Script [Info]: PlayerScript.lua: Idle -> combat",
+    "1626.074 Script [Info]: PlayerScript.lua: Combat -> idle",
+    "!22775.604 Script [Info]: PlayerScript.lua: Idle -> combat",
+]
+
+
+def test_toggle_matcher_with_real_lines() -> None:
+    from config import DEFAULT_CONFIG as c
+    from core.eelog import ToggleMatcher
+
+    rewards = ToggleMatcher(c.eelog_rewards_open_pattern, c.eelog_rewards_close_pattern)
+    assert rewards.find(REWARD_LINES[:1]) is None
+    assert rewards.find(REWARD_LINES[:2]) is True
+    assert rewards.find(REWARD_LINES) is False  # vale o último evento
+    combat = ToggleMatcher(c.eelog_combat_start_pattern, c.eelog_combat_end_pattern)
+    assert combat.find(COMBAT_LINES[:1]) is True
+    assert combat.find(COMBAT_LINES[:2]) is False
+    assert combat.find(COMBAT_LINES) is True  # linha com "!" na frente também vale
+    assert not ToggleMatcher(None, "x").calibrated and ToggleMatcher(None, "x").find(COMBAT_LINES) is None
+
+
+def test_watcher_reports_toggles_only_on_change() -> None:
+    from config import DEFAULT_CONFIG as c
+    from core.eelog import MissionMatcher, MissionWatcher, ToggleMatcher
+
+    class Tail:
+        status = LogStatus.OK
+
+        def __init__(self) -> None:
+            self.batches = [COMBAT_LINES[:1], COMBAT_LINES[:1], COMBAT_LINES[1:2], []]
+
+        def read_new_lines(self) -> list[str]:
+            return self.batches.pop(0)
+
+    events: list[bool] = []
+    watcher = MissionWatcher(
+        Tail(), MissionMatcher(None), lambda m: None, lambda s: None,
+        toggles=((ToggleMatcher(c.eelog_combat_start_pattern, c.eelog_combat_end_pattern), events.append),),
+    )
+    for _ in range(4):
+        watcher.poll()
+    assert events == [True, False]

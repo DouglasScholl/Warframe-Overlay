@@ -258,3 +258,25 @@ def test_no_game_window_reads_nothing() -> None:
     h.game = None
     h.tick()
     assert h.grabber.regions == []
+
+
+def test_log_opens_reward_screen_without_waiting_for_the_header() -> None:
+    h = Harness()
+    h.engine.header = "MISSIO"  # cabeçalho ainda não diz nada (animação, transição)
+    h.engine.lines = ocr("ocr_rewards_print9.json")
+    h.reader.log_rewards = True
+    h.tick()
+    assert h.reader.screen is Screen.REWARDS
+    assert h.engine.header_reads == 0
+    assert [(t.name, t.ducats) for t in h.rewards[-1]] == [("Lex Prime Blueprint", 25)]
+
+    h.tick()
+    assert h.engine.header_reads == 0  # enquanto o log diz "aberta", nada de OCR do cabeçalho
+
+    h.reader.log_rewards = False
+    h.tick()
+    assert h.reader.screen is Screen.OTHER
+    assert h.rewards[-1] == []  # etiquetas somem na hora
+    assert h.reader.log_rewards is None
+    h.tick()
+    assert h.engine.header_reads >= 1  # volta a ler o cabeçalho
