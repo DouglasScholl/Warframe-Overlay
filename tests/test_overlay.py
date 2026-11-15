@@ -239,3 +239,27 @@ def test_tracker_emits_only_on_change(qapp) -> None:
     for _ in range(5):
         tracker.poll()
     assert seen == [Rect(0, 0, 800, 600), None, Rect(5, 5, 800, 600)]
+
+
+def test_combat_hides_panels_and_calm_brings_them_back(qapp) -> None:
+    from PySide6.QtTest import QTest
+
+    overlay = OverlayWindow(combat_show_delay_ms=50)
+    signals = OverlaySignals()
+    overlay.connect_signals(signals)
+    signals.combat_changed.emit(True)
+    assert overlay.panels_hidden()
+    signals.combat_changed.emit(False)
+    assert overlay.panels_hidden()  # ainda dentro do tempo de calma
+    signals.combat_changed.emit(True)  # novo tiroteio cancela a volta
+    QTest.qWait(120)
+    assert overlay.panels_hidden()
+    signals.combat_changed.emit(False)
+    QTest.qWait(120)
+    assert not overlay.panels_hidden()
+
+
+def test_combat_hiding_can_be_turned_off(qapp) -> None:
+    overlay = OverlayWindow(hide_in_combat=False)
+    overlay.set_combat(True)
+    assert not overlay.panels_hidden()

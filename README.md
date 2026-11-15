@@ -64,6 +64,7 @@ python tools/ocr_bench.py print.png --region 0.35,0.28,0.30,0.32
 - `python main.py --demo` dispensa o jogo: cobre o monitor principal com dados de exemplo.
 - `tools/ocr_bench.py` roda o OCR em prints salvos e mostra as linhas lidas e o tempo por leitura.
 - O ícone "WF" na bandeja mostra/oculta o overlay (clique); o menu tem "Escolher missão…" (para ver os drops) e "Sair".
+- Em missão, os painéis somem durante o combate e voltam após 3 s de calma (lido do EE.log; `hide_in_combat` no `config.py` desliga).
 - **Ctrl+Shift+O** mostra/oculta o overlay mesmo com o jogo em foco (Windows). Muda em `toggle_hotkey` no `config.py`; enquanto o overlay roda, o jogo não recebe essa combinação.
 - **Ctrl+Shift+M** abre a consulta de compra: digite o item, veja os vendedores online mais baratos no warframe.market e a taxa de troca em créditos; clique em um vendedor para copiar o whisper. Depois é só colar no chat do jogo (Ctrl+V). Só consulta: nada é anunciado nem comprado pelo programa. Esc fecha.
 - **Ctrl+Shift+I** abre o codex: busque uma arma, warframe, mod, arcano, relíquia, recurso, inimigo ou missão (em inglês). A ficha mostra resumo, maestria, custo de fabricação, cada peça com onde conseguir, se é comercializável, ducats e o preço no warframe.market. Relíquias mostram recompensas e onde caem; missões, recursos do planeta e recompensas por rotação. Nomes sublinhados abrem a ficha deles e "◀ voltar" retorna. Dados do WFCD (warframestat.us); a wiki não é consultada, só aberta no navegador pelo botão "wiki ↗".
