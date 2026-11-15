@@ -45,6 +45,7 @@ MATCH_THRESHOLD = 0.75
 SAME_ICON_THRESHOLD = 0.75
 POSITION_TOLERANCE = 10  # px: buff que estava aqui na leitura anterior é o mesmo
 MAX_ENTRIES = 14
+EFFECTS_FILE = "efeitos.json"
 MAX_SAMPLES = 40
 RECENT_SECONDS = 3.0  # quanto tempo um ícone conta como "novo" à espera do nome
 _NAME = re.compile(r"^[A-Za-z][A-Za-z'’ -]{2,40}$")
@@ -199,6 +200,18 @@ class BuffLibrary:
         if self.match(sig) == name:
             return False
         self._entries.append((name, sig.astype(np.float32)))
+        self.save()
+        return True
+
+    def rename(self, old: str, new: str) -> None:
+        """Corrige um nome lido errado pelo OCR (editor de buffs)."""
+        self._entries = [(new if n == old else n, s) for n, s in self._entries]
+
+    def forget(self, name: str) -> None:
+        """Apaga um buff aprendido (editor de buffs)."""
+        self._entries = [(n, s) for n, s in self._entries if n != name]
+
+    def save(self) -> None:
         try:
             self.folder.mkdir(parents=True, exist_ok=True)
             data = [{"name": n, "sig": [round(float(v), 4) for v in s]} for n, s in self._entries]
@@ -207,25 +220,70 @@ class BuffLibrary:
             temp.replace(self._path)
         except OSError:
             pass
-        return True
 
 
 # --- quadro da missão ---
 
 
-def load_effects(path: Path) -> dict[str, str]:
-    """Tabela do jogador: nome do buff -> atributo que ele aumenta (efeitos.json).
+@dataclass(frozen=True)
+class Effect:
+    """O que o jogador cadastrou para um buff: atributo e, se marcado, que é debuff."""
 
-    Não existe fonte pública com o efeito de cada buff do HUD; o jogador preenche
-    o que quiser ver, ex.: {"Wellspring": "energia"}. Arquivo ausente = vazia.
-    """
+    attribute: str = ""
+    debuff: bool | None = None  # None = deixar a cor do ícone decidir
+
+
+def _effect(value: object) -> Effect | None:
+    if isinstance(value, str):  # formato antigo: {"Wellspring": "energia"}
+        return Effect(value)
+    if isinstance(value, dict):
+        attribute = value.get("attribute", "")
+        debuff = value.get("debuff")
+        return Effect(
+            attribute if isinstance(attribute, str) else "",
+            debuff if isinstance(debuff, bool) else None,
+        )
+    if isinstance(value, Effect):
+        return value
+    return None
+
+
+def read_effects_table(path: Path) -> list[tuple[str, Effect]]:
+    """efeitos.json como o jogador escreveu (nomes originais), para o editor."""
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {}
+        return []
     if not isinstance(raw, dict):
-        return {}
-    return {_key(k): str(v) for k, v in raw.items() if isinstance(k, str) and isinstance(v, str)}
+        return []
+    rows = []
+    for name, value in raw.items():
+        effect = _effect(value)
+        if isinstance(name, str) and name.strip() and effect is not None:
+            rows.append((name.strip(), effect))
+    return rows
+
+
+def load_effects(path: Path) -> dict[str, Effect]:
+    """Tabela do jogador: nome do buff -> Effect (efeitos.json, editada na janela "Buffs…").
+
+    Não existe fonte pública com o efeito de cada buff do HUD. Aceita o formato
+    antigo ({"Wellspring": "energia"}) e o novo ({"Wellspring": {"attribute":
+    "energia", "debuff": false}}). Arquivo ausente ou quebrado = vazia.
+    """
+    return {_key(name): effect for name, effect in read_effects_table(path)}
+
+
+def save_effects(path: Path, rows: list[tuple[str, Effect]]) -> None:
+    data = {
+        name: {"attribute": effect.attribute, **({"debuff": effect.debuff} if effect.debuff is not None else {})}
+        for name, effect in rows
+        if name.strip()
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    temp.replace(path)
 
 
 def _key(name: str) -> str:
@@ -250,9 +308,13 @@ class BuffBoard:
     não se perde mais. reset() zera a lista (missão nova).
     """
 
-    def __init__(self, library: BuffLibrary, effects: dict[str, str] | None = None) -> None:
+    def __init__(self, library: BuffLibrary, effects: dict | None = None, atlas=None) -> None:
+        """effects: nome normalizado -> Effect (ou texto, formato antigo).
+        atlas: ícones importados da wiki (core.wiki_icons.BuffAtlas), para dizer o
+        atributo de um buff pelo ícone, mesmo sem nome aprendido."""
         self.library = library
-        self.effects = effects or {}
+        self.effects = {k: e for k, v in (effects or {}).items() if (e := _effect(v)) is not None}
+        self.atlas = atlas
         self._entries: list[_Entry] = []
 
     def __len__(self) -> int:
@@ -260,6 +322,14 @@ class BuffBoard:
 
     def reset(self) -> None:
         self._entries = []
+
+    def _adopt(self, old: BuffBoard, names: set[str]) -> BuffBoard:
+        """Fica com a lista atual de outro quadro; nomes apagados no editor voltam a "?"."""
+        self._entries = old._entries
+        for entry in self._entries:
+            if entry.name and entry.name not in names:
+                entry.name = None
+        return self
 
     def deactivate_all(self) -> list[BuffView]:
         for entry in self._entries:
@@ -321,17 +391,26 @@ class BuffBoard:
         return best
 
     def views(self) -> list[BuffView]:
-        return [
-            BuffView(
-                e.name,
-                e.value if e.active else "",
-                e.badge if e.active else "",
-                e.active,
-                e.debuff,
-                self.effects.get(_key(e.name), "") if e.name else "",
+        views = []
+        for e in self._entries:
+            effect = self.effects.get(_key(e.name)) if e.name else None
+            icon = self.atlas.match(e.sig) if self.atlas is not None and len(self.atlas) else None
+            attribute = (effect.attribute if effect else "") or (icon.name if icon else "")
+            if effect is not None and effect.debuff is not None:
+                debuff = effect.debuff  # o jogador marcou
+            else:
+                debuff = e.debuff or bool(icon and icon.debuff)
+            views.append(
+                BuffView(
+                    e.name,
+                    e.value if e.active else "",
+                    e.badge if e.active else "",
+                    e.active,
+                    debuff,
+                    attribute if attribute != e.name else "",
+                )
             )
-            for e in self._entries
-        ]
+        return views
 
 
 # --- leitura ---
@@ -377,12 +456,13 @@ class BuffReader:
         interval: float = 1.0,
         clock: Callable[[], float] = time.monotonic,
         save_sample: Callable[[str, Image, Image], None] | None = None,
-        effects: dict[str, str] | None = None,
+        effects: dict | None = None,
+        atlas=None,
     ) -> None:
         self._grabber = grabber
         self._engine = engine
         self.library = library
-        self.board = BuffBoard(library, effects)
+        self.board = BuffBoard(library, effects, atlas)
         self._on_buffs = on_buffs
         self._interval = interval
         self._clock = clock
@@ -400,6 +480,13 @@ class BuffReader:
         self._previous = []
         self._recent = []
         self._detector.forget("buffs")
+
+    def reload(self, library: BuffLibrary, effects: dict, atlas) -> None:
+        """Nomes, efeitos e ícones da wiki editados na janela "Buffs…"."""
+        self.library = library
+        names = set(library.names())
+        self.board = BuffBoard(library, effects, atlas)._adopt(self.board, names)
+        self._publish(self.board.views())
 
     def reset(self) -> None:
         """Missão nova (ou volta para a nave): a lista começa do zero."""
