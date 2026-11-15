@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from core.codex import CardResult, CodexCard, CodexIndex, IndexEntry, Row, Source, pretty_place
-from ui.overlay import exclude_from_capture
+from ui.overlay import exclude_from_capture, include_in_capture
 from ui.style import BRIGHT, GOLD, MUTED, PLAT, ROLE_STYLE, TEXT, icon_pixmap, icon_uri
 from ui.trade import TRADE_STYLE
 
@@ -348,6 +348,11 @@ class CodexWindow(QWidget):
         super().showEvent(event)
         if self._hide_from_capture:
             exclude_from_capture(int(self.winId()))
+
+    def set_hide_from_capture(self, hide: bool) -> None:
+        self._hide_from_capture = hide
+        if self.isVisible():
+            (exclude_from_capture if hide else include_in_capture)(int(self.winId()))
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 (nome do Qt)
         if event.key() == Qt.Key.Key_Escape:
