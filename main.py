@@ -119,7 +119,7 @@ def start_mission_tracking(
     tray: TrayIcon,
     app: QApplication,
     on_reward_screen: Callable[[bool], None] | None = None,
-    on_new_mission: Callable[[], None] | None = None,
+    on_new_mission: Callable[[bool], None] | None = None,
 ) -> MissionController:
     """Liga mapa atual e recursos: dados em segundo plano, EE.log se calibrado."""
     matcher = MissionMatcher(config.eelog_mission_pattern, config.eelog_mission_end_pattern)
@@ -142,7 +142,7 @@ def start_mission_tracking(
         if not mission:
             signals.combat_changed.emit(False)  # voltou para a nave
         if on_new_mission is not None:
-            on_new_mission()  # missão nova ou volta para a nave: lista de buffs do zero
+            on_new_mission(bool(mission))  # lista de buffs do zero; na nave, painel some
         controller.mission_detected.emit(mission)
 
     toggles = tuple(
@@ -170,6 +170,10 @@ def start_mission_tracking(
         )
         app.aboutToQuit.connect(watcher.stop)
         watcher.start()
+        if on_new_mission is not None:
+            # Com o EE.log, começa "fora de missão": o painel de buffs só liga quando
+            # o log mostrar uma missão (o overlay costuma abrir com o jogador na nave).
+            on_new_mission(False)
     return controller
 
 

@@ -355,3 +355,40 @@ def test_panel_colors_and_amounts() -> None:
     assert lines[0] == [("Wellspring", "good"), (" ", ""), ("energia", ""), (" · ", "sep"), ("+36%", "plat")]
     assert lines[1][0] == ("Corrosivo", "bad")
     assert lines[2] == [("Roar", "muted"), (" ", ""), ("dano", "muted")]  # acabou: sem número
+
+
+def test_same_name_written_differently_is_one_buff(tmp_path: Path) -> None:
+    """Relato (v0.1.5): "InnerMight" e "Inner Might" viraram dois buffs no editor."""
+    image = blank()
+    draw(image, 20, "box")
+    draw(image, 60, "cross")
+    box, cross = (signature(image, slot) for slot in find_icons(image))
+    library = BuffLibrary(tmp_path)
+    library.learn("InnerMight", box)
+    library.learn("Inner Might", cross)  # outra amostra (ícone visto de outro jeito)
+    assert library.names() == ["Inner Might"]
+    assert BuffLibrary(tmp_path).names() == ["Inner Might"]  # e assim fica salvo
+    assert clean_name("MoltAugmented") == "Molt Augmented"
+
+
+def test_icon_extent_ignores_the_neighbor() -> None:
+    from core.buffs import icon_extent
+
+    image = blank()
+    draw(image, 100, "box")  # ícone de 20 px
+    image[6:26, 128:131] = CYAN  # ponta do vizinho a 8 px de distância
+    assert icon_extent(image, 112) == (100, 120)
+    assert icon_extent(image, 300) is None
+
+
+def test_total_bonus_by_stack(tmp_path: Path) -> None:
+    from core.buffs import BuffBoard, Effect, stacks_of, total_bonus
+
+    assert stacks_of("13,5", "x3") == 3 and stacks_of("x57", "") == 57 and stacks_of("12,3", "") is None
+    assert total_bonus("2%", 3) == "+6%" and total_bonus("2%", None) == "+2%" and total_bonus("?", 2) == ""
+    image = blank()
+    draw(image, 20, "box")
+    sig = signature(image, find_icons(image)[0])
+    board = BuffBoard(BuffLibrary(tmp_path), {"catseye": Effect("Critical Chance", False, "2%")})
+    view = board.update([(sig, "Cat's Eye", "13,5", "x3", False)])[0]
+    assert (view.total, view.attribute, view.value) == ("+6%", "Critical Chance", "13,5")
