@@ -1,0 +1,98 @@
+[
+{
+"uniqueName": "/Lotus/Types/Enemies/Infested/Vip/Avatars/GolemFullAvatar",
+"name": "Lephantis",
+"description": "Heavily armored",
+"health": 1200,
+"shield": 0,
+"armor": 0,
+"regionBits": 65536,
+"type": "Infestation",
+"imageName": "lephantis.png",
+"category": "Enemy",
+"tradable": false,
+"drops": [
+{
+"location": "Rebound",
+"type": "Mod Locations",
+"rarity": "Common",
+"chance": 0.37939999999999996
+},
+{
+"location": "Quick Return",
+"type": "Mod Locations",
+"rarity": "Common",
+"chance": 0.37939999999999996
+},
+{
+"location": "Spare Parts",
+"type": "Mod Locations",
+"rarity": "Uncommon",
+"chance": 0.2211
+},
+{
+"location": "Stabilizer",
+"type": "Mod Locations",
+"rarity": "Rare",
+"chance": 0.0201
+},
+{
+"location": "Lephantis",
+"type": "Enemy Mod Tables",
+"chance": null
+}
+],
+"resistances": [
+{
+"amount": 0,
+"type": "Shield",
+"affectors": [
+{
+"element": "None",
+"modifier": 0
+}
+]
+},
+{
+"amount": 0,
+"type": "Ferrite Armor",
+"affectors": [
+{
+"element": "None",
+"modifier": 0
+}
+]
+},
+{
+"amount": 1200,
+"type": "Fossilized",
+"affectors": [
+{
+"element": "Slash",
+"modifier": 0.5
+},
+{
+"element": "Blast",
+"modifier": 0.75
+},
+{
+"element": "Corrosive",
+"modifier": 0
+},
+{
+"element": "Cold",
+"modifier": -0.5
+},
+{
+"element": "Toxin",
+"modifier": -0.75
+},
+{
+"element": "Radiation",
+"modifier": 0
+}
+]
+}
+]
+}
+]

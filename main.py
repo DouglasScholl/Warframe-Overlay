@@ -19,9 +19,11 @@ import sys
 import threading
 from datetime import UTC, datetime, timedelta
 
+from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from config import DEFAULT_CONFIG, Config
+from core.codex import CodexClient, CodexContext, CodexLookup
 from core.drops import DropTableLoader, default_cache_dir
 from core.eelog import EELogTail, MissionMatcher, MissionWatcher, default_log_path
 from core.game_window import Rect, find_game_rect, to_logical
@@ -40,6 +42,7 @@ from core.worldstate import (
     WorldStateClient,
     WorldStatePoller,
 )
+from ui.codex import CodexWindow
 from ui.cursor import CursorTracker
 from ui.hotkey import GlobalHotkey
 from ui.mission import MissionController
@@ -181,6 +184,41 @@ def start_trade(
     app.aboutToQuit.connect(hotkey.unregister)
 
 
+def start_codex(
+    config: Config, signals: OverlaySignals, app: QApplication, market: MarketClient
+) -> None:
+    """Codex: janela aberta pelo atalho; a rede só começa na primeira vez."""
+    window = CodexWindow(config.hide_from_capture)
+
+    def prepare(context: CodexContext) -> None:
+        # Recompensas de missão e recursos por planeta: do cache em disco quando possível.
+        context.drops = DropTableLoader(default_cache_dir()).load().table
+        context.resources = ResourcesLoader(default_cache_dir()).load().resources
+
+    lookup = CodexLookup(
+        CodexClient(default_cache_dir()),
+        signals.codex_index_changed.emit,
+        signals.codex_card_changed.emit,
+        prepare,
+        market,
+    )
+    signals.codex_index_changed.connect(window.set_index)
+    signals.codex_card_changed.connect(window.show_card)
+    window.card_requested.connect(lookup.request)
+    app.aboutToQuit.connect(lookup.stop)
+
+    def toggle() -> None:
+        if lookup.ident is None:  # ainda não iniciada
+            lookup.start()
+        window.toggle()
+
+    hotkey = GlobalHotkey(config.codex_hotkey, parent=app)
+    hotkey.activated.connect(toggle)
+    if not hotkey.register():
+        logging.getLogger(__name__).info("codex sem atalho (%s)", config.codex_hotkey)
+    app.aboutToQuit.connect(hotkey.unregister)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     demo = "--demo" in args
@@ -224,8 +262,16 @@ def main(argv: list[str] | None = None) -> int:
         start_screen_reading(config, signals, app, market)
         if config.trade_hotkey:
             start_trade(config, signals, app, market)
+        if config.codex_hotkey:
+            start_codex(config, signals, app, market)
     tracker.start()
-    return app.exec()
+    code = app.exec()
+    # Fecha as janelas antes do QApplication sumir; se o coletor do Python as
+    # apagar depois dele, o processo cai na saída.
+    for widget in QApplication.topLevelWidgets():
+        widget.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    return code
 
 
 if __name__ == "__main__":
