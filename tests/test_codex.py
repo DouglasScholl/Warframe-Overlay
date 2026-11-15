@@ -196,6 +196,9 @@ class FakeMarket:
     def lowest_sell(self, item: MarketItem) -> ItemPrice:
         return ItemPrice(item.name, 42)
 
+    def trading_tax(self, item: MarketItem) -> int | None:
+        return 6000
+
 
 def test_lookup_adds_market_price_and_answers_latest_request(tmp_path: Path) -> None:
     nikana_url = "https://api.warframestat.us/items/search/Nikana%20Prime?language=en"
@@ -217,3 +220,4 @@ def test_lookup_adds_market_price_and_answers_latest_request(tmp_path: Path) -> 
     lookup.stop()
     lookup.join(5)
     assert prepared and results[0].price == ItemPrice("Nikana Prime Set", 42)
+    assert results[0].tax == 6000

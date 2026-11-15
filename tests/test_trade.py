@@ -48,6 +48,9 @@ class FakeClient:
         self.calls.append((item, rank))
         return OffersResult(item, rank, (SellOffer("Player0", 70, 1, rank, True),))
 
+    def trading_tax(self, item: MarketItem) -> int | None:
+        return 1000000
+
 
 def test_lookup_loads_items_then_answers_only_the_latest_request() -> None:
     client = FakeClient()
@@ -71,6 +74,7 @@ def test_lookup_loads_items_then_answers_only_the_latest_request() -> None:
     assert len(items) == 1 and len(items[0]) == 2
     assert client.calls == [(FLOW, 10)]
     assert results[0].offers[0].rank == 10
+    assert results[0].tax == 1000000
 
 
 def test_window_flow_search_choose_and_copy(qapp) -> None:
@@ -96,7 +100,8 @@ def test_window_flow_search_choose_and_copy(qapp) -> None:
     assert window.offer_texts() == []  # resposta de uma busca anterior
 
     offers = (SellOffer("Player0", 70, 2, 10, True), SellOffer("Player1", 75, 1, 10, False))
-    window.show_offers(OffersResult(FLOW, 10, offers))
+    window.show_offers(OffersResult(FLOW, 10, offers, tax=1000000))
+    assert window.tax_text() == "Taxa de troca: 1.000.000 créditos"
     assert window.offer_texts() == [
         "70p · Player0 · x2 · R10",
         "75p · Player1 · x1 · R10 · no site",
@@ -124,3 +129,4 @@ def test_window_shows_errors_and_empty_results(qapp) -> None:
     assert window.status_text() == "⚠ tempo esgotado"
     window.show_offers(OffersResult(SET, None, ()))
     assert window.status_text() == "Ninguém online vendendo agora."
+    assert window.tax_text() == ""  # sem taxa conhecida, sem linha

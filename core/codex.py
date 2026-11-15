@@ -636,6 +636,7 @@ class CardResult:
     card: CodexCard | None
     error: str | None = None
     price: ItemPrice | None = None
+    tax: int | None = None  # taxa de troca em créditos (warframe.market)
 
 
 class CodexClient:
@@ -751,4 +752,10 @@ class CodexLookup(threading.Thread):
         item = self._market_items.find(result.card.market_name) if self._market_items else None
         if item is None:
             return result
-        return CardResult(result.entry, result.card, result.error, self._market.lowest_sell(item))
+        return CardResult(
+            result.entry,
+            result.card,
+            result.error,
+            self._market.lowest_sell(item),
+            self._market.trading_tax(item),
+        )

@@ -87,6 +87,7 @@ Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e pr
 
 ## Pendências técnicas
 
+- **Taxa de troca**: vem do campo `tradingTax` da ficha do item no warframe.market (uma requisição a mais por item, guardada em memória). Para mods e arcanos o valor muda com o rank no jogo, e não está claro qual rank o market informa; conferir no jogo.
 - **Consulta de compra**: só vendedores (comprar). Vendedores "no site" estão online no market mas fora do jogo, e o whisper pode não chegar. O formato do whisper não foi conferido com o site (o proxy da nuvem bloqueia warframe.market).
 - **Codex**: só o que está nos dados do WFCD. Sem dicas de build ou estratégia (isso só na wiki, que não é consultada). Relíquias "vaulted" são deduzidas pela ausência na tabela de missões. Drops de peças mostram as 4 maiores chances; listas, as 8 maiores. Alguns textos genéricos do jogo aparecem como estão ("A prime weapon-crafting component.").
 - **Atalho global**: enquanto o overlay roda, a combinação deixa de chegar ao jogo. Se outro programa já tiver registrado a mesma, o atalho fica desligado (aviso no console) e a bandeja continua funcionando.
