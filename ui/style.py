@@ -13,7 +13,7 @@ from functools import cache
 from html import escape
 
 from PySide6.QtCore import QBuffer, QByteArray, QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QPolygonF
+from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPixmap, QPolygonF
 
 # --- cores ---
 
@@ -170,17 +170,23 @@ _DRAWERS = {
 
 
 @cache
-def icon_pixmap(name: str) -> QPixmap:
-    """Ícone em 2x com devicePixelRatio 2 (exibido com ICON_PX pixels lógicos)."""
+def _icon_image(name: str) -> QImage:
+    # QImage, não QPixmap, no cache: um QPixmap global destruído depois do
+    # QApplication derruba o processo na saída.
     size = ICON_PX * _SCALE
-    pixmap = QPixmap(size, size)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(pixmap)
+    image = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     _DRAWERS[name](painter)
     painter.end()
-    pixmap.setDevicePixelRatio(_SCALE)
-    return pixmap
+    image.setDevicePixelRatio(_SCALE)
+    return image
+
+
+def icon_pixmap(name: str) -> QPixmap:
+    """Ícone em 2x com devicePixelRatio 2 (exibido com ICON_PX pixels lógicos)."""
+    return QPixmap.fromImage(_icon_image(name))
 
 
 @cache
@@ -189,7 +195,7 @@ def icon_uri(name: str) -> str:
     data = QByteArray()
     buffer = QBuffer(data)
     buffer.open(QBuffer.OpenModeFlag.WriteOnly)
-    icon_pixmap(name).save(buffer, "PNG")
+    _icon_image(name).save(buffer, "PNG")
     return "data:image/png;base64," + bytes(data.toBase64()).decode()
 
 
