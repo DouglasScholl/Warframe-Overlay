@@ -30,9 +30,15 @@ from core.ocr import LineReader, RegionGrabber, TextLine
 from core.screen import ChangeDetector, Image
 
 # Fileira de ícones (com o número embaixo e o selo em cima) e a faixa do nome.
-BUFF_ROW_REGION = Region(0.55, 0.025, 0.335, 0.07)
-BUFF_NAME_REGION = Region(0.62, 0.093, 0.265, 0.03)
-ICON_BAND = 0.62  # parte de cima da fileira onde ficam os ícones (o resto é o número)
+# Calibrado com um print real em 1440x900 (2026-11-15): 7 buffs de x 997 a 1275,
+# ícones em y 40-60, números em y 60-77, nome ("Wellspring") em y 85-97. O placar
+# do jogador começa em x ~1296 e fica de fora.
+BUFF_ROW_REGION = Region(0.55, 0.025, 0.343, 0.07)
+BUFF_NAME_REGION = Region(0.62, 0.093, 0.273, 0.03)
+ICON_BAND = 0.48  # parte de cima da fileira com os ícones; abaixo, os números
+BADGE_BAND = 0.42  # selos ("x3", "120%") ficam acima disto
+SLOT_HALF = 14  # meia largura de um ícone, em pixels (1440x900)
+_TOKEN = re.compile(r"[x×]?\d+(?:[.,]\d)?%?")  # o HUD mostra uma casa decimal só
 MIN_ICON_PX, MAX_ICON_PX = 8, 48
 SIGNATURE_PX = 16
 MATCH_THRESHOLD = 0.80
@@ -59,13 +65,17 @@ def icon_mask(image: Image) -> np.ndarray:
     b = image[:, :, 0].astype(np.int16)
     g = image[:, :, 1].astype(np.int16)
     r = image[:, :, 2].astype(np.int16)
-    return (b > 140) & (g > 110) & (r < 130) & (b - r > 60)
+    # Calibrado no print real: ícones de traço fino chegam a B ~100, G ~90.
+    return (b > 100) & (g > 80) & (r < 140) & (b - r > 45)
 
 
-def find_icons(image: Image, gap: int = 4) -> list[tuple[int, int]]:
-    """Colunas (x0, x1) de cada ícone na faixa de cima da fileira, da esquerda para a direita."""
+def find_icons(image: Image, gap: int = 6) -> list[tuple[int, int]]:
+    """Colunas (x0, x1) de cada ícone pela cor, da esquerda para a direita.
+
+    Reforço para ícones sem número; a posição principal vem dos números (find_slots).
+    """
     band = icon_mask(image[: max(1, round(image.shape[0] * ICON_BAND))])
-    columns = np.flatnonzero(band.sum(axis=0) >= 2)
+    columns = np.flatnonzero(band.sum(axis=0) >= 1)
     slots: list[tuple[int, int]] = []
     for x in columns:
         if slots and x - slots[-1][1] <= gap:
@@ -76,11 +86,14 @@ def find_icons(image: Image, gap: int = 4) -> list[tuple[int, int]]:
 
 
 def signature(image: Image, slot: tuple[int, int]) -> np.ndarray:
-    """Assinatura do ícone: a máscara azul recortada e reduzida para 16x16, normalizada."""
+    """Assinatura do ícone: a máscara azul recortada no desenho e reduzida para 16x16, normalizada."""
     band = icon_mask(image[: max(1, round(image.shape[0] * ICON_BAND)), slot[0] : slot[1]])
+    # Recorta pelo desenho nos dois eixos: o mesmo ícone dá a mesma assinatura
+    # venha a faixa do número (mais larga) ou da cor (justa).
     rows = np.flatnonzero(band.any(axis=1))
-    if rows.size:
-        band = band[rows[0] : rows[-1] + 1]
+    cols = np.flatnonzero(band.any(axis=0))
+    if rows.size and cols.size:
+        band = band[rows[0] : rows[-1] + 1, cols[0] : cols[-1] + 1]
     h, w = band.shape
     ys = (np.arange(SIGNATURE_PX) * h // SIGNATURE_PX).clip(0, h - 1)
     xs = (np.arange(SIGNATURE_PX) * w // SIGNATURE_PX).clip(0, w - 1)
@@ -88,6 +101,37 @@ def signature(image: Image, slot: tuple[int, int]) -> np.ndarray:
     small -= small.mean()
     norm = float(np.linalg.norm(small))
     return small / norm if norm else small
+
+
+def value_tokens(lines: list[TextLine], height: int) -> list[tuple[float, str]]:
+    """Números embaixo dos ícones, com a posição x do centro de cada um.
+
+    O OCR costuma juntar vários números numa linha só ("27,012,318,3 36%"): eles
+    são separados pela regra de formato e a posição sai da fração do texto.
+    """
+    tokens = []
+    for line in lines:
+        if _center_y(line) < height * ICON_BAND or not line.text:
+            continue
+        size = len(line.text)
+        for match in _TOKEN.finditer(line.text):
+            middle = (match.start() + match.end()) / 2
+            tokens.append((line.box.left + line.box.width * middle / size, match.group()))
+    return sorted(tokens)
+
+
+def find_slots(image: Image, lines: list[TextLine]) -> list[tuple[int, int, str]]:
+    """(x0, x1, número) de cada buff: pelos números lidos e, sem número, pela cor do ícone."""
+    width = image.shape[1]
+    slots = [
+        (max(0, round(x - SLOT_HALF)), min(width, round(x + SLOT_HALF)), text)
+        for x, text in value_tokens(lines, image.shape[0])
+    ]
+    for a, b in find_icons(image):
+        center = (a + b) / 2
+        if all(abs(center - (x0 + x1) / 2) > SLOT_HALF for x0, x1, _ in slots):
+            slots.append((a, b, ""))
+    return sorted(slots)
 
 
 def similarity(a: np.ndarray, b: np.ndarray) -> float:
@@ -149,6 +193,17 @@ def clean_name(text: str) -> str | None:
     return text if _NAME.match(text) else None
 
 
+def read_name(engine: LineReader, image: Image) -> str | None:
+    """Nome do buff na faixa abaixo da fileira: a linha válida mais confiável.
+
+    Ler por linhas evita lixo grudado: no print real, a leitura do texto inteiro
+    deu "iyrwellspring" e a melhor linha deu "Wellspring" (99%).
+    """
+    names = [(line.score, clean_name(line.text)) for line in engine.read_preprocessed(image)]
+    valid = [(score, name) for score, name in names if name]
+    return max(valid)[1] if valid else None
+
+
 def _center_x(line: TextLine) -> float:
     return line.box.left + line.box.width / 2
 
@@ -207,12 +262,13 @@ class BuffReader:
             if self._recent:
                 self._learn(row, game)  # o nome pode aparecer depois do ícone
             return
-        slots = find_icons(row)
+        lines = self._engine.read_preprocessed(row)
+        slots = find_slots(row, lines)
         if not slots:
             self._publish([])
             self._previous = []
             return
-        sigs = [signature(row, slot) for slot in slots]
+        sigs = [signature(row, (x0, x1)) for x0, x1, _ in slots]
         self._recent = [(t, sig) for t, sig in self._recent if now - t <= RECENT_SECONDS]
         for sig in sigs:
             if all(similarity(sig, old) < SAME_ICON_THRESHOLD for old in self._previous):
@@ -220,14 +276,15 @@ class BuffReader:
         self._previous = sigs
         if self._recent:
             self._learn(row, game)
-        lines = self._engine.read_preprocessed(row)
-        band_y = row.shape[0] * ICON_BAND
+        badge_y = row.shape[0] * BADGE_BAND
         views = []
-        for slot, sig in zip(slots, sigs):
-            near = [ln for ln in lines if slot[0] - 6 <= _center_x(ln) <= slot[1] + 6]
-            value = " ".join(ln.text for ln in near if _center_y(ln) >= band_y)
-            badge = " ".join(ln.text for ln in near if _center_y(ln) < band_y * 0.5)
-            views.append(BuffView(self.library.match(sig), value.strip(), badge.strip()))
+        for (x0, x1, value), sig in zip(slots, sigs):
+            # O selo fica no alto, à direita do ícone.
+            badge = " ".join(
+                ln.text for ln in lines
+                if _center_y(ln) < badge_y and x0 - 4 <= _center_x(ln) <= x1 + 12
+            )
+            views.append(BuffView(self.library.match(sig), value, badge.strip()))
         self._publish(views)
 
     def _learn(self, row: Image, game: Rect) -> None:
@@ -235,7 +292,7 @@ class BuffReader:
         image = self._grabber.capture_region(BUFF_NAME_REGION, game)
         if not self._detector.changed("buff-name", image):
             return
-        name = clean_name(self._engine.read_text(image))
+        name = read_name(self._engine, image)
         if name is None or name == self._last_name:
             return
         self._last_name = name
@@ -309,7 +366,7 @@ def save_diagnostic(grabber: RegionGrabber, engine: LineReader, game: Rect, fold
             {"text": ln.text, "box": [ln.box.left, ln.box.top, ln.box.width, ln.box.height]}
             for ln in lines
         ],
-        "ocr_name": engine.read_text(name),
+        "ocr_name": read_name(engine, name),
     }
     (out / "info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
     return out

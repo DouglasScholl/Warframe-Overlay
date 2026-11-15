@@ -389,7 +389,11 @@ def main(argv: list[str] | None = None) -> int:
         poller.start()
         market = MarketClient(default_cache_dir())  # um cliente só: limite de 3 req/s no total
         screen = start_screen_reading(config, signals, app, market)
-        tray.diagnostic_requested.connect(lambda: screen.request_diagnostic(signals.message.emit))
+        def diagnostic() -> None:
+            signals.message.emit("Volte para o jogo: o HUD será capturado em 5 segundos.")
+            screen.request_diagnostic(signals.message.emit)
+
+        tray.diagnostic_requested.connect(diagnostic)
         start_mission_tracking(config, signals, tray, app, screen.set_reward_screen)
         if config.trade_hotkey:
             capture_windows.append(start_trade(config, signals, app, market))

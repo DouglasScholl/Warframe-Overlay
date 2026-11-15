@@ -103,6 +103,8 @@ class FakeEngine:
         return self.name_text
 
     def read_preprocessed(self, image) -> list[TextLine]:
+        if image.shape[0] == 10:  # faixa do nome (as fileiras dos testes têm outra altura)
+            return [line(self.name_text, 0, 0)] if self.name_text else []
         self.reads += 1
         return self.lines
 
@@ -192,6 +194,8 @@ def test_diagnostic_saves_hud_crops_and_info(tmp_path: Path) -> None:
 
     class Grabber:
         def capture_region(self, region, bounds=None):
+            if region == BUFF_NAME_REGION:
+                return np.zeros((10, 50, 3), np.uint8)
             image = blank(400, 80)
             if region == BUFF_ROW_REGION:
                 draw(image, 20, "box")
@@ -226,3 +230,42 @@ def test_capture_toggle_is_safe_outside_windows(qapp) -> None:
     overlay = OverlayWindow(hide_from_capture=True)
     overlay.set_hide_from_capture(False)
     overlay.set_hide_from_capture(True)
+
+
+# Saída real do OCR na fileira de buffs (print em 1440x900, 2026-11-15, 7 buffs).
+# Só texto e posição; nenhuma imagem do jogo no repositório.
+REAL_ROW = [
+    TextLine(item["text"], item["score"], Rect(*item["box"]))
+    for item in __import__("json").loads(
+        (Path(__file__).parent / "fixtures" / "ocr_buff_row_print.json").read_text(encoding="utf-8")
+    )
+]
+
+
+def test_value_tokens_split_numbers_the_ocr_glued_together() -> None:
+    from core.buffs import value_tokens
+
+    tokens = value_tokens(REAL_ROW, 63)
+    assert [t for _, t in tokens] == ["27,0", "12,3", "18,3", "36%", "x10", "0,5", "24,5"]
+    # Centro de cada ícone no print (x absoluto - 792 da região): 1011, 1049, 1086, 1132, 1172, 1216, 1260.
+    expected = [219, 257, 294, 340, 380, 424, 468]
+    assert [round(x) for x, _ in tokens] == pytest.approx(expected, abs=12)
+
+
+def test_slots_come_from_numbers_and_badges_stay_apart(tmp_path: Path) -> None:
+    from core.buffs import find_slots
+
+    image = np.zeros((63, 494, 3), np.uint8)
+    slots = find_slots(image, REAL_ROW)
+    assert [v for _, _, v in slots] == ["27,0", "12,3", "18,3", "36%", "x10", "0,5", "24,5"]
+
+    class Grabber:
+        def capture_region(self, region, bounds=None):
+            return image if region == BUFF_ROW_REGION else np.zeros((10, 50, 3), np.uint8)
+
+    engine = FakeEngine()
+    engine.lines = REAL_ROW
+    shown: list[list[BuffView]] = []
+    BuffReader(Grabber(), engine, BuffLibrary(tmp_path), shown.append).step(GAME)
+    assert shown[-1][0] == BuffView(None, "27,0", "120%")
+    assert [b.value for b in shown[-1]] == ["27,0", "12,3", "18,3", "36%", "x10", "0,5", "24,5"]
