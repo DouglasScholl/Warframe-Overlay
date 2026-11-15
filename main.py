@@ -206,7 +206,7 @@ def start_screen_reading(
 
 def start_trade(
     config: Config, signals: OverlaySignals, app: QApplication, client: MarketClient
-) -> None:
+) -> TradeWindow:
     """Consulta de compra: janela aberta pelo atalho; a rede só começa na primeira vez."""
     window = TradeWindow(config.whisper_template, config.hide_from_capture)
     lookup = TradeLookup(client, signals.trade_items_changed.emit, signals.trade_offers_changed.emit)
@@ -225,11 +225,12 @@ def start_trade(
     if not hotkey.register():
         logging.getLogger(__name__).info("consulta de compra sem atalho (%s)", config.trade_hotkey)
     app.aboutToQuit.connect(hotkey.unregister)
+    return window
 
 
 def start_codex(
     config: Config, signals: OverlaySignals, app: QApplication, market: MarketClient
-) -> None:
+) -> CodexWindow:
     """Codex: janela aberta pelo atalho; a rede só começa na primeira vez."""
     window = CodexWindow(config.hide_from_capture)
 
@@ -260,6 +261,7 @@ def start_codex(
     if not hotkey.register():
         logging.getLogger(__name__).info("codex sem atalho (%s)", config.codex_hotkey)
     app.aboutToQuit.connect(hotkey.unregister)
+    return window
 
 
 def log_path() -> Path:
@@ -344,7 +346,11 @@ def main(argv: list[str] | None = None) -> int:
         overlay.set_panel_enabled(key, settings.panel_enabled(key))
     settings_window = SettingsWindow(settings, overlay.set_panel_enabled)
 
+    capture_windows: list = [overlay]  # janelas que seguem a opção "esconder dos prints"
+
     def on_saved(new: UserSettings) -> None:
+        for window in capture_windows:
+            window.set_hide_from_capture(new.hide_from_capture and not demo)
         try:
             save_settings(new, settings_path)
         except OSError:
@@ -354,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
 
     tray = TrayIcon(overlay)
     tray.settings_requested.connect(settings_window.open)
+    signals.message.connect(lambda text: tray.showMessage("WF Overlay", text, make_icon(), 10000))
     if QSystemTrayIcon.isSystemTrayAvailable():
         tray.show()
         if first_run and not demo:
@@ -382,11 +389,12 @@ def main(argv: list[str] | None = None) -> int:
         poller.start()
         market = MarketClient(default_cache_dir())  # um cliente só: limite de 3 req/s no total
         screen = start_screen_reading(config, signals, app, market)
+        tray.diagnostic_requested.connect(lambda: screen.request_diagnostic(signals.message.emit))
         start_mission_tracking(config, signals, tray, app, screen.set_reward_screen)
         if config.trade_hotkey:
-            start_trade(config, signals, app, market)
+            capture_windows.append(start_trade(config, signals, app, market))
         if config.codex_hotkey:
-            start_codex(config, signals, app, market)
+            capture_windows.append(start_codex(config, signals, app, market))
     tracker.start()
     code = app.exec()
     # Fecha as janelas antes do QApplication sumir; se o coletor do Python as

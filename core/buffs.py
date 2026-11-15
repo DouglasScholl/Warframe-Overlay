@@ -271,3 +271,45 @@ def sample_saver(folder: Path, limit: int = MAX_SAMPLES) -> Callable[[str, Image
             pass
 
     return save
+
+
+# --- diagnóstico (menu da bandeja) ---
+
+# Faixa do alto da tela com a fileira de buffs, sem a lista de nicks do squad
+# (que fica além de 90% da largura).
+DIAGNOSTIC_REGION = Region(0.45, 0.0, 0.45, 0.2)
+
+
+def save_diagnostic(grabber: RegionGrabber, engine: LineReader, game: Rect, folder: Path) -> Path:
+    """Grava o que o leitor de buffs vê agora, para calibrar as regiões.
+
+    Arquivos: hud.png (faixa do HUD), row.png e name.png (regiões lidas),
+    row_mask.png (pixels considerados ícone) e info.json (ícones achados e OCR).
+    Levanta OSError se não conseguir gravar.
+    """
+    import cv2
+
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    out = folder / stamp
+    out.mkdir(parents=True, exist_ok=True)
+    hud = grabber.capture_region(DIAGNOSTIC_REGION, game)
+    row = grabber.capture_region(BUFF_ROW_REGION, game)
+    name = grabber.capture_region(BUFF_NAME_REGION, game)
+    mask = icon_mask(row).astype(np.uint8) * 255
+    for file, image in (("hud.png", hud), ("row.png", row), ("name.png", name), ("row_mask.png", mask)):
+        if not cv2.imwrite(str(out / file), image):
+            raise OSError(f"não foi possível gravar {file}")
+    lines = engine.read_preprocessed(row)
+    info = {
+        "game": [game.left, game.top, game.width, game.height],
+        "row_region": [BUFF_ROW_REGION.x, BUFF_ROW_REGION.y, BUFF_ROW_REGION.w, BUFF_ROW_REGION.h],
+        "row_size": [int(row.shape[1]), int(row.shape[0])],
+        "icons": [list(slot) for slot in find_icons(row)],
+        "ocr_row": [
+            {"text": ln.text, "box": [ln.box.left, ln.box.top, ln.box.width, ln.box.height]}
+            for ln in lines
+        ],
+        "ocr_name": engine.read_text(name),
+    }
+    (out / "info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
+    return out
