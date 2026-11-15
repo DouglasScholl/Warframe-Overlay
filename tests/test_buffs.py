@@ -143,11 +143,8 @@ def test_learns_a_new_icon_when_its_name_shows_up_then_recognizes_it(tmp_path: P
 
     # Mais tarde, o mesmo ícone em outra posição, sem nome escrito: reconhecido.
     h.frame([(100, "cross")], lines=[line("9,1", 102, 44), line("x2", 102, 0)])
-    # O ícone "box" acabou: continua na lista, inativo, no mesmo lugar.
-    assert h.shown[-1] == [
-        BuffView(None, active=False),
-        BuffView("Molt Augmented", "9,1", "x2"),
-    ]
+    # O "box" acabou sem nunca ter nome: sai da lista ("?" que some não volta a ser reconhecido).
+    assert h.shown[-1] == [BuffView("Molt Augmented", "9,1", "x2")]
     assert BuffLibrary(tmp_path).names() == ["Molt Augmented"]
 
 
@@ -165,16 +162,32 @@ def test_two_new_icons_at_once_are_not_learned(tmp_path: Path) -> None:
     assert h.samples == [] and len(h.reader.library) == 0
 
 
-def test_expired_buffs_stay_inactive_until_the_mission_changes(tmp_path: Path) -> None:
+def test_named_buffs_stay_inactive_until_the_mission_changes(tmp_path: Path) -> None:
     h = Harness(tmp_path)
     h.frame([(20, "box")])
+    h.frame([(20, "box"), (60, "cross")], name="Molt Augmented")
     h.frame([])
-    assert h.shown[-1] == [BuffView(None, active=False)]
+    assert h.shown[-1] == [BuffView("Molt Augmented", active=False)]  # o "?" do box sumiu
     reads = h.engine.reads
     h.frame([])
     assert h.engine.reads == reads  # imagem igual: nada de OCR
     h.reader.reset()
     assert h.shown[-1] == []
+
+
+def test_one_noisy_buff_does_not_grow_the_list(tmp_path: Path) -> None:
+    """Caso real (v0.1.3): um buff só, e a lista chegou a 17 "?" porque cada leitura,
+    com o cenário mudando atrás do ícone, virava um buff novo."""
+    rng = np.random.default_rng(7)
+    h = Harness(tmp_path)
+    for _ in range(20):
+        row = blank()
+        draw(row, 200, "cross")
+        noise = rng.integers(-40, 41, row.shape)
+        h.grabber.row = np.clip(row.astype(int) + noise, 0, 255).astype(np.uint8)
+        h.now += 1.0
+        h.reader.step(GAME)
+    assert len(h.shown[-1]) == 1 and h.shown[-1][0].active
 
 
 def test_board_keeps_order_names_and_reactivates(tmp_path: Path) -> None:
@@ -197,7 +210,7 @@ def test_board_keeps_order_names_and_reactivates(tmp_path: Path) -> None:
 
     views = board.update([(box, None, "40%", "", False)])  # voltou, nome não se perde
     assert (views[0].name, views[0].active, views[0].value) == ("Wellspring", True, "40%")
-    assert [v.active for v in views] == [True, False, False]
+    assert [v.active for v in views] == [True]  # os "?" que sumiram saíram da lista
 
 
 def test_effects_file(tmp_path: Path) -> None:
