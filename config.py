@@ -86,6 +86,8 @@ class Config:
         o overlay roda, o jogo não recebe essa combinação. None desliga.
     trade_hotkey: atalho global que abre/fecha a consulta de compra no
         warframe.market (mesmas regras do toggle_hotkey). None desliga.
+    codex_hotkey: atalho global que abre/fecha o codex (guia de itens, drops e
+        missões). Mesmas regras dos outros atalhos. None desliga.
     whisper_template: mensagem copiada ao clicar em um vendedor, com {user},
         {item} e {platinum}. Itens com rank recebem "(rank N)" no nome.
     """
@@ -101,6 +103,7 @@ class Config:
     eelog_mission_end_pattern: str | None = EELOG_MISSION_END_PATTERN
     toggle_hotkey: str | None = "Ctrl+Shift+O"
     trade_hotkey: str | None = "Ctrl+Shift+M"
+    codex_hotkey: str | None = "Ctrl+Shift+I"
     whisper_template: str = DEFAULT_WHISPER_TEMPLATE
 
     def __post_init__(self) -> None:
@@ -116,9 +119,13 @@ class Config:
             compile_mission_pattern(self.eelog_mission_pattern)
         if self.eelog_mission_end_pattern is not None:
             compile_pattern(self.eelog_mission_end_pattern)
-        hotkeys = [key for key in (self.toggle_hotkey, self.trade_hotkey) if key is not None]
+        hotkeys = [
+            key
+            for key in (self.toggle_hotkey, self.trade_hotkey, self.codex_hotkey)
+            if key is not None
+        ]
         if len({parse_hotkey(key) for key in hotkeys}) != len(hotkeys):
-            raise ValueError("toggle_hotkey e trade_hotkey não podem ser iguais")
+            raise ValueError("os atalhos (toggle, trade e codex) precisam ser diferentes")
         check_template(self.whisper_template)
 
 

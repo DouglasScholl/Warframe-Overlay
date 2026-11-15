@@ -1,0 +1,109 @@
+[
+{
+"name": "Alloy Plate",
+"type": "Resource",
+"category": "Misc"
+},
+{
+"name": "Arcane Energize",
+"type": "Warframe Arcane",
+"category": "Arcanes"
+},
+{
+"name": "Bronze Rhino Helmet",
+"type": "Skin",
+"category": "Skins"
+},
+{
+"name": "Elion",
+"systemName": "Mercury",
+"type": "Node",
+"category": "Node"
+},
+{
+"name": "Ferrite",
+"type": "Misc",
+"category": "Misc"
+},
+{
+"name": "Hydron",
+"systemName": "Sedna",
+"type": "Node",
+"category": "Node"
+},
+{
+"name": "Kuva Bramma",
+"type": "Bow",
+"category": "Primary"
+},
+{
+"name": "Lephantis",
+"type": "Infestation",
+"category": "Enemy"
+},
+{
+"name": "Monotone Rhino Glyph",
+"type": "Glyph",
+"category": "Glyphs"
+},
+{
+"name": "Neo C7 Exceptional",
+"type": "Relic",
+"category": "Relics"
+},
+{
+"name": "Neo C7 Flawless",
+"type": "Relic",
+"category": "Relics"
+},
+{
+"name": "Neo C7 Intact",
+"type": "Relic",
+"category": "Relics"
+},
+{
+"name": "Neo C7 Radiant",
+"type": "Relic",
+"category": "Relics"
+},
+{
+"name": "Neurodes",
+"type": "Misc",
+"category": "Misc"
+},
+{
+"name": "Nikana Prime",
+"type": "Melee",
+"category": "Melee"
+},
+{
+"name": "Orokin Cell",
+"type": "Resource",
+"category": "Misc"
+},
+{
+"name": "Rhino",
+"type": "Warframe",
+"category": "Warframes"
+},
+{
+"name": "Rhino Prime",
+"type": "Warframe",
+"category": "Warframes"
+},
+{
+"name": "Serration",
+"type": "Primary Mod",
+"category": "Mods"
+},
+{
+"name": "Serration",
+"type": "Primary Mod",
+"category": "Mods"
+},
+{
+"name": "Serration",
+"type": "Primary Mod",
+"category": "Mods"
+}
+]
