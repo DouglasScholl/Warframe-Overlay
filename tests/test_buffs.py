@@ -213,15 +213,33 @@ def test_board_keeps_order_names_and_reactivates(tmp_path: Path) -> None:
     assert [v.active for v in views] == [True]  # os "?" que sumiram saíram da lista
 
 
-def test_effects_file(tmp_path: Path) -> None:
-    from core.buffs import load_effects
+def test_effects_file_old_and_new_format(tmp_path: Path) -> None:
+    from core.buffs import Effect, load_effects, read_effects_table, save_effects
 
     path = tmp_path / "efeitos.json"
     assert load_effects(path) == {}
     path.write_text('{"Molt Augmented": "força de habilidade", "x": 3}', encoding="utf-8")
-    assert load_effects(path) == {"moltaugmented": "força de habilidade"}
+    assert load_effects(path) == {"moltaugmented": Effect("força de habilidade")}
+    save_effects(path, [("Wellspring", Effect("energia", False)), ("Corrosivo", Effect("armadura", True))])
+    assert read_effects_table(path) == [("Wellspring", Effect("energia", False)), ("Corrosivo", Effect("armadura", True))]
     path.write_text("{quebrado", encoding="utf-8")
     assert load_effects(path) == {}
+
+
+def test_board_uses_wiki_atlas_and_player_marks(tmp_path: Path) -> None:
+    from core.buffs import BuffBoard, Effect
+    from core.wiki_icons import AtlasEntry, BuffAtlas
+
+    image = blank()
+    draw(image, 20, "box")
+    draw(image, 60, "cross")
+    box, cross = (signature(image, slot) for slot in find_icons(image))
+    atlas = BuffAtlas([AtlasEntry("Critical Hit Chance", False, box), AtlasEntry("Cold", True, cross)])
+    board = BuffBoard(BuffLibrary(tmp_path), {"wellspring": Effect("energia", False)}, atlas)
+    views = board.update([(box, None, "12,3", "", False), (cross, "Wellspring", "5,0", "", False)])
+    assert (views[0].name, views[0].attribute, views[0].debuff) == (None, "Critical Hit Chance", False)
+    # O jogador marcou Wellspring como buff de energia: vale mais que o ícone (Cold, debuff).
+    assert (views[1].attribute, views[1].debuff) == ("energia", False)
 
 
 def test_buff_panel_is_compact_and_survives_combat(qapp) -> None:

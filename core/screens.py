@@ -23,6 +23,7 @@ from pathlib import Path
 
 from config import Config, Region
 from core.buffs import (
+    EFFECTS_FILE,
     BuffLibrary,
     BuffReader,
     BuffView,
@@ -30,6 +31,7 @@ from core.buffs import (
     sample_saver,
     save_diagnostic,
 )
+from core.wiki_icons import ATLAS_FILE, BuffAtlas
 from core.game_window import Rect
 from core.hover import HoverReader, Point
 from core.market import ItemPrice, MarketClient, MarketItems
@@ -306,6 +308,11 @@ class ScreenWorker(threading.Thread):
         self._buff_folder = buff_folder
         self._diagnostic: tuple[float, Callable[[str], None]] | None = None
         self._reset_buffs = False
+        self._reload_buffs = False
+
+    def reload_buffs(self) -> None:
+        """O editor de buffs salvou: recarrega nomes, efeitos e ícones da wiki (qualquer thread)."""
+        self._reload_buffs = True
 
     def reset_buffs(self) -> None:
         """Missão nova (EE.log): a lista de buffs recomeça (qualquer thread)."""
@@ -358,7 +365,8 @@ class ScreenWorker(threading.Thread):
             buffs = BuffReader(
                 grabber, engine, BuffLibrary(self._buff_folder), self._on_buffs,
                 save_sample=sample_saver(self._buff_folder / "samples"),
-                effects=load_effects(self._buff_folder / "efeitos.json"),
+                effects=load_effects(self._buff_folder / EFFECTS_FILE),
+                atlas=BuffAtlas.load(self._buff_folder / ATLAS_FILE),
             )
         reader = ScreenReader(
             self._config, grabber, engine, self._locate, self._cursor,
@@ -370,6 +378,13 @@ class ScreenWorker(threading.Thread):
                 hint, self._log_rewards = self._log_rewards, None
                 if hint is not None:
                     reader.log_rewards = hint
+                if self._reload_buffs and reader.buffs is not None and self._buff_folder is not None:
+                    self._reload_buffs = False
+                    reader.buffs.reload(
+                        BuffLibrary(self._buff_folder),
+                        load_effects(self._buff_folder / EFFECTS_FILE),
+                        BuffAtlas.load(self._buff_folder / ATLAS_FILE),
+                    )
                 if self._reset_buffs and reader.buffs is not None:
                     self._reset_buffs = False
                     reader.buffs.reset()

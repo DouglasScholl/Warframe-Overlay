@@ -48,6 +48,7 @@ from core.worldstate import (
     WorldStateClient,
     WorldStatePoller,
 )
+from ui.buff_editor import BuffEditorWindow
 from ui.codex import CodexWindow
 from ui.cursor import CursorTracker
 from ui.hotkey import GlobalHotkey
@@ -204,7 +205,7 @@ def start_screen_reading(
         signals.price_changed.emit,
         lambda note: signals.riven_note_changed.emit(f"⚠ {note}" if note else ""),
         on_buffs=signals.buffs_changed.emit if config.read_buffs else None,
-        buff_folder=default_cache_dir().parent / "buffs",
+        buff_folder=buff_folder(),
     )
     app.aboutToQuit.connect(worker.stop)
     tracker.start()
@@ -270,6 +271,11 @@ def start_codex(
         logging.getLogger(__name__).info("codex sem atalho (%s)", config.codex_hotkey)
     app.aboutToQuit.connect(hotkey.unregister)
     return window
+
+
+def buff_folder() -> Path:
+    """Pasta dos buffs aprendidos, do efeitos.json e do índice da wiki."""
+    return default_cache_dir().parent / "buffs"
 
 
 def log_path() -> Path:
@@ -368,6 +374,8 @@ def main(argv: list[str] | None = None) -> int:
 
     tray = TrayIcon(overlay)
     tray.settings_requested.connect(settings_window.open)
+    buff_editor = BuffEditorWindow(buff_folder(), lambda: None)
+    tray.buffs_requested.connect(buff_editor.open)
     signals.message.connect(lambda text: tray.showMessage("WF Overlay", text, make_icon(), 10000))
     if QSystemTrayIcon.isSystemTrayAvailable():
         tray.show()
@@ -397,6 +405,7 @@ def main(argv: list[str] | None = None) -> int:
         poller.start()
         market = MarketClient(default_cache_dir())  # um cliente só: limite de 3 req/s no total
         screen = start_screen_reading(config, signals, app, market)
+        buff_editor.set_on_saved(screen.reload_buffs)
         def diagnostic() -> None:
             signals.message.emit("Volte para o jogo: o HUD será capturado em 5 segundos.")
             screen.request_diagnostic(signals.message.emit)
