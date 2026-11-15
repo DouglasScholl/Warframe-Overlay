@@ -26,6 +26,7 @@ from core.ocr import TextLine
 
 ITEMS_URL = "https://api.warframe.market/v2/items"
 TOP_ORDERS_URL = "https://api.warframe.market/v2/orders/item/{slug}/top"
+ITEM_URL = "https://api.warframe.market/v2/item/{slug}"
 CACHE_ITEMS = "marketItems.json"
 ITEMS_MAX_AGE_SECONDS = 24 * 3600
 MAX_REQUESTS_PER_SECOND = 3.0
@@ -277,12 +278,25 @@ class MarketItemsResult:
 
 @dataclass(frozen=True)
 class OffersResult:
-    """Vendedores online de um item (no rank pedido). error = mensagem curta."""
+    """Vendedores online de um item (no rank pedido). error = mensagem curta.
+
+    tax: taxa de troca em créditos (campo tradingTax do warframe.market), se conhecida.
+    """
 
     item: MarketItem
     rank: int | None
     offers: tuple[SellOffer, ...]
     error: str | None = None
+    tax: int | None = None
+
+
+def parse_trading_tax(body: bytes) -> int | None:
+    """Taxa de troca (créditos) da ficha /v2/item/{slug}; None se o campo não vier."""
+    try:
+        tax = json.loads(body)["data"].get("tradingTax")
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise MarketDataError("resposta inesperada") from exc
+    return int(tax) if isinstance(tax, (int, float)) and tax >= 0 else None
 
 
 class MarketClient:
@@ -307,6 +321,7 @@ class MarketClient:
         self._now = now
         self._prices: dict[str, tuple[float, ItemPrice]] = {}
         self._offers: dict[tuple[str, int | None], tuple[float, OffersResult]] = {}
+        self._taxes: dict[str, int | None] = {}
 
     def _get(self, url: str) -> bytes:
         self._limiter.wait()
@@ -371,3 +386,17 @@ class MarketClient:
             result = OffersResult(item, rank, (), str(exc))
         self._offers[key] = (self._monotonic(), result)
         return result
+
+    def trading_tax(self, item: MarketItem) -> int | None:
+        """Taxa de troca em créditos. Muda pouco: fica em memória até fechar o programa.
+
+        Não levanta exceção; em erro devolve None (e tenta de novo na próxima vez).
+        """
+        if item.slug in self._taxes:
+            return self._taxes[item.slug]
+        try:
+            tax = parse_trading_tax(self._get(ITEM_URL.format(slug=item.slug)))
+        except (HttpError, MarketDataError):
+            return None
+        self._taxes[item.slug] = tax
+        return tax
