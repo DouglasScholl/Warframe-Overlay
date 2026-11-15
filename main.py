@@ -19,6 +19,7 @@ import sys
 import threading
 from datetime import UTC, datetime, timedelta
 
+from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from config import DEFAULT_CONFIG, Config
@@ -264,7 +265,13 @@ def main(argv: list[str] | None = None) -> int:
         if config.codex_hotkey:
             start_codex(config, signals, app, market)
     tracker.start()
-    return app.exec()
+    code = app.exec()
+    # Fecha as janelas antes do QApplication sumir; se o coletor do Python as
+    # apagar depois dele, o processo cai na saída.
+    for widget in QApplication.topLevelWidgets():
+        widget.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    return code
 
 
 if __name__ == "__main__":
