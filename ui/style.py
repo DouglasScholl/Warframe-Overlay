@@ -130,6 +130,17 @@ def _draw_baro(p: QPainter) -> None:
     p.drawLine(QPointF(2 * s, 12.5 * s), QPointF(12 * s, 12.5 * s))
 
 
+def _draw_codex(p: QPainter) -> None:
+    """Codex: livro aberto em azul com lombada dourada."""
+    p.setPen(_pen("#d8ecff", 1.1))
+    p.setBrush(QColor("#3d6fa8"))
+    p.drawPolygon(_poly([(7, 3.5), (12.8, 2), (12.8, 11.5), (7, 13)]))
+    p.drawPolygon(_poly([(7, 3.5), (1.2, 2), (1.2, 11.5), (7, 13)]))
+    p.setPen(_pen("#f0c862", 1.4))
+    s = ICON_PX * _SCALE / 14
+    p.drawLine(QPointF(7 * s, 3.5 * s), QPointF(7 * s, 13 * s))
+
+
 def _draw_dot_green(p: QPainter) -> None:
     _draw_dot(p, GOOD)
 
@@ -152,6 +163,7 @@ _DRAWERS = {
     "resources": _draw_resources,
     "cycles": _draw_cycles,
     "baro": _draw_baro,
+    "codex": _draw_codex,
     "online": _draw_dot_green,
     "offline": _draw_dot_gray,
 }

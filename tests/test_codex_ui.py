@@ -1,0 +1,82 @@
+import pytest
+
+from core.codex import CardResult, CodexCard, Row, Section, Source
+from core.market import ItemPrice
+from tests.test_codex import INDEX, card_for
+
+
+@pytest.fixture
+def window(qapp):
+    from ui.codex import CodexWindow
+
+    window = CodexWindow()
+    window.requests = []
+    window.card_requested.connect(window.requests.append)
+    window.set_index(INDEX, "")
+    return window
+
+
+def test_search_suggests_with_kind_and_opens_on_enter(window) -> None:
+    window.search.setText("rhino")
+    assert window.suggestion_names() == ["Rhino", "Rhino Prime"]
+    window._choose_first()
+    assert window.requests == [INDEX.find("Rhino")]
+    assert window.current() == INDEX.find("Rhino")
+    assert window.suggestions.isHidden() and not window.scroll.isHidden()
+
+
+def test_card_html_has_facts_price_parts_and_links(window) -> None:
+    from ui.codex import card_html
+
+    entry = INDEX.find("Nikana Prime")
+    html = card_html(CardResult(entry, card_for("Nikana Prime", "nikana_prime"), None, ItemPrice("Nikana Prime Set", 43)), INDEX)
+    for text in (">Nikana Prime<", "MR 12", "15.000 créditos · 12h", "COMO CONSTRUIR", "Nikana Prime Set: ", ">43<"):
+        assert text in html
+    assert 'href="codex:Orokin Cell"' in html  # recurso vira link
+    assert "Axi&nbsp;S5&nbsp;Relic&nbsp;(Radiant)" in html  # nome de relíquia não quebra
+
+
+def test_links_open_cards_and_back_returns(window) -> None:
+    window.open_entry(INDEX.find("Nikana Prime"))
+    window._follow("codex:Orokin Cell")
+    assert window.current().name == "Orokin Cell"
+    assert window.back.isEnabled()
+    window.go_back()
+    assert window.current().name == "Nikana Prime"
+    assert not window.back.isEnabled()
+    window._follow("codex:Nao Existe")
+    assert window.current().name == "Nikana Prime"
+
+
+def test_stale_and_failed_cards(window) -> None:
+    window.open_entry(INDEX.find("Rhino"))
+    old = CardResult(INDEX.find("Serration"), CodexCard("Serration", "Mod"))
+    window.show_card(old)
+    assert "Serration" not in window.content.text()
+    window.show_card(CardResult(INDEX.find("Rhino"), None, "tempo esgotado"))
+    assert "tempo esgotado" in window.content.text()
+    assert window.wiki.isHidden()
+
+
+def test_name_only_sections_render_inline(window) -> None:
+    from ui.codex import card_html
+
+    card = CodexCard("X (Y)", "Missão", sections=(Section("Recursos do planeta", (Row("Ferrite"), Row("Rubedo"))),))
+    html = card_html(CardResult(INDEX.find("Hydron (Sedna)"), card), INDEX)
+    assert html.count("▸") == 0 and "Ferrite" in html and "Rubedo" in html
+
+
+def test_index_error_is_shown(qapp) -> None:
+    from ui.codex import CodexWindow
+
+    window = CodexWindow()
+    window.set_index(None, "sem lista de itens (sem conexão)")
+    assert window.status_text() == "⚠ sem lista de itens (sem conexão)"
+
+
+def test_config_rejects_repeated_hotkeys() -> None:
+    from config import Config
+
+    assert Config().codex_hotkey == "Ctrl+Shift+I"
+    with pytest.raises(ValueError):
+        Config(codex_hotkey="Ctrl+Shift+M")

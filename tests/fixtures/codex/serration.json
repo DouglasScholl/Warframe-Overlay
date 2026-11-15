@@ -1,0 +1,1869 @@
+[
+{
+"uniqueName": "/Lotus/Upgrades/Mods/Rifle/Beginner/WeaponDamageAmountModBeginner",
+"name": "Serration",
+"polarity": "madurai",
+"rarity": "Uncommon",
+"codexSecret": true,
+"baseDrain": 2,
+"fusionLimit": 3,
+"compatName": "Rifle",
+"type": "Primary Mod",
+"levelStats": [
+{
+"stats": [
+"+10% Damage"
+]
+},
+{
+"stats": [
+"+20% Damage"
+]
+},
+{
+"stats": [
+"+30% Damage"
+]
+},
+{
+"stats": [
+"+40% Damage"
+]
+}
+],
+"imageName": "RifleDamageAmountMod.jpg",
+"category": "Mods",
+"drops": [
+{
+"location": "Scaldra Eradicator",
+"type": "Spectral Serration",
+"chance": 0.09,
+"rarity": "Rare"
+},
+{
+"location": "Scaldra Dedicant",
+"type": "Spectral Serration",
+"chance": 0.1,
+"rarity": "Rare"
+},
+{
+"location": "Electric Crawler",
+"type": "Serration",
+"chance": 0.17,
+"rarity": "Rare"
+},
+{
+"location": "Kuva Scorpion",
+"type": "Serration",
+"chance": 0.22,
+"rarity": "Rare"
+},
+{
+"location": "Narmer Scorpion",
+"type": "Serration",
+"chance": 0.22,
+"rarity": "Rare"
+},
+{
+"location": "Scorpion",
+"type": "Serration",
+"chance": 0.22,
+"rarity": "Rare"
+},
+{
+"location": "Nauseous Crawler",
+"type": "Serration",
+"chance": 0.33,
+"rarity": "Uncommon"
+},
+{
+"location": "Nauseous Void Shade",
+"type": "Serration",
+"chance": 0.33,
+"rarity": "Uncommon"
+},
+{
+"location": "Void Shade",
+"type": "Serration",
+"chance": 0.33,
+"rarity": "Uncommon"
+},
+{
+"location": "Duviri/Endless: Tier 1 (Normal)",
+"type": "Serration",
+"chance": 0.67,
+"rarity": "Legendary"
+},
+{
+"location": "Duviri/Endless: Tier 3 (Normal)",
+"type": "Serration",
+"chance": 0.67,
+"rarity": "Legendary"
+},
+{
+"location": "Another Betrayer, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Seimeni (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Coba (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Eris/Akkad (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Larzac (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Family Reunion, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Ghoul Expired",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Hot Mess, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Sinai (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Kadesh (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Opik (Rush), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Pluto/Sechura (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Recover The Orokin Archive, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Sangeru (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Sunkiller, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Table For Two, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "The Aftermath, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Time's Up, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Romula (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Bode (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Cinxia (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Gaia (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Valac (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Amalthea (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Alator (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Mercury/Odin (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Aegaeon (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Dione (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Cytherean (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Draco (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Eris/Hymeno (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Eris/Nimus (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Cholistan (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Lillith (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Valefor (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Zagan (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Cameria (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Elara (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Kuva Fortress/Taveuni (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Lua/Tycho (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Wahiba (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Neptune/Despina (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Neptune/Kelashin (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Zeugma (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Pluto/Hieracon (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Pluto/Palus (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Piscinas (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Titan (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Amarna (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Scylla (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Selkie (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Yemaja (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Uranus/Assur (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Uranus/Cupid (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Uranus/Ophelia (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Ose (Interception), Rotation B",
+"type": "Serration",
+"chance": 7.14,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Callisto (Interception), Rotation B",
+"type": "Serration",
+"chance": 7.14,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Rhea (Interception), Rotation B",
+"type": "Serration",
+"chance": 7.14,
+"rarity": "Rare"
+},
+{
+"location": "Uranus/Umbriel (Interception), Rotation B",
+"type": "Serration",
+"chance": 7.14,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Gabii (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Duviri/The Circuit (The Circuit), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Everest (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Tikal (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Arcadia (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Augustus (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Mercury/Apollodorus (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Flimnap (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Stickney (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Wendell (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Kiliken (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Malva (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Venus/V Prime (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Eidolon Hydrolyst",
+"type": "Sweeping Serration",
+"chance": 8.33,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Hapke (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Cambria (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Arval (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Mercury/Suisei (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Grildrig (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Shklovsky (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Unda (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Vesper (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+}
+],
+"tradable": true,
+"wikiAvailable": true,
+"wikiaThumbnail": "https://wiki.warframe.com/images/FlawedSerrationMod.png?7f1cd",
+"wikiaUrl": "https://wiki.warframe.com/w/Flawed_Serration",
+"transmutable": false,
+"introduced": {
+"name": "Update 14.0",
+"url": "https://wiki.warframe.com/w/Update_14%23Update_14.0",
+"aliases": [
+"Update 14",
+"14",
+"14.0"
+],
+"parent": "14.0",
+"date": "2014-07-18"
+},
+"releaseDate": "2014-07-18",
+"isPrime": false,
+"masterable": false
+},
+{
+"uniqueName": "/Lotus/Upgrades/Mods/Rifle/Intermediate/WeaponDamageAmountModIntermediate",
+"name": "Serration",
+"polarity": "madurai",
+"rarity": "Uncommon",
+"codexSecret": false,
+"baseDrain": 4,
+"fusionLimit": 5,
+"compatName": "Rifle",
+"type": "Primary Mod",
+"levelStats": [
+{
+"stats": [
+"+15% Damage"
+]
+},
+{
+"stats": [
+"+30% Damage"
+]
+},
+{
+"stats": [
+"+45% Damage"
+]
+},
+{
+"stats": [
+"+60% Damage"
+]
+},
+{
+"stats": [
+"+75% Damage"
+]
+},
+{
+"stats": [
+"+90% Damage"
+]
+}
+],
+"imageName": "RifleDamageAmountMod.jpg",
+"category": "Mods",
+"drops": [
+{
+"location": "Scaldra Eradicator",
+"type": "Spectral Serration",
+"chance": 0.09,
+"rarity": "Rare"
+},
+{
+"location": "Scaldra Dedicant",
+"type": "Spectral Serration",
+"chance": 0.1,
+"rarity": "Rare"
+},
+{
+"location": "Electric Crawler",
+"type": "Serration",
+"chance": 0.17,
+"rarity": "Rare"
+},
+{
+"location": "Kuva Scorpion",
+"type": "Serration",
+"chance": 0.22,
+"rarity": "Rare"
+},
+{
+"location": "Narmer Scorpion",
+"type": "Serration",
+"chance": 0.22,
+"rarity": "Rare"
+},
+{
+"location": "Scorpion",
+"type": "Serration",
+"chance": 0.22,
+"rarity": "Rare"
+},
+{
+"location": "Nauseous Crawler",
+"type": "Serration",
+"chance": 0.33,
+"rarity": "Uncommon"
+},
+{
+"location": "Nauseous Void Shade",
+"type": "Serration",
+"chance": 0.33,
+"rarity": "Uncommon"
+},
+{
+"location": "Void Shade",
+"type": "Serration",
+"chance": 0.33,
+"rarity": "Uncommon"
+},
+{
+"location": "Duviri/Endless: Tier 1 (Normal)",
+"type": "Serration",
+"chance": 0.67,
+"rarity": "Legendary"
+},
+{
+"location": "Duviri/Endless: Tier 3 (Normal)",
+"type": "Serration",
+"chance": 0.67,
+"rarity": "Legendary"
+},
+{
+"location": "Another Betrayer, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Seimeni (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Coba (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Eris/Akkad (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Larzac (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Family Reunion, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Ghoul Expired",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Hot Mess, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Sinai (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Kadesh (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Opik (Rush), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Pluto/Sechura (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Recover The Orokin Archive, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Sangeru (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Sunkiller, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Table For Two, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "The Aftermath, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Time's Up, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Romula (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Bode (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Cinxia (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Gaia (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Valac (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Amalthea (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Alator (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Mercury/Odin (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Aegaeon (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Dione (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Cytherean (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Draco (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Eris/Hymeno (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Eris/Nimus (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Cholistan (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Lillith (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Valefor (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Zagan (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Cameria (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Elara (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Kuva Fortress/Taveuni (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Lua/Tycho (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Wahiba (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Neptune/Despina (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Neptune/Kelashin (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Zeugma (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Pluto/Hieracon (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Pluto/Palus (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Piscinas (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Titan (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Amarna (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Scylla (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Selkie (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Yemaja (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Uranus/Assur (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Uranus/Cupid (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Uranus/Ophelia (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Ose (Interception), Rotation B",
+"type": "Serration",
+"chance": 7.14,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Callisto (Interception), Rotation B",
+"type": "Serration",
+"chance": 7.14,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Rhea (Interception), Rotation B",
+"type": "Serration",
+"chance": 7.14,
+"rarity": "Rare"
+},
+{
+"location": "Uranus/Umbriel (Interception), Rotation B",
+"type": "Serration",
+"chance": 7.14,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Gabii (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Duviri/The Circuit (The Circuit), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Everest (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Tikal (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Arcadia (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Augustus (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Mercury/Apollodorus (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Flimnap (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Stickney (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Wendell (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Kiliken (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Malva (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Venus/V Prime (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Eidolon Hydrolyst",
+"type": "Sweeping Serration",
+"chance": 8.33,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Hapke (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Cambria (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Arval (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Mercury/Suisei (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Grildrig (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Shklovsky (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Unda (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Vesper (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+}
+],
+"tradable": true,
+"wikiAvailable": true,
+"wikiaThumbnail": "https://wiki.warframe.com/images/SerrationMod.png?0b8ff",
+"wikiaUrl": "https://wiki.warframe.com/w/Serration",
+"transmutable": true,
+"introduced": {
+"name": "Vanilla",
+"url": "https://wiki.warframe.com/w/Closed_Beta_Updates%23Vanilla",
+"aliases": [
+"0",
+"0.0"
+],
+"parent": "0.0",
+"date": "2012-10-25"
+},
+"releaseDate": "2012-10-25",
+"isPrime": false,
+"masterable": false
+},
+{
+"uniqueName": "/Lotus/Upgrades/Mods/Rifle/WeaponDamageAmountMod",
+"name": "Serration",
+"polarity": "madurai",
+"rarity": "Uncommon",
+"codexSecret": false,
+"baseDrain": 4,
+"fusionLimit": 10,
+"compatName": "Rifle",
+"type": "Primary Mod",
+"levelStats": [
+{
+"stats": [
+"+15% Damage"
+]
+},
+{
+"stats": [
+"+30% Damage"
+]
+},
+{
+"stats": [
+"+45% Damage"
+]
+},
+{
+"stats": [
+"+60% Damage"
+]
+},
+{
+"stats": [
+"+75% Damage"
+]
+},
+{
+"stats": [
+"+90% Damage"
+]
+},
+{
+"stats": [
+"+105% Damage"
+]
+},
+{
+"stats": [
+"+120% Damage"
+]
+},
+{
+"stats": [
+"+135% Damage"
+]
+},
+{
+"stats": [
+"+150% Damage"
+]
+},
+{
+"stats": [
+"+165% Damage"
+]
+}
+],
+"imageName": "RifleDamageAmountMod.jpg",
+"category": "Mods",
+"drops": [
+{
+"location": "Scaldra Eradicator",
+"type": "Spectral Serration",
+"chance": 0.09,
+"rarity": "Rare"
+},
+{
+"location": "Scaldra Dedicant",
+"type": "Spectral Serration",
+"chance": 0.1,
+"rarity": "Rare"
+},
+{
+"location": "Electric Crawler",
+"type": "Serration",
+"chance": 0.17,
+"rarity": "Rare"
+},
+{
+"location": "Kuva Scorpion",
+"type": "Serration",
+"chance": 0.22,
+"rarity": "Rare"
+},
+{
+"location": "Narmer Scorpion",
+"type": "Serration",
+"chance": 0.22,
+"rarity": "Rare"
+},
+{
+"location": "Scorpion",
+"type": "Serration",
+"chance": 0.22,
+"rarity": "Rare"
+},
+{
+"location": "Nauseous Crawler",
+"type": "Serration",
+"chance": 0.33,
+"rarity": "Uncommon"
+},
+{
+"location": "Nauseous Void Shade",
+"type": "Serration",
+"chance": 0.33,
+"rarity": "Uncommon"
+},
+{
+"location": "Void Shade",
+"type": "Serration",
+"chance": 0.33,
+"rarity": "Uncommon"
+},
+{
+"location": "Duviri/Endless: Tier 1 (Normal)",
+"type": "Serration",
+"chance": 0.67,
+"rarity": "Legendary"
+},
+{
+"location": "Duviri/Endless: Tier 3 (Normal)",
+"type": "Serration",
+"chance": 0.67,
+"rarity": "Legendary"
+},
+{
+"location": "Another Betrayer, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Seimeni (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Coba (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Eris/Akkad (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Larzac (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Family Reunion, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Ghoul Expired",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Hot Mess, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Sinai (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Kadesh (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Opik (Rush), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Pluto/Sechura (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Recover The Orokin Archive, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Sangeru (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Sunkiller, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Table For Two, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "The Aftermath, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Time's Up, Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Romula (Defense), Rotation B",
+"type": "Serration",
+"chance": 1.47,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Bode (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Cinxia (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Gaia (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Valac (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Amalthea (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Alator (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Mercury/Odin (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Aegaeon (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Dione (Spy), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Cytherean (Interception), Rotation B",
+"type": "Serration",
+"chance": 5.56,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Draco (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Eris/Hymeno (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Eris/Nimus (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Cholistan (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Lillith (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Valefor (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Zagan (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Cameria (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Elara (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Kuva Fortress/Taveuni (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Lua/Tycho (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Wahiba (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Neptune/Despina (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Neptune/Kelashin (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Zeugma (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Pluto/Hieracon (Excavation), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Pluto/Palus (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Piscinas (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Titan (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Amarna (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Scylla (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Selkie (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Sedna/Yemaja (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Uranus/Assur (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Uranus/Cupid (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Uranus/Ophelia (Survival), Rotation B",
+"type": "Serration",
+"chance": 6.67,
+"rarity": "Rare"
+},
+{
+"location": "Europa/Ose (Interception), Rotation B",
+"type": "Serration",
+"chance": 7.14,
+"rarity": "Rare"
+},
+{
+"location": "Jupiter/Callisto (Interception), Rotation B",
+"type": "Serration",
+"chance": 7.14,
+"rarity": "Rare"
+},
+{
+"location": "Saturn/Rhea (Interception), Rotation B",
+"type": "Serration",
+"chance": 7.14,
+"rarity": "Rare"
+},
+{
+"location": "Uranus/Umbriel (Interception), Rotation B",
+"type": "Serration",
+"chance": 7.14,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Gabii (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Duviri/The Circuit (The Circuit), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Everest (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Tikal (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Arcadia (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Augustus (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Mercury/Apollodorus (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Flimnap (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Stickney (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Wendell (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Kiliken (Excavation), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Malva (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Venus/V Prime (Survival), Rotation B",
+"type": "Serration",
+"chance": 7.69,
+"rarity": "Rare"
+},
+{
+"location": "Eidolon Hydrolyst",
+"type": "Sweeping Serration",
+"chance": 8.33,
+"rarity": "Rare"
+},
+{
+"location": "Ceres/Hapke (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Earth/Cambria (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Mars/Arval (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Mercury/Suisei (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Grildrig (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Phobos/Shklovsky (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Unda (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+},
+{
+"location": "Venus/Vesper (Spy), Rotation C",
+"type": "Serration",
+"chance": 8.6,
+"rarity": "Rare"
+}
+],
+"tradable": true,
+"wikiAvailable": true,
+"wikiaThumbnail": "https://wiki.warframe.com/images/SerrationMod.png?0b8ff",
+"wikiaUrl": "https://wiki.warframe.com/w/Serration",
+"transmutable": true,
+"introduced": {
+"name": "Vanilla",
+"url": "https://wiki.warframe.com/w/Closed_Beta_Updates%23Vanilla",
+"aliases": [
+"0",
+"0.0"
+],
+"parent": "0.0",
+"date": "2012-10-25"
+},
+"releaseDate": "2012-10-25",
+"isPrime": false,
+"masterable": false
+}
+]

@@ -15,6 +15,7 @@ Atualizado em 2026-11-14. Este arquivo acompanha o que está pronto e o que falt
 | Leitor de tela único | `core/screens.py` | Uma thread. Lê o cabeçalho da tela 1 vez por segundo (~60 ms) e só faz OCR completo na tela de mods, na de recompensas de relíquia e no inventário |
 | Ciclos do mundo e Baro | `core/worldstate.py` | warframestat.us, cache de 60 s, ligado aos painéis. Durante a visita, o painel do Baro lista só armas e mods primed (classificados pelo caminho `uniqueName`, conferido com o inventário real de 2026-11-14) |
 | Consulta de compra | `core/trade.py`, `core/whisper.py`, `ui/trade.py` | Ctrl+Shift+M abre uma janela que recebe foco: busca o item, mostra até 5 vendedores online (a API devolve 5; filtro de rank 0 ou máximo para mods e arcanos) e copia o whisper. Usa o mesmo `MarketClient` da leitura de tela, então o limite de 3 req/s vale para os dois. Testado com a API real; **nunca testado no Windows** |
+| Codex (guia de itens) | `core/codex.py`, `ui/codex.py` | Ctrl+Shift+I. Índice com ~6.400 nomes (cache de 7 dias); ficha por tipo: fabricável (receita e onde cai cada peça), mod/arcano, recurso, relíquia (recompensas e missões onde cai), missão (recursos e rotações) e inimigo. Links entre fichas, voltar, preço do market e botão da wiki. Testado com as APIs reais; **nunca testado no Windows** |
 | Atalho para mostrar/ocultar | `core/hotkey.py`, `ui/hotkey.py`, `config.py` | `RegisterHotKey` do Windows (não é hook), padrão Ctrl+Shift+O. **Nunca testado no Windows** |
 | Mapa atual pelo EE.log | `core/eelog.py`, `config.py` | Regex calibradas com log real. **Funcionou ao vivo no Windows** (Yuvarium detectado) |
 | Recursos do mapa | `core/resources.py`, `ui/mission.py` | Recursos do planeta e do nó, tirados da descrição pública dos itens (WFCD). Substituiu a lista de recompensas por rotação |
@@ -40,6 +41,7 @@ Atualizado em 2026-11-14. Este arquivo acompanha o que está pronto e o que falt
 - [ ] Testar o atalho **Ctrl+Shift+O** com o jogo em foco e conferir se o jogo não usava essa combinação.
 - [ ] Testar a consulta de compra (Ctrl+Shift+M) com o jogo aberto: a janela pega o foco? Depois do Esc, o jogo volta a receber o teclado?
 - [ ] Copiar um whisper pelo **site** do warframe.market e colar aqui, para conferir o formato. O do overlay foi escrito de memória e fica em `whisper_template` no `config.py`.
+- [ ] Testar o codex (Ctrl+Shift+I) e conferir se o jogo não usa essa combinação.
 - [ ] Dizer o que achou do visual novo (ícones, cores, janela do market) quando abrir no jogo.
 - [ ] Lembrete: com `hide_from_capture` ligado, prints e gravações **não mostram o overlay**. Para mandar um print com o overlay, mudar para `False` em `config.py`.
 
@@ -86,6 +88,7 @@ Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e pr
 ## Pendências técnicas
 
 - **Consulta de compra**: só vendedores (comprar). Vendedores "no site" estão online no market mas fora do jogo, e o whisper pode não chegar. O formato do whisper não foi conferido com o site (o proxy da nuvem bloqueia warframe.market).
+- **Codex**: só o que está nos dados do WFCD. Sem dicas de build ou estratégia (isso só na wiki, que não é consultada). Relíquias "vaulted" são deduzidas pela ausência na tabela de missões. Drops de peças mostram as 4 maiores chances; listas, as 8 maiores. Alguns textos genéricos do jogo aparecem como estão ("A prime weapon-crafting component.").
 - **Atalho global**: enquanto o overlay roda, a combinação deixa de chegar ao jogo. Se outro programa já tiver registrado a mesma, o atalho fica desligado (aviso no console) e a bandeja continua funcionando.
 - **Baro**: o nome de alguns itens vem cru da API (ex.: "Weapon Recoil Reduction Mod Expert" para um primed de shotgun) e é mostrado assim.
 
