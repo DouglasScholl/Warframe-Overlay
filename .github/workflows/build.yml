@@ -1,11 +1,18 @@
 # Gera o executável e o instalador do Windows.
 # - Pull request e execução manual: testes + build; os arquivos ficam nos "Artifacts" da execução.
 # - Tag v* (ex.: v0.1.0): o mesmo, e publica um Release com o instalador e o .zip.
+# - Execução manual com "version" preenchido (ex.: 0.1.0): cria a tag v<version> no
+#   commit escolhido e publica o Release, sem precisar enviar a tag pelo git.
 name: build-windows
 
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão para publicar (ex.: 0.1.0). Vazio = só gera os arquivos."
+        required: false
+        default: ""
   push:
     tags: ["v*"]
 
@@ -37,7 +44,9 @@ jobs:
         id: version
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          if [[ -n "${{ inputs.version }}" ]]; then
+            echo "value=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
           else
             echo "value=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
@@ -81,9 +90,12 @@ jobs:
           retention-days: 14
 
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.version != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.version.outputs.value }}
+          target_commitish: ${{ github.sha }}
+          name: WF Overlay ${{ steps.version.outputs.value }}
           files: |
             dist/WFOverlay-Setup-*.exe
             dist/WFOverlay-*-portatil.zip

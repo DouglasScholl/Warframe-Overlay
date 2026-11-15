@@ -38,7 +38,7 @@ Detalhes em [docs/REGRAS.md](docs/REGRAS.md). O que está pronto e o que falta: 
 
 Também há um `.zip` portátil: extraia e abra `WFOverlay.exe`. O log fica em `%LOCALAPPDATA%\wf-overlay\overlay.log` e as preferências em `settings.json`, na mesma pasta.
 
-Para gerar uma versão nova: crie uma tag `v0.1.0` (por exemplo) e envie; o GitHub Actions testa, monta o instalador e publica o Release. Em pull requests, o mesmo build roda e deixa os arquivos em "Artifacts".
+Para gerar uma versão nova: em **Actions → build-windows → Run workflow**, preencha a versão (ex.: `0.2.0`); o GitHub Actions testa, monta o instalador, cria a tag e publica o Release. Enviar uma tag `v*` pelo git faz o mesmo. Em pull requests, o mesmo build roda e deixa os arquivos em "Artifacts".
 
 ### No Windows, a partir do código (desenvolvimento)
 
