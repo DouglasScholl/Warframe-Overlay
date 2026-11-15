@@ -160,24 +160,46 @@ def test_only_registered_buffs_whose_name_was_read_show_up() -> None:
 
 def test_tracked_buff_follows_its_icon_and_leaves_when_it_ends() -> None:
     h = Harness()
-    h.frame([(200, "box", "13,5")], name="Cat's Eye", under=200)
+    h.frame([(200, "box", "4,5")], name="Cat's Eye", under=200)
     # Sem stacks lidos, nada de total chutado.
-    assert h.shown[-1] == [BuffView("Cat's Eye", None, "Critical Chance", "", "13,5s")]
+    assert h.shown[-1] == [BuffView("Cat's Eye", None, "Critical Chance", "", "4,5s")]
     # Outro buff entra e empurra o ícone 40 px: acompanhado pela assinatura.
-    h.frame([(160, "box", "12,5"), (240, "cross", "5,0")])
-    assert h.shown[-1][0].duration == "12,5s"
-    h.frame([(240, "cross", "4,0")])  # Cat's Eye sumiu: uma leitura falha não apaga
-    assert h.shown[-1][0].active
+    h.frame([(160, "box", "3,5"), (240, "cross", "5,0")])
+    assert h.shown[-1][0].duration == "3,5s"
+    h.frame([(240, "cross", "4,0")])  # ícone não achado, mas o relógio diz que ainda tem tempo
+    assert h.shown[-1][0].active and h.shown[-1][0].duration == "2,5s"
     h.frame([(240, "cross", "3,0")])
     h.frame([(240, "cross", "2,0")])
-    h.frame([(240, "cross", "1,0")])  # quarta seguida: acabou, fica em cinza no lugar
+    h.frame([(240, "cross", "1,0")])  # o tempo acabou e o ícone sumiu: cinza no lugar
     assert h.shown[-1] == [BuffView("Cat's Eye", attribute="Critical Chance", active=False)]
+
+
+def test_timer_keeps_a_duration_buff_steady() -> None:
+    h = Harness()
+    h.frame([(200, "box", "19,3")], name="Wellspring", under=200)
+    h.frame([(200, "box", "183")])  # OCR comeu a vírgula: continua tempo, não vira stacks
+    view = h.shown[-1][0]
+    assert view.stacks is None and view.duration == "18,3s"
+    h.frame([(200, "box", "1,3")])  # dígito perdido: o relógio não acredita numa leitura só
+    assert h.shown[-1][0].duration == "17,3s"
+    h.frame([(200, "box", "")])  # sem número: conta regressiva pelo relógio
+    assert h.shown[-1][0].duration == "16,3s"
+    h.frame([(200, "box", "25,0")])  # recast: tempo maior vale na hora
+    assert h.shown[-1][0].duration == "25,0s"
+    for _ in range(6):  # ícone some por 6 leituras com tempo sobrando: segue ativo
+        h.frame([(100, "cross", "x2")])
+    assert h.shown[-1][0].active
+
+
+def test_debuff_comes_only_from_the_registry() -> None:
+    assert not describe("Roar", Effect("dano"), "19,3", "", True).debuff  # cor vermelha do cenário
+    assert describe("Corrosivo", Effect("armadura", True), "6,0", "", False).debuff
 
 
 def test_list_order_is_fixed_and_ended_buff_comes_back_in_place() -> None:
     h = Harness()
-    h.frame([(200, "box", "13,5")], name="Cat's Eye", under=200)
-    h.frame([(160, "box", "12,5"), (240, "cross", "x19")], name="Wellspring", under=240)
+    h.frame([(200, "box", "3,5")], name="Cat's Eye", under=200)
+    h.frame([(160, "box", "2,5"), (240, "cross", "x19")], name="Wellspring", under=240)
     assert [v.name for v in h.shown[-1]] == ["Cat's Eye", "Wellspring"]
     for t in ("x19", "x18", "x17", "x16"):  # Cat's Eye acaba; Wellspring anda 40 px para a esquerda
         h.frame([(200, "cross", t)])
