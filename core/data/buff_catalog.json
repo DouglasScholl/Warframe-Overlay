@@ -1,0 +1,1724 @@
+{
+ "Absorb": {
+  "attribute": ""
+ },
+ "Acidic Spittle": {
+  "attribute": ""
+ },
+ "Adaptation": {
+  "attribute": "Resistance",
+  "per_stack": "10%"
+ },
+ "Aegis Storm": {
+  "attribute": ""
+ },
+ "Aerial Bond": {
+  "attribute": ""
+ },
+ "Airburst": {
+  "attribute": ""
+ },
+ "Airburst Rounds": {
+  "attribute": "Secondary Damage"
+ },
+ "Ambush": {
+  "attribute": "Weapon Damage"
+ },
+ "Amp": {
+  "attribute": ""
+ },
+ "Amp Spike": {
+  "attribute": "Amp Damage"
+ },
+ "Anabolic Pollination": {
+  "attribute": ""
+ },
+ "Antimatter Drop": {
+  "attribute": ""
+ },
+ "Aquablades": {
+  "attribute": ""
+ },
+ "Arcane Acceleration": {
+  "attribute": "Fire Rate"
+ },
+ "Arcane Aegis": {
+  "attribute": "Shield Recharge"
+ },
+ "Arcane Agility": {
+  "attribute": "Parkour Velocity"
+ },
+ "Arcane Arachne": {
+  "attribute": "Damage"
+ },
+ "Arcane Avenger": {
+  "attribute": "Critical Chance"
+ },
+ "Arcane Awakening": {
+  "attribute": "Damage"
+ },
+ "Arcane Blade Charger": {
+  "attribute": "Melee Damage"
+ },
+ "Arcane Blessing": {
+  "attribute": "Max Health",
+  "per_stack": "24"
+ },
+ "Arcane Concentration": {
+  "attribute": "Ability Duration"
+ },
+ "Arcane Consequence": {
+  "attribute": "Parkour Velocity"
+ },
+ "Arcane Double Back": {
+  "attribute": ""
+ },
+ "Arcane Escapist": {
+  "attribute": "Arcane Revive"
+ },
+ "Arcane Fury": {
+  "attribute": "Melee Damage"
+ },
+ "Arcane Grace": {
+  "attribute": "Health Regeneration"
+ },
+ "Arcane Guardian": {
+  "attribute": "Armor"
+ },
+ "Arcane Hot Shot": {
+  "attribute": "Weapon Critical"
+ },
+ "Arcane Ice Storm": {
+  "attribute": "Ability Strength",
+  "per_stack": "2%"
+ },
+ "Arcane Impetus": {
+  "attribute": "Ability Strength"
+ },
+ "Arcane Momentum": {
+  "attribute": "Reload Speed"
+ },
+ "Arcane Phantasm": {
+  "attribute": "Speed"
+ },
+ "Arcane Pistoleer": {
+  "attribute": "Arcane Revive"
+ },
+ "Arcane Precision": {
+  "attribute": "Damage"
+ },
+ "Arcane Primary Charger": {
+  "attribute": "Primary Weapon Damage"
+ },
+ "Arcane Rage": {
+  "attribute": "Damage"
+ },
+ "Arcane Reaper": {
+  "attribute": "Health Regen"
+ },
+ "Arcane Rise": {
+  "attribute": "Damage"
+ },
+ "Arcane Sculptor": {
+  "attribute": "Arcane Revive"
+ },
+ "Arcane Strike": {
+  "attribute": "Attack Speed"
+ },
+ "Arcane Tanker": {
+  "attribute": "Arcane Revive"
+ },
+ "Arcane Tempo": {
+  "attribute": "Fire Rate"
+ },
+ "Arcane Trickery": {
+  "attribute": "Arcane Revive"
+ },
+ "Arcane Ultimatum": {
+  "attribute": "Arcane Revive"
+ },
+ "Arcane Velocity": {
+  "attribute": "Fire Rate"
+ },
+ "Arcane Victory": {
+  "attribute": "Health Regeneration"
+ },
+ "Archon Intensify": {
+  "attribute": "Ability Strength"
+ },
+ "Arcsphere": {
+  "attribute": ""
+ },
+ "Argon Scope": {
+  "attribute": "Critical Chance"
+ },
+ "Artemis Bow": {
+  "attribute": ""
+ },
+ "Astral Bond": {
+  "attribute": "Amp"
+ },
+ "Astral Shell": {
+  "attribute": ""
+ },
+ "Avalanche": {
+  "attribute": ""
+ },
+ "Axios Javelin": {
+  "attribute": ""
+ },
+ "Balefire": {
+  "attribute": ""
+ },
+ "Ballistic Battery": {
+  "attribute": ""
+ },
+ "Banish": {
+  "attribute": ""
+ },
+ "Bastille": {
+  "attribute": ""
+ },
+ "Berserker Fury": {
+  "attribute": "Attack Speed",
+  "per_stack": "23.3%"
+ },
+ "Biotic Rounds": {
+  "attribute": "Viral"
+ },
+ "Blade Storm": {
+  "attribute": ""
+ },
+ "Bladed Rounds": {
+  "attribute": "Critical Damage"
+ },
+ "Blaze Artillery": {
+  "attribute": ""
+ },
+ "Blazing Chakram": {
+  "attribute": ""
+ },
+ "Blessing": {
+  "attribute": ""
+ },
+ "Blinding Reave": {
+  "attribute": ""
+ },
+ "Blood Altar": {
+  "attribute": ""
+ },
+ "Bloodletting": {
+  "attribute": ""
+ },
+ "Brain Storm": {
+  "attribute": ""
+ },
+ "Breach Surge": {
+  "attribute": ""
+ },
+ "Brightbonnet": {
+  "attribute": ""
+ },
+ "Brimstone": {
+  "attribute": ""
+ },
+ "Bunraku": {
+  "attribute": ""
+ },
+ "Calculated Victory": {
+  "attribute": ""
+ },
+ "Cascadia Accuracy": {
+  "attribute": "Critical Chance"
+ },
+ "Cascadia Flare": {
+  "attribute": "Damage",
+  "per_stack": "12%"
+ },
+ "Cat's Eye": {
+  "attribute": "Critical Chance"
+ },
+ "Cataclysm": {
+  "attribute": ""
+ },
+ "Cataclysmic Gate": {
+  "attribute": ""
+ },
+ "Catalyze": {
+  "attribute": ""
+ },
+ "Catalyzer Link": {
+  "attribute": "Status Chance"
+ },
+ "Cathode Grace": {
+  "attribute": ""
+ },
+ "Celestial Clash": {
+  "attribute": ""
+ },
+ "Celestial Twin": {
+  "attribute": ""
+ },
+ "Champion's Blessing": {
+  "attribute": ""
+ },
+ "Chaos": {
+  "attribute": ""
+ },
+ "Chilling Globe": {
+  "attribute": ""
+ },
+ "Chyrinka Pillar": {
+  "attribute": ""
+ },
+ "Cloud Walker": {
+  "attribute": ""
+ },
+ "Coil Horizon": {
+  "attribute": ""
+ },
+ "Collective Curse": {
+  "attribute": ""
+ },
+ "Combat Reload": {
+  "attribute": ""
+ },
+ "Combo Fury": {
+  "attribute": "Reload Speed"
+ },
+ "Condemn": {
+  "attribute": ""
+ },
+ "Conjunction Voltage": {
+  "attribute": "Reload Speed",
+  "per_stack": "1.5%"
+ },
+ "Contagion Cloud": {
+  "attribute": ""
+ },
+ "Containment Wall": {
+  "attribute": ""
+ },
+ "Contamination Wave": {
+  "attribute": ""
+ },
+ "Coronal Ejection": {
+  "attribute": ""
+ },
+ "Counter Pulse": {
+  "attribute": ""
+ },
+ "Covenant": {
+  "attribute": ""
+ },
+ "Critical Surge": {
+  "attribute": ""
+ },
+ "Crucible Blast": {
+  "attribute": ""
+ },
+ "Crush": {
+  "attribute": ""
+ },
+ "Crystallize": {
+  "attribute": ""
+ },
+ "Danse Macabre": {
+  "attribute": ""
+ },
+ "Dark Verse": {
+  "attribute": ""
+ },
+ "Decoy": {
+  "attribute": ""
+ },
+ "Defiled Reckoning": {
+  "attribute": ""
+ },
+ "Deft Tempo": {
+  "attribute": "Mobility"
+ },
+ "Defy": {
+  "attribute": ""
+ },
+ "Demonium": {
+  "attribute": ""
+ },
+ "Desecrate": {
+  "attribute": ""
+ },
+ "Desiccation": {
+  "attribute": ""
+ },
+ "Desolate Hands": {
+  "attribute": ""
+ },
+ "Discharge": {
+  "attribute": ""
+ },
+ "Disometric Guard": {
+  "attribute": ""
+ },
+ "Disorienting Blast": {
+  "attribute": ""
+ },
+ "Dispatch Overdrive": {
+  "attribute": "Movement Speed"
+ },
+ "Dispensary": {
+  "attribute": ""
+ },
+ "Diversified Denial": {
+  "attribute": ""
+ },
+ "Divine Spears": {
+  "attribute": ""
+ },
+ "Doom": {
+  "attribute": ""
+ },
+ "Double Tap": {
+  "attribute": ""
+ },
+ "Dread Mirror": {
+  "attribute": ""
+ },
+ "Dread Ward": {
+  "attribute": ""
+ },
+ "Duality": {
+  "attribute": ""
+ },
+ "Eclipse": {
+  "attribute": ""
+ },
+ "Effigy": {
+  "attribute": ""
+ },
+ "Electric Shield": {
+  "attribute": ""
+ },
+ "Elemental Ward": {
+  "attribute": ""
+ },
+ "Elude": {
+  "attribute": ""
+ },
+ "Embedded Catalyzer": {
+  "attribute": "Status Chance"
+ },
+ "Emergence Savior": {
+  "attribute": ""
+ },
+ "Emergent Aftermath": {
+  "attribute": "Reload Speed"
+ },
+ "Empower": {
+  "attribute": ""
+ },
+ "Energized Munitions": {
+  "attribute": ""
+ },
+ "Energy Vampire": {
+  "attribute": ""
+ },
+ "Enraged": {
+  "attribute": ""
+ },
+ "Ensnare": {
+  "attribute": ""
+ },
+ "Enthrall": {
+  "attribute": ""
+ },
+ "Enveloping Cloud": {
+  "attribute": ""
+ },
+ "Escape Velocity": {
+  "attribute": ""
+ },
+ "Eternal Eradicate": {
+  "attribute": "Damage"
+ },
+ "Eternal Logistics": {
+  "attribute": "Amp Ammo Efficiency"
+ },
+ "Eternal Onslaught": {
+  "attribute": ""
+ },
+ "Evade": {
+  "attribute": ""
+ },
+ "Evasive Denial": {
+  "attribute": ""
+ },
+ "Event Horizon": {
+  "attribute": ""
+ },
+ "Exalted Blade": {
+  "attribute": ""
+ },
+ "Exalted Ironbride": {
+  "attribute": ""
+ },
+ "Exalted Shadow": {
+  "attribute": ""
+ },
+ "Exalted Solo": {
+  "attribute": ""
+ },
+ "Exodia Brave": {
+  "attribute": "Energy Rate",
+  "per_stack": "5"
+ },
+ "Exodia Might": {
+  "attribute": "Life Steal"
+ },
+ "Expedite Suffering": {
+  "attribute": ""
+ },
+ "Exposing Harpoon": {
+  "attribute": "Critical Chance"
+ },
+ "Fangs Of Raksh": {
+  "attribute": ""
+ },
+ "Fass Canticle": {
+  "attribute": ""
+ },
+ "Feast": {
+  "attribute": ""
+ },
+ "Final Act": {
+  "attribute": "Ability Strength"
+ },
+ "Final Stand": {
+  "attribute": ""
+ },
+ "Final Tap": {
+  "attribute": "Damage"
+ },
+ "Final Verse": {
+  "attribute": ""
+ },
+ "Fire Blast": {
+  "attribute": ""
+ },
+ "Fire Walker": {
+  "attribute": ""
+ },
+ "Fireball": {
+  "attribute": ""
+ },
+ "Fireball Frenzy": {
+  "attribute": ""
+ },
+ "Fired Up": {
+  "attribute": ""
+ },
+ "Firing Line": {
+  "attribute": ""
+ },
+ "Forced Perspective": {
+  "attribute": ""
+ },
+ "Fractalized Reset": {
+  "attribute": "Reload Speed"
+ },
+ "Fractured Blast": {
+  "attribute": ""
+ },
+ "Fracturing Crush": {
+  "attribute": ""
+ },
+ "Freeze": {
+  "attribute": ""
+ },
+ "Freeze Force": {
+  "attribute": ""
+ },
+ "Furious Javelin": {
+  "attribute": ""
+ },
+ "Fusion Strike": {
+  "attribute": ""
+ },
+ "Galvanized Acceleration": {
+  "attribute": "Projectile Speed",
+  "per_stack": "30%"
+ },
+ "Galvanized Aptitude": {
+  "attribute": "Direct Damage",
+  "per_stack": "40%"
+ },
+ "Galvanized Chamber": {
+  "attribute": "Multishot",
+  "per_stack": "30%"
+ },
+ "Galvanized Crosshairs": {
+  "attribute": "Critical Chance",
+  "per_stack": "120%"
+ },
+ "Galvanized Diffusion": {
+  "attribute": "Multishot",
+  "per_stack": "30%"
+ },
+ "Galvanized Elementalist": {
+  "attribute": "Status Chance",
+  "per_stack": "30%"
+ },
+ "Galvanized Hell": {
+  "attribute": "Multishot",
+  "per_stack": "30%"
+ },
+ "Galvanized Reflex": {
+  "attribute": "Initial Combo",
+  "per_stack": "20"
+ },
+ "Galvanized Savvy": {
+  "attribute": "Direct Damage",
+  "per_stack": "40%"
+ },
+ "Galvanized Scope": {
+  "attribute": "Critical Chance",
+  "per_stack": "120%"
+ },
+ "Galvanized Shot": {
+  "attribute": "Direct Damage",
+  "per_stack": "40%"
+ },
+ "Galvanized Steel": {
+  "attribute": "Critical Damage",
+  "per_stack": "30%"
+ },
+ "Gloom": {
+  "attribute": ""
+ },
+ "Glory On High": {
+  "attribute": ""
+ },
+ "Golden Instinct": {
+  "attribute": ""
+ },
+ "Gorgon Frenzy": {
+  "attribute": "Fire Rate"
+ },
+ "Grasp Of Lohk": {
+  "attribute": ""
+ },
+ "Grave Spirit": {
+  "attribute": ""
+ },
+ "Gravemines": {
+  "attribute": ""
+ },
+ "Gravitic Slash": {
+  "attribute": ""
+ },
+ "Grenade Fan": {
+  "attribute": ""
+ },
+ "Growing Power": {
+  "attribute": ""
+ },
+ "Guard Mode": {
+  "attribute": ""
+ },
+ "Guardian Break": {
+  "attribute": ""
+ },
+ "Guardian Shell": {
+  "attribute": ""
+ },
+ "Guided Ordnance": {
+  "attribute": "Accuracy"
+ },
+ "Hakchum": {
+  "attribute": ""
+ },
+ "Hall Of Mirrors": {
+  "attribute": ""
+ },
+ "Hallowed Ground": {
+  "attribute": ""
+ },
+ "Haven": {
+  "attribute": ""
+ },
+ "Hideous Resistance": {
+  "attribute": ""
+ },
+ "Hit And Run": {
+  "attribute": "Parkour Speed"
+ },
+ "Holster Amp": {
+  "attribute": "Weapon Damage"
+ },
+ "Howl": {
+  "attribute": ""
+ },
+ "Hunter Command": {
+  "attribute": ""
+ },
+ "Hydraulic Crosshairs": {
+  "attribute": "Critical Chance"
+ },
+ "Hysteria": {
+  "attribute": ""
+ },
+ "Hysterical Assault": {
+  "attribute": "Parkour Velocity"
+ },
+ "Ice Wave": {
+  "attribute": ""
+ },
+ "Immolation": {
+  "attribute": ""
+ },
+ "Infernalis": {
+  "attribute": ""
+ },
+ "Inferno": {
+  "attribute": ""
+ },
+ "Infested Mobility": {
+  "attribute": ""
+ },
+ "Invisibility": {
+  "attribute": ""
+ },
+ "Iron Skin": {
+  "attribute": ""
+ },
+ "Ironclad Charge": {
+  "attribute": ""
+ },
+ "Irradiating Disarm": {
+  "attribute": ""
+ },
+ "Jade Stars": {
+  "attribute": ""
+ },
+ "Jade's Judgment": {
+  "attribute": ""
+ },
+ "Kill Switch": {
+  "attribute": "Reload Speed"
+ },
+ "Killer's Rush": {
+  "attribute": ""
+ },
+ "Kinetic Plating": {
+  "attribute": ""
+ },
+ "Kumihimo": {
+  "attribute": ""
+ },
+ "Landslide": {
+  "attribute": ""
+ },
+ "Lantern": {
+  "attribute": ""
+ },
+ "Larva": {
+  "attribute": ""
+ },
+ "Laser Sight": {
+  "attribute": "Critical Chance"
+ },
+ "Leaded Gas": {
+  "attribute": "Gas Damage"
+ },
+ "Lethal Levitation": {
+  "attribute": ""
+ },
+ "Lethal Progeny": {
+  "attribute": ""
+ },
+ "Light Verse": {
+  "attribute": ""
+ },
+ "Light's Judgment": {
+  "attribute": ""
+ },
+ "Light's Sanctuary": {
+  "attribute": ""
+ },
+ "Lingering Transmutation": {
+  "attribute": ""
+ },
+ "Link": {
+  "attribute": ""
+ },
+ "Lohk Canticle": {
+  "attribute": "Fire Rate"
+ },
+ "Loyal Companion": {
+  "attribute": "Damage Reduction"
+ },
+ "Lull": {
+  "attribute": ""
+ },
+ "Lycath's Hunt": {
+  "attribute": ""
+ },
+ "Mach Rush": {
+  "attribute": ""
+ },
+ "Magnetic Blast": {
+  "attribute": ""
+ },
+ "Magnetic Flare": {
+  "attribute": ""
+ },
+ "Magnetize": {
+  "attribute": ""
+ },
+ "Magus Cadence": {
+  "attribute": "Sprint Speed"
+ },
+ "Magus Cloud": {
+  "attribute": "Void Sling Radius"
+ },
+ "Magus Drive": {
+  "attribute": ""
+ },
+ "Magus Firewall": {
+  "attribute": ""
+ },
+ "Magus Lockdown": {
+  "attribute": ""
+ },
+ "Magus Melt": {
+  "attribute": ""
+ },
+ "Magus Overload": {
+  "attribute": ""
+ },
+ "Malicious Code": {
+  "attribute": ""
+ },
+ "Mallet": {
+  "attribute": ""
+ },
+ "Mark Of The Beast": {
+  "attribute": "Status"
+ },
+ "Marked For Death": {
+  "attribute": ""
+ },
+ "Mass Vitrify": {
+  "attribute": ""
+ },
+ "Master's Summons": {
+  "attribute": ""
+ },
+ "Meathook": {
+  "attribute": ""
+ },
+ "Mecha Pulse": {
+  "attribute": "Armor"
+ },
+ "Melee Assimilation": {
+  "attribute": "Melee Damage"
+ },
+ "Melee Exposure": {
+  "attribute": "Corrosive Damage",
+  "per_stack": "60%"
+ },
+ "Melee Fortification": {
+  "attribute": "Armor"
+ },
+ "Melee Influence": {
+  "attribute": ""
+ },
+ "Mend & Maim": {
+  "attribute": ""
+ },
+ "Mercy's Kiss": {
+  "attribute": ""
+ },
+ "Merulina": {
+  "attribute": ""
+ },
+ "Merulina Guardian": {
+  "attribute": "Reload Speed"
+ },
+ "Mesmer Skin": {
+  "attribute": ""
+ },
+ "Metamorphic Magazine": {
+  "attribute": ""
+ },
+ "Metamorphosis": {
+  "attribute": ""
+ },
+ "Metronome": {
+  "attribute": ""
+ },
+ "Miasma": {
+  "attribute": ""
+ },
+ "Mind Control": {
+  "attribute": ""
+ },
+ "Minelayer": {
+  "attribute": ""
+ },
+ "Mischief": {
+  "attribute": ""
+ },
+ "Molecular Prime": {
+  "attribute": ""
+ },
+ "Molt": {
+  "attribute": ""
+ },
+ "Molt Augmented": {
+  "attribute": "Ability Strength",
+  "per_stack": "0.24%"
+ },
+ "Momentary Pause": {
+  "attribute": "Heal Rate"
+ },
+ "Momentous Bond": {
+  "attribute": ""
+ },
+ "Mortal Conduct": {
+  "attribute": "Damage"
+ },
+ "Motus Setup": {
+  "attribute": ""
+ },
+ "Muzzle Flash": {
+  "attribute": ""
+ },
+ "Nano-Applicator": {
+  "attribute": "Status Chance"
+ },
+ "Naraemagi": {
+  "attribute": ""
+ },
+ "Narrow Barrel": {
+  "attribute": "Accuracy"
+ },
+ "Navigator": {
+  "attribute": ""
+ },
+ "Necraweb": {
+  "attribute": ""
+ },
+ "Neote": {
+  "attribute": ""
+ },
+ "Netra Invocation": {
+  "attribute": "Ability Efficiency",
+  "per_stack": "4%"
+ },
+ "Neutralize": {
+  "attribute": ""
+ },
+ "Nidri Tauron Strike": {
+  "attribute": ""
+ },
+ "No Quarter": {
+  "attribute": ""
+ },
+ "Noctua": {
+  "attribute": ""
+ },
+ "Noctua Swarm": {
+  "attribute": ""
+ },
+ "Nourish": {
+  "attribute": ""
+ },
+ "Null Audit": {
+  "attribute": ""
+ },
+ "Null Star": {
+  "attribute": ""
+ },
+ "Nurinarim": {
+  "attribute": ""
+ },
+ "Odomedic": {
+  "attribute": "Health",
+  "per_stack": "40"
+ },
+ "Omamori": {
+  "attribute": ""
+ },
+ "Omikuji": {
+  "attribute": ""
+ },
+ "Opening Slam": {
+  "attribute": ""
+ },
+ "Ophanim Eyes": {
+  "attribute": ""
+ },
+ "Ophidian Bite": {
+  "attribute": ""
+ },
+ "Overdrive": {
+  "attribute": ""
+ },
+ "Overwhelming Power": {
+  "attribute": "Ability Strength"
+ },
+ "Pacify & Provoke": {
+  "attribute": ""
+ },
+ "Pacifying Bolts": {
+  "attribute": ""
+ },
+ "Pain Points": {
+  "attribute": "Weak Point Damage",
+  "per_stack": "60%"
+ },
+ "Paralysis": {
+  "attribute": ""
+ },
+ "Paralytic Spores": {
+  "attribute": ""
+ },
+ "Parasitic Armor": {
+  "attribute": ""
+ },
+ "Parasitic Link": {
+  "attribute": ""
+ },
+ "Path Of Statues": {
+  "attribute": ""
+ },
+ "Peacemaker": {
+  "attribute": ""
+ },
+ "Peculiar Growth": {
+  "attribute": ""
+ },
+ "Penance": {
+  "attribute": ""
+ },
+ "Perspicacity": {
+  "attribute": ""
+ },
+ "Petrify": {
+  "attribute": ""
+ },
+ "Photon Strike": {
+  "attribute": ""
+ },
+ "Pillage": {
+  "attribute": ""
+ },
+ "Plan B": {
+  "attribute": "Secondary Weapon Fire Rate"
+ },
+ "Plein Air": {
+  "attribute": ""
+ },
+ "Plunder": {
+  "attribute": ""
+ },
+ "Poise": {
+  "attribute": ""
+ },
+ "Polarize": {
+  "attribute": ""
+ },
+ "Power Transfer": {
+  "attribute": ""
+ },
+ "Precision Strike": {
+  "attribute": "Reload Speed"
+ },
+ "Preserving Shell": {
+  "attribute": ""
+ },
+ "Pressurized Magazine": {
+  "attribute": "Fire Rate"
+ },
+ "Primal Fury": {
+  "attribute": ""
+ },
+ "Primary Blight": {
+  "attribute": "Critical Damage",
+  "per_stack": "3.6%"
+ },
+ "Primary Crux": {
+  "attribute": "Status Chance",
+  "per_stack": "30%"
+ },
+ "Primary Deadhead": {
+  "attribute": "Damage",
+  "per_stack": "120%"
+ },
+ "Primary Dexterity": {
+  "attribute": "Damage",
+  "per_stack": "60%"
+ },
+ "Primary Exhilarate": {
+  "attribute": "Energy Regen",
+  "per_stack": "1.2"
+ },
+ "Primary Frostbite": {
+  "attribute": "Critical Damage",
+  "per_stack": "3%"
+ },
+ "Primary Merciless": {
+  "attribute": "Damage",
+  "per_stack": "30%"
+ },
+ "Primary Plated Round": {
+  "attribute": ""
+ },
+ "Prism": {
+  "attribute": ""
+ },
+ "Prismatic Gem": {
+  "attribute": ""
+ },
+ "Prize Kill": {
+  "attribute": ""
+ },
+ "Protect": {
+  "attribute": ""
+ },
+ "Protective Sling": {
+  "attribute": ""
+ },
+ "Proton Snap": {
+  "attribute": "Status Chance"
+ },
+ "Prowl": {
+  "attribute": ""
+ },
+ "Psychic Bolts": {
+  "attribute": ""
+ },
+ "Pull": {
+  "attribute": ""
+ },
+ "Pulverize": {
+  "attribute": ""
+ },
+ "Pyrotechnics": {
+  "attribute": ""
+ },
+ "Quiver": {
+  "attribute": ""
+ },
+ "Radial Blind": {
+  "attribute": ""
+ },
+ "Radial Disarm": {
+  "attribute": ""
+ },
+ "Radial Howl": {
+  "attribute": ""
+ },
+ "Radial Javelin": {
+  "attribute": ""
+ },
+ "Rakhali's Cavalry": {
+  "attribute": ""
+ },
+ "Rally Point": {
+  "attribute": ""
+ },
+ "Ravenous": {
+  "attribute": ""
+ },
+ "Razor Gyre": {
+  "attribute": ""
+ },
+ "Razor Mortar": {
+  "attribute": "Electricity Damage"
+ },
+ "Razorwing": {
+  "attribute": ""
+ },
+ "Razorwing Blitz": {
+  "attribute": ""
+ },
+ "Reap": {
+  "attribute": ""
+ },
+ "Reave": {
+  "attribute": ""
+ },
+ "Rebuild Shields": {
+  "attribute": ""
+ },
+ "Reckoning": {
+  "attribute": ""
+ },
+ "Recompense": {
+  "attribute": ""
+ },
+ "Recover": {
+  "attribute": "Heal Rate"
+ },
+ "Recuperate": {
+  "attribute": "Heal Rate"
+ },
+ "Redline": {
+  "attribute": ""
+ },
+ "Reflex Draw": {
+  "attribute": "Accuracy"
+ },
+ "Regenerative Molt": {
+  "attribute": ""
+ },
+ "Regurgitate": {
+  "attribute": ""
+ },
+ "Reinforced Return": {
+  "attribute": ""
+ },
+ "Relentless Assault": {
+  "attribute": "Energy Rate"
+ },
+ "Remedium": {
+  "attribute": ""
+ },
+ "Renewal": {
+  "attribute": ""
+ },
+ "Repeater Clip": {
+  "attribute": "Fire Rate"
+ },
+ "Reroot": {
+  "attribute": ""
+ },
+ "Reservoirs": {
+  "attribute": ""
+ },
+ "Residual Boils": {
+  "attribute": ""
+ },
+ "Residual Malodor": {
+  "attribute": ""
+ },
+ "Residual Shock": {
+  "attribute": ""
+ },
+ "Residual Viremia": {
+  "attribute": ""
+ },
+ "Resonator": {
+  "attribute": ""
+ },
+ "Rest & Rage": {
+  "attribute": ""
+ },
+ "Resupply": {
+  "attribute": ""
+ },
+ "Rhino Charge": {
+  "attribute": ""
+ },
+ "Rhino Stomp": {
+  "attribute": ""
+ },
+ "Rift Surge": {
+  "attribute": ""
+ },
+ "Rip Line": {
+  "attribute": ""
+ },
+ "Ripper's Wail": {
+  "attribute": ""
+ },
+ "Riptide": {
+  "attribute": ""
+ },
+ "Ris Invocation": {
+  "attribute": "Ability Duration",
+  "per_stack": "4%"
+ },
+ "Roar": {
+  "attribute": ""
+ },
+ "Rolling Guard": {
+  "attribute": ""
+ },
+ "Rotorswell": {
+  "attribute": ""
+ },
+ "Rumblers": {
+  "attribute": ""
+ },
+ "Runtime": {
+  "attribute": "Sprint Speed"
+ },
+ "Safeguard Switch": {
+  "attribute": ""
+ },
+ "Sandstorm": {
+  "attribute": ""
+ },
+ "Scarab Shell": {
+  "attribute": ""
+ },
+ "Scarab Swarm": {
+  "attribute": ""
+ },
+ "Sea Snares": {
+  "attribute": ""
+ },
+ "Secondary Deadhead": {
+  "attribute": "Damage",
+  "per_stack": "120%"
+ },
+ "Secondary Dexterity": {
+  "attribute": "Damage",
+  "per_stack": "60%"
+ },
+ "Secondary Merciless": {
+  "attribute": "Damage",
+  "per_stack": "30%"
+ },
+ "Secondary Outburst": {
+  "attribute": ""
+ },
+ "Secondary Wind": {
+  "attribute": "Reload Speed"
+ },
+ "Security Override": {
+  "attribute": ""
+ },
+ "Seek": {
+  "attribute": ""
+ },
+ "Seeking Shuriken": {
+  "attribute": ""
+ },
+ "Seeking Talons": {
+  "attribute": ""
+ },
+ "Self Portrait": {
+  "attribute": ""
+ },
+ "Sentient Wrath": {
+  "attribute": ""
+ },
+ "Serene Storm": {
+  "attribute": ""
+ },
+ "Shadowgraph": {
+  "attribute": ""
+ },
+ "Shadows Of The Dead": {
+  "attribute": ""
+ },
+ "Sharpened Bullets": {
+  "attribute": "Critical Damage"
+ },
+ "Shatter Shield": {
+  "attribute": ""
+ },
+ "Shattered Lash": {
+  "attribute": ""
+ },
+ "Shield Charger": {
+  "attribute": ""
+ },
+ "Shield Maiden": {
+  "attribute": ""
+ },
+ "Shock": {
+  "attribute": ""
+ },
+ "Shock Trooper": {
+  "attribute": ""
+ },
+ "Shooting Gallery": {
+  "attribute": ""
+ },
+ "Shotgun Vendetta": {
+  "attribute": "Multishot"
+ },
+ "Shrapnel Shot": {
+  "attribute": "Critical Damage"
+ },
+ "Shroud Of Dynar": {
+  "attribute": ""
+ },
+ "Shuriken": {
+  "attribute": ""
+ },
+ "Sickening Pulse": {
+  "attribute": ""
+ },
+ "Signal Flare": {
+  "attribute": ""
+ },
+ "Silence": {
+  "attribute": ""
+ },
+ "Silken Stride": {
+  "attribute": ""
+ },
+ "Skull Shots": {
+  "attribute": ""
+ },
+ "Slash Dash": {
+  "attribute": ""
+ },
+ "Sleight Of Hand": {
+  "attribute": ""
+ },
+ "Sling Strength": {
+  "attribute": ""
+ },
+ "Sly Devolution": {
+  "attribute": ""
+ },
+ "Smite": {
+  "attribute": ""
+ },
+ "Smite Infusion": {
+  "attribute": ""
+ },
+ "Smoke Screen": {
+  "attribute": ""
+ },
+ "Snow Globe": {
+  "attribute": ""
+ },
+ "Soft Hands": {
+  "attribute": "Accuracy"
+ },
+ "Sol Gate": {
+  "attribute": ""
+ },
+ "Sonar": {
+  "attribute": ""
+ },
+ "Sonic Boom": {
+  "attribute": ""
+ },
+ "Sonic Siphon": {
+  "attribute": ""
+ },
+ "Soul Punch": {
+  "attribute": ""
+ },
+ "Sound Quake": {
+  "attribute": ""
+ },
+ "Sow": {
+  "attribute": ""
+ },
+ "Spare Parts": {
+  "attribute": ""
+ },
+ "Spectral Blades": {
+  "attribute": ""
+ },
+ "Spectral Scream": {
+  "attribute": ""
+ },
+ "Spectrorage": {
+  "attribute": ""
+ },
+ "Speed": {
+  "attribute": ""
+ },
+ "Spellbind": {
+  "attribute": ""
+ },
+ "Splinter Storm": {
+  "attribute": ""
+ },
+ "Split Flights": {
+  "attribute": "Multishot",
+  "per_stack": "100%"
+ },
+ "Spores": {
+  "attribute": ""
+ },
+ "Sporespring": {
+  "attribute": ""
+ },
+ "Spring-Loaded Blade": {
+  "attribute": "Range",
+  "per_stack": "1"
+ },
+ "Spring-Loaded Chamber": {
+  "attribute": "Fire Rate"
+ },
+ "Squad Regen": {
+  "attribute": ""
+ },
+ "Stasis": {
+  "attribute": ""
+ },
+ "Stasis Field": {
+  "attribute": ""
+ },
+ "Stinkbrain": {
+  "attribute": ""
+ },
+ "Storm Of Ukko": {
+  "attribute": ""
+ },
+ "Storm Shroud": {
+  "attribute": ""
+ },
+ "Strain Consume": {
+  "attribute": ""
+ },
+ "Strangledome": {
+  "attribute": ""
+ },
+ "Sudden Justice": {
+  "attribute": "Fire Rate"
+ },
+ "Survival Instinct": {
+  "attribute": ""
+ },
+ "Switch Teleport": {
+  "attribute": ""
+ },
+ "Symphony Of Mercy": {
+  "attribute": ""
+ },
+ "Synth Fiber": {
+  "attribute": ""
+ },
+ "Synth Reflex": {
+  "attribute": "Bullet Jump"
+ },
+ "Tactical Retreat": {
+  "attribute": "Mobility"
+ },
+ "Tail Wind": {
+  "attribute": ""
+ },
+ "Talsek-An": {
+  "attribute": ""
+ },
+ "Tandem Bond": {
+  "attribute": ""
+ },
+ "Target Fixation": {
+  "attribute": ""
+ },
+ "Targeting Subsystem": {
+  "attribute": "Accuracy"
+ },
+ "Tear Gas": {
+  "attribute": ""
+ },
+ "Tectonics": {
+  "attribute": ""
+ },
+ "Teeming Virulence": {
+  "attribute": ""
+ },
+ "Tek Assault": {
+  "attribute": ""
+ },
+ "Teleport": {
+  "attribute": ""
+ },
+ "Teleport Rush": {
+  "attribute": "Parkour Velocity"
+ },
+ "Tempest Barrage": {
+  "attribute": ""
+ },
+ "Temporal Anchor": {
+  "attribute": ""
+ },
+ "Temporal Drag": {
+  "attribute": ""
+ },
+ "Tentacle Swarm": {
+  "attribute": ""
+ },
+ "Terrify": {
+  "attribute": ""
+ },
+ "Territorial Aggression": {
+  "attribute": ""
+ },
+ "Tesla Nervos": {
+  "attribute": ""
+ },
+ "Thara Tauron Strike": {
+  "attribute": ""
+ },
+ "Tharros Strike": {
+  "attribute": ""
+ },
+ "The Lost": {
+  "attribute": ""
+ },
+ "The Relentless Lost": {
+  "attribute": "Ability Strength",
+  "per_stack": "35%"
+ },
+ "The Vast Untime": {
+  "attribute": ""
+ },
+ "Theorem Contagion": {
+  "attribute": ""
+ },
+ "Theorem Demulcent": {
+  "attribute": "Weapon Damage"
+ },
+ "Theorem Infection": {
+  "attribute": ""
+ },
+ "Thermal Sunder": {
+  "attribute": ""
+ },
+ "Thermal Transfer": {
+  "attribute": "Bonus Elemental"
+ },
+ "Thurible": {
+  "attribute": ""
+ },
+ "Tidal Surge": {
+  "attribute": ""
+ },
+ "Tornado": {
+  "attribute": ""
+ },
+ "Toxic Lash": {
+  "attribute": ""
+ },
+ "Trample": {
+  "attribute": "Melee Damage"
+ },
+ "Transmutation Probe": {
+  "attribute": ""
+ },
+ "Tribute": {
+  "attribute": ""
+ },
+ "Triple Tap": {
+  "attribute": "Damage"
+ },
+ "Truth's Flame": {
+  "attribute": "Tennokai Damage"
+ },
+ "Turbulence": {
+  "attribute": ""
+ },
+ "Twitch": {
+  "attribute": "Accuracy"
+ },
+ "Ulfrun's Descent": {
+  "attribute": ""
+ },
+ "Unairu Wisp": {
+  "attribute": "Operator Damage"
+ },
+ "Untraceable": {
+  "attribute": ""
+ },
+ "Valence Formation": {
+  "attribute": ""
+ },
+ "Vanquished Prey": {
+  "attribute": ""
+ },
+ "Venari": {
+  "attribute": ""
+ },
+ "Venom Dose": {
+  "attribute": ""
+ },
+ "Vex Armor": {
+  "attribute": ""
+ },
+ "Vial Rush": {
+  "attribute": ""
+ },
+ "Vigorous Swap": {
+  "attribute": "Damage"
+ },
+ "Virtuos Fury": {
+  "attribute": "Damage"
+ },
+ "Virtuos Ghost": {
+  "attribute": "Status Chance"
+ },
+ "Virtuos Null": {
+  "attribute": "Amp Energy Regeneration"
+ },
+ "Virtuos Shadow": {
+  "attribute": "Critical Chance"
+ },
+ "Virtuos Strike": {
+  "attribute": "Critical Damage"
+ },
+ "Virtuos Tempo": {
+  "attribute": "Fire Rate"
+ },
+ "Virulence": {
+  "attribute": ""
+ },
+ "Void Radiance": {
+  "attribute": ""
+ },
+ "Void Strike": {
+  "attribute": ""
+ },
+ "Volatile Recompense": {
+  "attribute": ""
+ },
+ "Vome Invocation": {
+  "attribute": "Ability Strength",
+  "per_stack": "4%"
+ },
+ "Voracious Metastasis": {
+  "attribute": ""
+ },
+ "Warcry": {
+  "attribute": ""
+ },
+ "Warding Halo": {
+  "attribute": ""
+ },
+ "Webbed Embrace": {
+  "attribute": ""
+ },
+ "Well Of Life": {
+  "attribute": ""
+ },
+ "Wellspring": {
+  "attribute": "Energy"
+ },
+ "Whipclaw": {
+  "attribute": ""
+ },
+ "Widow's Brood": {
+  "attribute": ""
+ },
+ "Wil-O-Wisp": {
+  "attribute": ""
+ },
+ "Wormhole": {
+  "attribute": ""
+ },
+ "Wrathful Advance": {
+  "attribute": ""
+ },
+ "Wyrd Scythes": {
+  "attribute": ""
+ },
+ "Xata Invocation": {
+  "attribute": ""
+ },
+ "Xata's Whisper": {
+  "attribute": ""
+ }
+}
