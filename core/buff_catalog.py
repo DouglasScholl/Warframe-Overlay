@@ -76,6 +76,58 @@ def parse_effect(description: str) -> Effect | None:
     return Effect(attribute, None, amount if stacks else "", int(stacks[1]) if stacks else None)
 
 
+# Atributo pelo texto quando não há "+N% Atributo": palavras que o jogo usa para o
+# que um buff aumenta, na ordem em que aparecem. "damage" sozinho não conta (toda
+# habilidade de ataque "deals damage"); só dano aumentado.
+_KEYWORDS: tuple[tuple[str, str], ...] = (
+    (r"immun\w* to status|status immunity", "Status Immunity"),
+    (r"invulnerab", "Invulnerability"),
+    (r"invisib", "Invisibility"),
+    (r"reduc\w* (?:the )?damage|damage reduction|fortified against damage|damage resistance", "Damage Reduction"),
+    (r"weapon damage", "Weapon Damage"),
+    (r"melee damage", "Melee Damage"),
+    (r"(?:increased?|bonus|boost\w*|amplif\w*) (?:\w+ ){0,2}damage", "Damage"),
+    (r"critical chance", "Critical Chance"),
+    (r"critical damage|critical multiplier", "Critical Damage"),
+    (r"status chance", "Status Chance"),
+    (r"multishot", "Multishot"),
+    (r"fire rate", "Fire Rate"),
+    (r"attack speed", "Attack Speed"),
+    (r"reload speed", "Reload Speed"),
+    (r"casting speed", "Casting Speed"),
+    (r"ability strength", "Ability Strength"),
+    (r"ability efficiency", "Ability Efficiency"),
+    (r"ability duration", "Ability Duration"),
+    (r"ability range", "Ability Range"),
+    (r"(?<!per )\barmor\b(?! point)", "Armor"),
+    (r"overshield", "Overshields"),
+    (r"\bshields?\b", "Shields"),
+    (r"health regen|heal", "Healing"),
+    (r"\bhealth\b", "Health"),
+    (r"maximum energy|max energy", "Max Energy"),
+    (r"\benergy\b", "Energy"),
+    (r"movement speed|sprint speed|\bspeed\b", "Speed"),
+    (r"parkour", "Parkour Velocity"),
+)
+
+
+def keyword_attribute(description: str, limit: int = 2) -> str:
+    """Até 2 atributos citados na descrição ("Armor, Attack Speed" no Warcry)."""
+    text = _clean(description).lower()
+    # O que a habilidade tira dos inimigos não é buff de quem usa.
+    text = re.sub(r"strip\w* (?:\w+ ){0,2}armor|enemies'? armor", "", text)
+    found = []
+    for pattern, attribute in _KEYWORDS:
+        match = re.search(pattern, text)
+        if match:
+            found.append((match.start(), attribute))
+    names: list[str] = []
+    for _, attribute in sorted(found):
+        if attribute not in names and not any(attribute in n or n in attribute for n in names):
+            names.append(attribute)
+    return ", ".join(names[:limit])
+
+
 def build_catalog(mods: list[dict], arcanes: list[dict], warframes: list[dict]) -> dict[str, Effect]:
     """Nome -> efeito, a partir dos JSON Mods, Arcanes e Warframes do warframe-items."""
     catalog: dict[str, Effect] = {}
@@ -95,16 +147,19 @@ def build_catalog(mods: list[dict], arcanes: list[dict], warframes: list[dict]) 
         for text in reversed([s for s in stats if isinstance(s, str)]):
             effect = parse_effect(text)
             if effect is not None:
+                if not effect.attribute:
+                    effect = replace(effect, attribute=keyword_attribute(text))
                 add(item["name"], effect)
                 break
         else:
             if item in arcanes:  # arcano sempre tem ícone no HUD (ex.: Arcane Battery, "223")
-                add(item["name"], Effect())
+                add(item["name"], Effect(keyword_attribute(" ".join(s for s in stats if isinstance(s, str)))))
     for frame in warframes:
         for ability in frame.get("abilities") or []:
             name = ability.get("name")
             if isinstance(name, str):
-                add(name, Effect())  # habilidade: o atributo varia demais para tirar do texto
+                # Habilidade: o valor depende da força do warframe; o atributo sai das palavras.
+                add(name, Effect(keyword_attribute(str(ability.get("description") or ""))))
     return catalog
 
 
@@ -135,8 +190,8 @@ def load_catalog(path: Path = CATALOG_FILE) -> list[tuple[str, Effect]]:
 
 
 def merge(rows: list[tuple[str, Effect]], catalog: list[tuple[str, Effect]]) -> tuple[list[tuple[str, Effect]], int]:
-    """Cadastro do jogador + o que falta do catálogo. O que o jogador escreveu não muda
-    (só ganha o teto de stacks, se não tinha)."""
+    """Cadastro do jogador + o que falta do catálogo. O que o jogador escreveu não muda;
+    campos que ele deixou vazios são preenchidos pelo catálogo."""
     rows = with_limits(rows, catalog)
     have = {_key(name) for name, _ in rows}
     added = [(name, effect) for name, effect in catalog if _key(name) not in have]
@@ -144,9 +199,21 @@ def merge(rows: list[tuple[str, Effect]], catalog: list[tuple[str, Effect]]) -> 
 
 
 def with_limits(rows: list[tuple[str, Effect]], catalog: list[tuple[str, Effect]] | None = None) -> list[tuple[str, Effect]]:
-    """Completa o teto de stacks pelo catálogo (cadastros feitos antes dele não têm)."""
-    limits = {_key(name): e.max_stacks for name, e in (load_catalog() if catalog is None else catalog) if e.max_stacks}
-    return [
-        (name, replace(effect, max_stacks=limits[_key(name)]) if not effect.max_stacks and _key(name) in limits else effect)
-        for name, effect in rows
-    ]
+    """Completa pelo catálogo só os campos vazios: atributo, bônus por stack e teto.
+
+    Cadastros feitos antes de o catálogo ter esses dados ficam completos sem que
+    o jogador perca o que escreveu.
+    """
+    known = {_key(name): e for name, e in (load_catalog() if catalog is None else catalog)}
+    out = []
+    for name, effect in rows:
+        source = known.get(_key(name))
+        if source is not None:
+            effect = replace(
+                effect,
+                attribute=effect.attribute or source.attribute,
+                per_stack=effect.per_stack or source.per_stack,
+                max_stacks=effect.max_stacks or source.max_stacks,
+            )
+        out.append((name, effect))
+    return out
