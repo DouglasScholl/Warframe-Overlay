@@ -55,7 +55,7 @@ def test_signals_fill_panels(qapp) -> None:
     now = datetime.now(UTC)
     signals.cycles_changed.emit([WorldCycle("Cetus", "night", now + timedelta(minutes=26, seconds=30))])
     signals.baro_changed.emit(
-        BaroStatus("Relay", now - timedelta(hours=1), now + timedelta(hours=5, minutes=30))
+        BaroStatus("Relay", now - timedelta(hours=1), now + timedelta(hours=5, minutes=30, seconds=30))
     )
 
     assert overlay.riven.text() == (
@@ -69,7 +69,7 @@ def test_signals_fill_panels(qapp) -> None:
     )
     assert overlay.cycles.text() == "Cetus night · 26m"
     assert overlay.baro.text() == "Relay"
-    assert overlay.baro.aside() == "sai em 5h 29m"
+    assert overlay.baro.aside() == "sai em 5h 30m"
     assert not any(p.isHidden() for p in overlay.panels())
 
 
