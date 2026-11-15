@@ -22,7 +22,14 @@ from enum import Enum
 from pathlib import Path
 
 from config import Config, Region
-from core.buffs import BuffLibrary, BuffReader, BuffView, sample_saver, save_diagnostic
+from core.buffs import (
+    BuffLibrary,
+    BuffReader,
+    BuffView,
+    load_effects,
+    sample_saver,
+    save_diagnostic,
+)
 from core.game_window import Rect
 from core.hover import HoverReader, Point
 from core.market import ItemPrice, MarketClient, MarketItems
@@ -298,6 +305,11 @@ class ScreenWorker(threading.Thread):
         self._on_buffs = on_buffs
         self._buff_folder = buff_folder
         self._diagnostic: tuple[float, Callable[[str], None]] | None = None
+        self._reset_buffs = False
+
+    def reset_buffs(self) -> None:
+        """Missão nova (EE.log): a lista de buffs recomeça (qualquer thread)."""
+        self._reset_buffs = True
 
     def request_diagnostic(self, on_done: Callable[[str], None], delay: float = 5.0) -> None:
         """Pede para gravar o diagnóstico do HUD daqui a `delay` segundos (qualquer thread).
@@ -346,6 +358,7 @@ class ScreenWorker(threading.Thread):
             buffs = BuffReader(
                 grabber, engine, BuffLibrary(self._buff_folder), self._on_buffs,
                 save_sample=sample_saver(self._buff_folder / "samples"),
+                effects=load_effects(self._buff_folder / "efeitos.json"),
             )
         reader = ScreenReader(
             self._config, grabber, engine, self._locate, self._cursor,
@@ -357,6 +370,9 @@ class ScreenWorker(threading.Thread):
                 hint, self._log_rewards = self._log_rewards, None
                 if hint is not None:
                     reader.log_rewards = hint
+                if self._reset_buffs and reader.buffs is not None:
+                    self._reset_buffs = False
+                    reader.buffs.reset()
                 pending = self._diagnostic
                 if pending is not None and time.monotonic() >= pending[0]:
                     self._diagnostic = None

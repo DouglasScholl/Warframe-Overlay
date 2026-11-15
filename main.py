@@ -84,7 +84,12 @@ def emit_demo_data(signals: OverlaySignals) -> None:
         [RewardTag("(demo) Item", ItemPrice("(demo) Item", 12), 45, 0.5, 0.5)]
     )
     signals.buffs_changed.emit(
-        [BuffView("(demo) Buff", "25,8"), BuffView(None, "14%", "x2"), BuffView("(demo) Arcano", "x3")]
+        [
+            BuffView("(demo) Buff", "25,8", attribute="energia"),
+            BuffView(None, "14%", "x2"),
+            BuffView("(demo) Debuff", "6,0", debuff=True),
+            BuffView("(demo) Acabou", active=False),
+        ]
     )
     now = datetime.now(UTC)
     signals.cycles_changed.emit([WorldCycle("(demo) Ciclo", "estado", now + timedelta(minutes=26))])
@@ -113,6 +118,7 @@ def start_mission_tracking(
     tray: TrayIcon,
     app: QApplication,
     on_reward_screen: Callable[[bool], None] | None = None,
+    on_new_mission: Callable[[], None] | None = None,
 ) -> MissionController:
     """Liga mapa atual e recursos: dados em segundo plano, EE.log se calibrado."""
     matcher = MissionMatcher(config.eelog_mission_pattern, config.eelog_mission_end_pattern)
@@ -134,6 +140,8 @@ def start_mission_tracking(
     def on_mission(mission: str) -> None:
         if not mission:
             signals.combat_changed.emit(False)  # voltou para a nave
+        if on_new_mission is not None:
+            on_new_mission()  # missão nova ou volta para a nave: lista de buffs do zero
         controller.mission_detected.emit(mission)
 
     toggles = tuple(
@@ -394,7 +402,9 @@ def main(argv: list[str] | None = None) -> int:
             screen.request_diagnostic(signals.message.emit)
 
         tray.diagnostic_requested.connect(diagnostic)
-        start_mission_tracking(config, signals, tray, app, screen.set_reward_screen)
+        start_mission_tracking(
+            config, signals, tray, app, screen.set_reward_screen, screen.reset_buffs
+        )
         if config.trade_hotkey:
             capture_windows.append(start_trade(config, signals, app, market))
         if config.codex_hotkey:

@@ -50,11 +50,18 @@ _NAME = re.compile(r"^[A-Za-z][A-Za-z'’ -]{2,40}$")
 
 @dataclass(frozen=True)
 class BuffView:
-    """Um buff para o painel. name None = ícone ainda não aprendido."""
+    """Um buff para o painel. name None = ícone ainda não aprendido.
+
+    active False = o buff acabou (continua na lista da missão, pois costuma voltar).
+    attribute: o que ele aumenta, da tabela efeitos.json do jogador ("" = desconhecido).
+    """
 
     name: str | None
     value: str = ""  # número embaixo do ícone: "25,8", "14%", "x3"
     badge: str = ""  # selo em cima do ícone: "x2", "120%"
+    active: bool = True
+    debuff: bool = False
+    attribute: str = ""
 
 
 # --- ícones ---
@@ -134,6 +141,14 @@ def find_slots(image: Image, lines: list[TextLine]) -> list[tuple[int, int, str]
     return sorted(slots)
 
 
+def is_debuff(image: Image, slot: tuple[int, int]) -> bool:
+    """Ícone vermelho = debuff. NÃO VERIFICADO: nenhum print com debuff ainda."""
+    band = image[: max(1, round(image.shape[0] * ICON_BAND)), slot[0] : slot[1]].astype(np.int16)
+    b, g, r = band[:, :, 0], band[:, :, 1], band[:, :, 2]
+    red = int(((r > 150) & (b < 110) & (g < 120) & (r - b > 70)).sum())
+    return red >= 8 and red > int(icon_mask(image[: band.shape[0], slot[0] : slot[1]]).sum())
+
+
 def similarity(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.dot(a, b)) if a.shape == b.shape else 0.0
 
@@ -185,6 +200,104 @@ class BuffLibrary:
         return True
 
 
+# --- quadro da missão ---
+
+
+def load_effects(path: Path) -> dict[str, str]:
+    """Tabela do jogador: nome do buff -> atributo que ele aumenta (efeitos.json).
+
+    Não existe fonte pública com o efeito de cada buff do HUD; o jogador preenche
+    o que quiser ver, ex.: {"Wellspring": "energia"}. Arquivo ausente = vazia.
+    """
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    return {_key(k): str(v) for k, v in raw.items() if isinstance(k, str) and isinstance(v, str)}
+
+
+def _key(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", name.casefold())
+
+
+@dataclass
+class _Entry:
+    sig: np.ndarray
+    name: str | None
+    value: str = ""
+    badge: str = ""
+    debuff: bool = False
+    active: bool = True
+
+
+class BuffBoard:
+    """Lista de buffs da missão: cada um fica no seu lugar e os novos entram embaixo.
+
+    Um buff que some fica inativo (costuma voltar). O nome, uma vez conhecido,
+    não se perde mais. reset() zera a lista (missão nova).
+    """
+
+    def __init__(self, library: BuffLibrary, effects: dict[str, str] | None = None) -> None:
+        self.library = library
+        self.effects = effects or {}
+        self._entries: list[_Entry] = []
+
+    def __len__(self) -> int:
+        return len(self._entries)
+
+    def reset(self) -> None:
+        self._entries = []
+
+    def deactivate_all(self) -> list[BuffView]:
+        for entry in self._entries:
+            entry.active = False
+        return self.views()
+
+    def update(self, current: list[tuple[np.ndarray, str | None, str, str, bool]]) -> list[BuffView]:
+        """current: (assinatura, nome reconhecido, valor, selo, é debuff) de cada buff na tela."""
+        for entry in self._entries:
+            entry.active = False
+        for sig, name, value, badge, debuff in current:
+            entry = self._find(sig, name)
+            if entry is None:
+                entry = _Entry(sig, name)
+                self._entries.append(entry)
+            entry.name = entry.name or name
+            entry.value, entry.badge, entry.debuff, entry.active = value, badge, debuff, True
+        for entry in self._entries:
+            if entry.name is None:
+                entry.name = self.library.match(entry.sig)  # aprendido depois
+        return self.views()
+
+    def _find(self, sig: np.ndarray, name: str | None) -> _Entry | None:
+        free = [e for e in self._entries if not e.active]
+        if name:
+            for entry in free:
+                if entry.name == name:
+                    return entry
+        best, best_score = None, SAME_ICON_THRESHOLD
+        for entry in free:
+            score = similarity(sig, entry.sig)
+            if score >= best_score:
+                best, best_score = entry, score
+        return best
+
+    def views(self) -> list[BuffView]:
+        return [
+            BuffView(
+                e.name,
+                e.value if e.active else "",
+                e.badge if e.active else "",
+                e.active,
+                e.debuff,
+                self.effects.get(_key(e.name), "") if e.name else "",
+            )
+            for e in self._entries
+        ]
+
+
 # --- leitura ---
 
 
@@ -228,10 +341,12 @@ class BuffReader:
         interval: float = 1.0,
         clock: Callable[[], float] = time.monotonic,
         save_sample: Callable[[str, Image, Image], None] | None = None,
+        effects: dict[str, str] | None = None,
     ) -> None:
         self._grabber = grabber
         self._engine = engine
         self.library = library
+        self.board = BuffBoard(library, effects)
         self._on_buffs = on_buffs
         self._interval = interval
         self._clock = clock
@@ -244,12 +359,16 @@ class BuffReader:
         self._last_name: str | None = None
 
     def clear(self) -> None:
-        if self._shown:
-            self._on_buffs([])
-        self._shown = None
+        """Saiu da tela da missão (menu, jogo minimizado): os buffs ficam inativos."""
+        self._publish(self.board.deactivate_all())
         self._previous = []
         self._recent = []
         self._detector.forget("buffs")
+
+    def reset(self) -> None:
+        """Missão nova (ou volta para a nave): a lista começa do zero."""
+        self.board.reset()
+        self.clear()
 
     def step(self, game: Rect) -> None:
         now = self._clock()
@@ -265,7 +384,7 @@ class BuffReader:
         lines = self._engine.read_preprocessed(row)
         slots = find_slots(row, lines)
         if not slots:
-            self._publish([])
+            self._publish(self.board.update([]))
             self._previous = []
             return
         sigs = [signature(row, (x0, x1)) for x0, x1, _ in slots]
@@ -277,15 +396,15 @@ class BuffReader:
         if self._recent:
             self._learn(row, game)
         badge_y = row.shape[0] * BADGE_BAND
-        views = []
+        current = []
         for (x0, x1, value), sig in zip(slots, sigs):
             # O selo fica no alto, à direita do ícone.
             badge = " ".join(
                 ln.text for ln in lines
                 if _center_y(ln) < badge_y and x0 - 4 <= _center_x(ln) <= x1 + 12
             )
-            views.append(BuffView(self.library.match(sig), value, badge.strip()))
-        self._publish(views)
+            current.append((sig, self.library.match(sig), value, badge.strip(), is_debuff(row, (x0, x1))))
+        self._publish(self.board.update(current))
 
     def _learn(self, row: Image, game: Rect) -> None:
         """Nome escrito na tela + um único ícone no lote mais novo (últimos segundos) = par aprendido."""
@@ -306,7 +425,7 @@ class BuffReader:
                 self._save_sample(name, row, image)
 
     def _publish(self, views: list[BuffView]) -> None:
-        if views != self._shown:
+        if views != (self._shown or []):
             self._shown = views
             self._on_buffs(views)
 
