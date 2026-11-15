@@ -132,6 +132,8 @@ class ScreenReader:
         # Aviso do EE.log: True = tela de recompensa aberta, False = fechou,
         # None = sem aviso (vale o cabeçalho lido na tela).
         self.log_rewards: bool | None = None
+        # EE.log: True = em missão, False = na nave, None = sem log (lê sempre).
+        self.in_mission: bool | None = None
         self._leaving: Screen | None = None  # tela vista uma vez ao sair de uma de interesse
 
     def step(self) -> None:
@@ -161,8 +163,9 @@ class ScreenReader:
             self._read_rewards(game, now)
         elif self.screen is Screen.INVENTORY and self._hover is not None:
             self._hover.step()
-        elif self.screen is Screen.OTHER and self.buffs is not None:
-            self.buffs.step(game)  # em missão; nos menus a fileira não existe
+        elif self.screen is Screen.OTHER and self.buffs is not None and self.in_mission is not False:
+            # Só em missão: na nave e no mapa de navegação há ícones azuis que não são buffs.
+            self.buffs.step(game)
 
     def _from_header(self, screen: Screen) -> None:
         """Troca de tela pelo cabeçalho, com cuidado para não piscar.
@@ -308,14 +311,20 @@ class ScreenWorker(threading.Thread):
         self._buff_folder = buff_folder
         self._diagnostic: tuple[float, Callable[[str], None]] | None = None
         self._reset_buffs = False
+        self._in_mission: bool | None = None
         self._reload_buffs = False
 
     def reload_buffs(self) -> None:
         """O editor de buffs salvou: recarrega nomes, efeitos e ícones da wiki (qualquer thread)."""
         self._reload_buffs = True
 
-    def reset_buffs(self) -> None:
-        """Missão nova (EE.log): a lista de buffs recomeça (qualquer thread)."""
+    def reset_buffs(self, in_mission: bool | None = None) -> None:
+        """Missão nova ou volta para a nave (EE.log): a lista de buffs recomeça.
+
+        in_mission: True = começou uma missão; False = voltou para a nave (o painel
+        some e a fileira deixa de ser lida). Qualquer thread.
+        """
+        self._in_mission = in_mission
         self._reset_buffs = True
 
     def request_diagnostic(self, on_done: Callable[[str], None], delay: float = 5.0) -> None:
@@ -387,6 +396,7 @@ class ScreenWorker(threading.Thread):
                     )
                 if self._reset_buffs and reader.buffs is not None:
                     self._reset_buffs = False
+                    reader.in_mission = self._in_mission
                     reader.buffs.reset()
                 pending = self._diagnostic
                 if pending is not None and time.monotonic() >= pending[0]:

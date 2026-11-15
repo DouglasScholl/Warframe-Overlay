@@ -35,14 +35,16 @@ from core.screen import ChangeDetector, Image
 # do jogador começa em x ~1296 e fica de fora.
 BUFF_ROW_REGION = Region(0.55, 0.025, 0.343, 0.07)
 BUFF_NAME_REGION = Region(0.62, 0.093, 0.273, 0.03)
-ICON_BAND = 0.48  # parte de cima da fileira com os ícones; abaixo, os números
+ICON_BAND = 0.48  # números: linhas com centro abaixo disto
+SIG_BAND = 0.58  # desenho do ícone: vai até aqui (os ícones descem até ~60% da fileira)
 BADGE_BAND = 0.42  # selos ("x3", "120%") ficam acima disto
 SLOT_HALF = 14  # meia largura de um ícone, em pixels (1440x900)
 _TOKEN = re.compile(r"[x×]?\d+(?:[.,]\d)?%?")  # o HUD mostra uma casa decimal só
 MIN_ICON_PX, MAX_ICON_PX = 8, 48
 SIGNATURE_PX = 12
-MATCH_THRESHOLD = 0.75
-SAME_ICON_THRESHOLD = 0.75
+# Medido em dois prints reais: mesmo ícone 0,62 a 0,95; ícones diferentes até 0,35.
+MATCH_THRESHOLD = 0.55
+SAME_ICON_THRESHOLD = 0.55
 POSITION_TOLERANCE = 10  # px: buff que estava aqui na leitura anterior é o mesmo
 MAX_ENTRIES = 14
 EFFECTS_FILE = "efeitos.json"
@@ -65,6 +67,7 @@ class BuffView:
     active: bool = True
     debuff: bool = False
     attribute: str = ""
+    total: str = ""  # bônus total = por stack (efeitos.json) x stacks lidos, ex.: "+6%"
 
 
 # --- ícones ---
@@ -105,7 +108,7 @@ def signature(image: Image, slot: tuple[int, int]) -> np.ndarray:
     """
     import cv2
 
-    band = image[: max(1, round(image.shape[0] * ICON_BAND)), slot[0] : slot[1]].astype(np.float32)
+    band = image[: max(1, round(image.shape[0] * SIG_BAND)), slot[0] : slot[1]].astype(np.float32)
     b, g, r = band[:, :, 0], band[:, :, 1], band[:, :, 2]
     cyan = np.clip((b - r - 30) / 120, 0, 1) * np.clip((g - 60) / 120, 0, 1)
     ys, xs = np.nonzero(cyan > 0.3)
@@ -136,13 +139,41 @@ def value_tokens(lines: list[TextLine], height: int) -> list[tuple[float, str]]:
     return sorted(tokens)
 
 
+def icon_extent(image: Image, center: float, reach: int = 26, gap: int = 3) -> tuple[int, int] | None:
+    """Colunas do desenho do ícone mais próximo do centro dado (o do número).
+
+    Uma janela fixa ao redor do número cortava ícones largos (a "grade" tem ~34 px)
+    e pegava pedaços do vizinho: o mesmo ícone em dois prints dava 0,12 de
+    semelhança. Com a extensão real, os pares do print ficaram entre 0,62 e 0,95.
+    """
+    band = image[: max(1, round(image.shape[0] * SIG_BAND))].astype(np.int16)
+    b, g, r = band[:, :, 0], band[:, :, 1], band[:, :, 2]
+    columns = (((b - r) > 45) & (b > 100) & (g > 80)).sum(axis=0) >= 1
+    runs: list[list[int]] = []
+    for x in range(max(0, int(center - reach)), min(image.shape[1], int(center + reach))):
+        if not columns[x]:
+            continue
+        if runs and x - runs[-1][1] <= gap:
+            runs[-1][1] = x
+        else:
+            runs.append([x, x])
+    runs = [run for run in runs if run[1] - run[0] >= 4]
+    if not runs:
+        return None
+    best = min(runs, key=lambda run: 0 if run[0] <= center <= run[1] else min(abs(center - run[0]), abs(center - run[1])))
+    return best[0], best[1] + 1
+
+
 def find_slots(image: Image, lines: list[TextLine]) -> list[tuple[int, int, str]]:
-    """(x0, x1, número) de cada buff: pelos números lidos e, sem número, pela cor do ícone."""
+    """(x0, x1, número) de cada buff: pelos números lidos e, sem número, pela cor do ícone.
+
+    x0..x1 é a extensão real do desenho (icon_extent); sem desenho, a janela do número.
+    """
     width = image.shape[1]
-    slots = [
-        (max(0, round(x - SLOT_HALF)), min(width, round(x + SLOT_HALF)), text)
-        for x, text in value_tokens(lines, image.shape[0])
-    ]
+    slots = []
+    for x, text in value_tokens(lines, image.shape[0]):
+        extent = icon_extent(image, x)
+        slots.append(extent + (text,) if extent else (max(0, round(x - SLOT_HALF)), min(width, round(x + SLOT_HALF)), text))
     for a, b in find_icons(image):
         center = (a + b) / 2
         if all(abs(center - (x0 + x1) / 2) > SLOT_HALF for x0, x1, _ in slots):
@@ -170,7 +201,9 @@ class BuffLibrary:
 
     def __init__(self, folder: Path) -> None:
         self.folder = folder
-        self._path = folder / "library.json"
+        # v2: assinatura medida na extensão real do ícone (0.1.6). As amostras
+        # antigas, feitas com a janela fixa, não combinam e ficam no arquivo velho.
+        self._path = folder / "library-v2.json"
         self._entries: list[tuple[str, np.ndarray]] = []
         try:
             raw = json.loads(self._path.read_text(encoding="utf-8"))
@@ -180,6 +213,14 @@ class BuffLibrary:
                     self._entries.append((str(item["name"]), sig))
         except (OSError, ValueError, KeyError, TypeError):
             pass
+        # Junta nomes iguais escritos diferente ("InnerMight", "Inner Might").
+        self._entries = [(self.canonical(n), s) for n, s in self._entries]
+
+    def canonical(self, name: str) -> str:
+        """Nome já conhecido com a mesma chave (sem espaços nem maiúsculas), o mais legível."""
+        key = _key(name)
+        same = [n for n, _ in getattr(self, "_entries", []) if _key(n) == key] + [name]
+        return max(same, key=lambda n: (n.count(" "), sum(c.isupper() for c in n)))
 
     def __len__(self) -> int:
         return len(self._entries)
@@ -196,9 +237,14 @@ class BuffLibrary:
         return best
 
     def learn(self, name: str, sig: np.ndarray) -> bool:
-        """Guarda o par. Ignora se o ícone já é conhecido com esse mesmo nome."""
+        """Guarda o par. Ignora se o ícone já é conhecido com esse mesmo nome.
+
+        Um nome que já existe com outra grafia vira o mesmo buff (mais uma amostra).
+        """
+        name = self.canonical(name)
         if self.match(sig) == name:
             return False
+        self._entries = [(name if _key(n) == _key(name) else n, s) for n, s in self._entries]
         self._entries.append((name, sig.astype(np.float32)))
         self.save()
         return True
@@ -231,6 +277,30 @@ class Effect:
 
     attribute: str = ""
     debuff: bool | None = None  # None = deixar a cor do ícone decidir
+    per_stack: str = ""  # bônus de cada stack, ex.: "2%"; o painel multiplica pelos stacks
+
+
+_AMOUNT = re.compile(r"^\s*([+-]?\d+(?:[.,]\d+)?)\s*(\S*)\s*$")
+_STACKS = re.compile(r"^[x×](\d+)$")
+
+
+def stacks_of(value: str, badge: str) -> int | None:
+    """Stacks lidos no HUD: "x3" no selo ou no número embaixo do ícone."""
+    for text in (badge, value):
+        match = _STACKS.match(text.strip())
+        if match:
+            return int(match[1])
+    return None
+
+
+def total_bonus(per_stack: str, stacks: int | None) -> str:
+    """ "2%" x 3 stacks -> "+6%". Sem stacks lidos, vale 1. Texto inválido -> ""."""
+    match = _AMOUNT.match(per_stack)
+    if not match:
+        return ""
+    number = float(match[1].replace(",", ".")) * (stacks or 1)
+    text = f"{number:+.1f}".rstrip("0").rstrip(".")
+    return text + match[2]
 
 
 def _effect(value: object) -> Effect | None:
@@ -239,9 +309,11 @@ def _effect(value: object) -> Effect | None:
     if isinstance(value, dict):
         attribute = value.get("attribute", "")
         debuff = value.get("debuff")
+        per_stack = value.get("per_stack", "")
         return Effect(
             attribute if isinstance(attribute, str) else "",
             debuff if isinstance(debuff, bool) else None,
+            per_stack if isinstance(per_stack, str) else "",
         )
     if isinstance(value, Effect):
         return value
@@ -276,7 +348,11 @@ def load_effects(path: Path) -> dict[str, Effect]:
 
 def save_effects(path: Path, rows: list[tuple[str, Effect]]) -> None:
     data = {
-        name: {"attribute": effect.attribute, **({"debuff": effect.debuff} if effect.debuff is not None else {})}
+        name: {
+            "attribute": effect.attribute,
+            **({"debuff": effect.debuff} if effect.debuff is not None else {}),
+            **({"per_stack": effect.per_stack} if effect.per_stack else {}),
+        }
         for name, effect in rows
         if name.strip()
     }
@@ -374,7 +450,7 @@ class BuffBoard:
         free = [e for e in self._entries if not e.active]
         if name:
             for entry in free:
-                if entry.name == name:
+                if entry.name and _key(entry.name) == _key(name):
                     return entry
         if x >= 0:
             near = [
@@ -400,6 +476,9 @@ class BuffBoard:
                 debuff = effect.debuff  # o jogador marcou
             else:
                 debuff = e.debuff or bool(icon and icon.debuff)
+            total = ""
+            if effect is not None and effect.per_stack:
+                total = total_bonus(effect.per_stack, stacks_of(e.value, e.badge) if e.active else None)
             views.append(
                 BuffView(
                     e.name,
@@ -408,6 +487,7 @@ class BuffBoard:
                     e.active,
                     debuff,
                     attribute if attribute != e.name else "",
+                    total,
                 )
             )
         return views
@@ -417,7 +497,8 @@ class BuffBoard:
 
 
 def clean_name(text: str) -> str | None:
-    text = " ".join(text.split())
+    """Nome válido, com espaço onde o OCR comeu ("MoltAugmented" -> "Molt Augmented")."""
+    text = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", " ".join(text.split()))
     return text if _NAME.match(text) else None
 
 
