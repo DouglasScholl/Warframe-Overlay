@@ -40,9 +40,11 @@ BADGE_BAND = 0.42  # selos ("x3", "120%") ficam acima disto
 SLOT_HALF = 14  # meia largura de um ícone, em pixels (1440x900)
 _TOKEN = re.compile(r"[x×]?\d+(?:[.,]\d)?%?")  # o HUD mostra uma casa decimal só
 MIN_ICON_PX, MAX_ICON_PX = 8, 48
-SIGNATURE_PX = 16
-MATCH_THRESHOLD = 0.80
-SAME_ICON_THRESHOLD = 0.90
+SIGNATURE_PX = 12
+MATCH_THRESHOLD = 0.75
+SAME_ICON_THRESHOLD = 0.75
+POSITION_TOLERANCE = 10  # px: buff que estava aqui na leitura anterior é o mesmo
+MAX_ENTRIES = 14
 MAX_SAMPLES = 40
 RECENT_SECONDS = 3.0  # quanto tempo um ícone conta como "novo" à espera do nome
 _NAME = re.compile(r"^[A-Za-z][A-Za-z'’ -]{2,40}$")
@@ -93,18 +95,24 @@ def find_icons(image: Image, gap: int = 6) -> list[tuple[int, int]]:
 
 
 def signature(image: Image, slot: tuple[int, int]) -> np.ndarray:
-    """Assinatura do ícone: a máscara azul recortada no desenho e reduzida para 16x16, normalizada."""
-    band = icon_mask(image[: max(1, round(image.shape[0] * ICON_BAND)), slot[0] : slot[1]])
-    # Recorta pelo desenho nos dois eixos: o mesmo ícone dá a mesma assinatura
-    # venha a faixa do número (mais larga) ou da cor (justa).
-    rows = np.flatnonzero(band.any(axis=1))
-    cols = np.flatnonzero(band.any(axis=0))
-    if rows.size and cols.size:
-        band = band[rows[0] : rows[-1] + 1, cols[0] : cols[-1] + 1]
-    h, w = band.shape
-    ys = (np.arange(SIGNATURE_PX) * h // SIGNATURE_PX).clip(0, h - 1)
-    xs = (np.arange(SIGNATURE_PX) * w // SIGNATURE_PX).clip(0, w - 1)
-    small = band[np.ix_(ys, xs)].astype(np.float32).ravel()
+    """Assinatura do ícone: intensidade do azul do HUD, recortada no desenho e reduzida a 12x12.
+
+    Contínua e com média por área, para aguentar o cenário e o brilho que mudam
+    atrás do ícone. No print real, o mesmo ícone com ruído ficou entre 0,85 e 0,99
+    de semelhança, e ícones diferentes no máximo 0,24 (a versão binária anterior
+    caía para 0,56 e fazia cada leitura virar um buff "novo").
+    """
+    import cv2
+
+    band = image[: max(1, round(image.shape[0] * ICON_BAND)), slot[0] : slot[1]].astype(np.float32)
+    b, g, r = band[:, :, 0], band[:, :, 1], band[:, :, 2]
+    cyan = np.clip((b - r - 30) / 120, 0, 1) * np.clip((g - 60) / 120, 0, 1)
+    ys, xs = np.nonzero(cyan > 0.3)
+    if ys.size:
+        cyan = cyan[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
+    if cyan.size == 0:
+        return np.zeros(SIGNATURE_PX * SIGNATURE_PX, np.float32)
+    small = cv2.resize(cyan, (SIGNATURE_PX, SIGNATURE_PX), interpolation=cv2.INTER_AREA).ravel()
     small -= small.mean()
     norm = float(np.linalg.norm(small))
     return small / norm if norm else small
@@ -166,7 +174,9 @@ class BuffLibrary:
         try:
             raw = json.loads(self._path.read_text(encoding="utf-8"))
             for item in raw:
-                self._entries.append((str(item["name"]), np.asarray(item["sig"], np.float32)))
+                sig = np.asarray(item["sig"], np.float32)
+                if sig.size == SIGNATURE_PX * SIGNATURE_PX:  # versões antigas usavam outra assinatura
+                    self._entries.append((str(item["name"]), sig))
         except (OSError, ValueError, KeyError, TypeError):
             pass
 
@@ -230,6 +240,7 @@ class _Entry:
     badge: str = ""
     debuff: bool = False
     active: bool = True
+    x: float = -1.0  # centro na fileira, na última leitura em que estava ativo
 
 
 class BuffBoard:
@@ -255,28 +266,53 @@ class BuffBoard:
             entry.active = False
         return self.views()
 
-    def update(self, current: list[tuple[np.ndarray, str | None, str, str, bool]]) -> list[BuffView]:
-        """current: (assinatura, nome reconhecido, valor, selo, é debuff) de cada buff na tela."""
+    def update(
+        self, current: list[tuple[np.ndarray, str | None, str, str, bool]], xs: list[float] | None = None
+    ) -> list[BuffView]:
+        """current: (assinatura, nome reconhecido, valor, selo, é debuff) de cada buff na tela.
+
+        xs: centro de cada um na fileira; um buff no mesmo lugar da leitura anterior
+        é tratado como o mesmo, mesmo que a assinatura oscile.
+        """
+        xs = xs if xs is not None else [-1.0] * len(current)
+        was_active = {id(e) for e in self._entries if e.active}
         for entry in self._entries:
             entry.active = False
-        for sig, name, value, badge, debuff in current:
-            entry = self._find(sig, name)
+        for (sig, name, value, badge, debuff), x in zip(current, xs):
+            entry = self._find(sig, name, x, was_active)
             if entry is None:
                 entry = _Entry(sig, name)
                 self._entries.append(entry)
             entry.name = entry.name or name
             entry.value, entry.badge, entry.debuff, entry.active = value, badge, debuff, True
+            entry.x = x
+            if name and entry.name == name:
+                entry.sig = sig  # acompanha o visual atual do ícone reconhecido
         for entry in self._entries:
             if entry.name is None:
                 entry.name = self.library.match(entry.sig)  # aprendido depois
+        # "?" que sumiu não volta a ser reconhecido: sai da lista. Só buffs com
+        # nome ficam esperando, em cinza. E a lista tem teto.
+        self._entries = [e for e in self._entries if e.active or e.name]
+        if len(self._entries) > MAX_ENTRIES:
+            inactive = [e for e in self._entries if not e.active]
+            for entry in inactive[: len(self._entries) - MAX_ENTRIES]:
+                self._entries.remove(entry)
         return self.views()
 
-    def _find(self, sig: np.ndarray, name: str | None) -> _Entry | None:
+    def _find(self, sig: np.ndarray, name: str | None, x: float, was_active: set[int]) -> _Entry | None:
         free = [e for e in self._entries if not e.active]
         if name:
             for entry in free:
                 if entry.name == name:
                     return entry
+        if x >= 0:
+            near = [
+                e for e in free
+                if id(e) in was_active and abs(e.x - x) <= POSITION_TOLERANCE
+            ]
+            if near:
+                return min(near, key=lambda e: abs(e.x - x))
         best, best_score = None, SAME_ICON_THRESHOLD
         for entry in free:
             score = similarity(sig, entry.sig)
@@ -397,6 +433,7 @@ class BuffReader:
             self._learn(row, game)
         badge_y = row.shape[0] * BADGE_BAND
         current = []
+        xs = [(x0 + x1) / 2 for x0, x1, _ in slots]
         for (x0, x1, value), sig in zip(slots, sigs):
             # O selo fica no alto, à direita do ícone.
             badge = " ".join(
@@ -404,7 +441,7 @@ class BuffReader:
                 if _center_y(ln) < badge_y and x0 - 4 <= _center_x(ln) <= x1 + 12
             )
             current.append((sig, self.library.match(sig), value, badge.strip(), is_debuff(row, (x0, x1))))
-        self._publish(self.board.update(current))
+        self._publish(self.board.update(current, xs))
 
     def _learn(self, row: Image, game: Rect) -> None:
         """Nome escrito na tela + um único ícone no lote mais novo (últimos segundos) = par aprendido."""
