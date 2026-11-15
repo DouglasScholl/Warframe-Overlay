@@ -1,20 +1,20 @@
-"""Buffs ativos, lidos da tela, com uma tabela de ícones que se monta sozinha.
+"""Buffs ativos lidos da tela, identificados pelo nome que o jogo escreve.
 
-O jogo mostra os buffs como uma fileira de ícones azuis no alto à direita, com
-um número embaixo (duração, valor ou acúmulos). Quando um buff é ganho, o nome
-aparece escrito por alguns segundos logo abaixo da fileira ("Molt Augmented").
-Quando isso acontece e há exatamente um ícone novo na fileira, o par
-ícone -> nome é guardado na biblioteca local (pasta de cache do overlay, no PC
-do jogador). Depois disso, o ícone é reconhecido sozinho.
+Quando um buff entra, o jogo escreve o nome dele por alguns segundos logo abaixo
+do ícone ("Wellspring"). Esse nome é comparado, com tolerância aos erros do OCR
+("Welispfing", "Momentous Bu"), com os buffs que o jogador cadastrou na janela
+"Buffs…" (efeitos.json). Se bater, o buff passa a ser acompanhado pelo ícone
+logo acima do nome enquanto estiver na fileira, com stacks e duração lidos do
+HUD. Buffs não cadastrados, ou cujo nome não foi lido, não aparecem: nada de
+palpites pelo ícone (versões anteriores erravam nomes assim).
 
 Só leitura de tela. Nenhuma imagem sai da máquina nem vai para o repositório.
-
-REGIÕES NÃO VERIFICADAS: estimadas a olho a partir de um único print em
-1440x900 (2026-11-15). As amostras salvas em buffs/samples servem para calibrar.
+Regiões calibradas com prints reais em 1440x900 (2026-11-15).
 """
 
 from __future__ import annotations
 
+import difflib
 import json
 import re
 import time
@@ -34,7 +34,8 @@ from core.screen import ChangeDetector, Image
 # ícones em y 40-60, números em y 60-77, nome ("Wellspring") em y 85-97. O placar
 # do jogador começa em x ~1296 e fica de fora.
 BUFF_ROW_REGION = Region(0.55, 0.025, 0.343, 0.07)
-BUFF_NAME_REGION = Region(0.62, 0.093, 0.273, 0.03)
+# O nome aparece entre y 85 e 112 conforme o print (prints de 2026-11-15): faixa alta.
+BUFF_NAME_REGION = Region(0.62, 0.093, 0.273, 0.045)
 ICON_BAND = 0.48  # números: linhas com centro abaixo disto
 SIG_BAND = 0.58  # desenho do ícone: vai até aqui (os ícones descem até ~60% da fileira)
 BADGE_BAND = 0.42  # selos ("x3", "120%") ficam acima disto
@@ -43,31 +44,31 @@ _TOKEN = re.compile(r"[x×]?\d+(?:[.,]\d)?%?")  # o HUD mostra uma casa decimal 
 MIN_ICON_PX, MAX_ICON_PX = 8, 48
 SIGNATURE_PX = 12
 # Medido em dois prints reais: mesmo ícone 0,62 a 0,95; ícones diferentes até 0,35.
-MATCH_THRESHOLD = 0.55
 SAME_ICON_THRESHOLD = 0.55
 POSITION_TOLERANCE = 10  # px: buff que estava aqui na leitura anterior é o mesmo
-MAX_ENTRIES = 14
+NAME_TOLERANCE = 30  # px: o nome fica centrado embaixo do ícone do buff que entrou
 EFFECTS_FILE = "efeitos.json"
 MAX_SAMPLES = 40
-RECENT_SECONDS = 3.0  # quanto tempo um ícone conta como "novo" à espera do nome
 _NAME = re.compile(r"^[A-Za-z][A-Za-z'’ -]{2,40}$")
 
 
 @dataclass(frozen=True)
 class BuffView:
-    """Um buff para o painel. name None = ícone ainda não aprendido.
+    """Um buff para o painel: NOME · STACKS · ATRIBUTO · DURAÇÃO.
 
-    active False = o buff acabou (continua na lista da missão, pois costuma voltar).
-    attribute: o que ele aumenta, da tabela efeitos.json do jogador ("" = desconhecido).
+    stacks: lido do HUD ("x3" no selo ou "x18" embaixo do ícone).
+    attribute: do cadastro; total: bônus por stack x stacks ("+6%").
+    duration: tempo restante lido embaixo do ícone ("23,9s").
+    amount: intensidade lida no HUD quando não é tempo nem stack ("209%").
     """
 
-    name: str | None
-    value: str = ""  # número embaixo do ícone: "25,8", "14%", "x3"
-    badge: str = ""  # selo em cima do ícone: "x2", "120%"
-    active: bool = True
-    debuff: bool = False
+    name: str
+    stacks: int | None = None
     attribute: str = ""
-    total: str = ""  # bônus total = por stack (efeitos.json) x stacks lidos, ex.: "+6%"
+    total: str = ""
+    duration: str = ""
+    amount: str = ""
+    debuff: bool = False
 
 
 # --- ícones ---
@@ -196,81 +197,6 @@ def similarity(a: np.ndarray, b: np.ndarray) -> float:
 # --- biblioteca local ---
 
 
-class BuffLibrary:
-    """Ícones aprendidos (nome -> assinaturas), num JSON na pasta de cache."""
-
-    def __init__(self, folder: Path) -> None:
-        self.folder = folder
-        # v2: assinatura medida na extensão real do ícone (0.1.6). As amostras
-        # antigas, feitas com a janela fixa, não combinam e ficam no arquivo velho.
-        self._path = folder / "library-v2.json"
-        self._entries: list[tuple[str, np.ndarray]] = []
-        try:
-            raw = json.loads(self._path.read_text(encoding="utf-8"))
-            for item in raw:
-                sig = np.asarray(item["sig"], np.float32)
-                if sig.size == SIGNATURE_PX * SIGNATURE_PX:  # versões antigas usavam outra assinatura
-                    self._entries.append((str(item["name"]), sig))
-        except (OSError, ValueError, KeyError, TypeError):
-            pass
-        # Junta nomes iguais escritos diferente ("InnerMight", "Inner Might").
-        self._entries = [(self.canonical(n), s) for n, s in self._entries]
-
-    def canonical(self, name: str) -> str:
-        """Nome já conhecido com a mesma chave (sem espaços nem maiúsculas), o mais legível."""
-        key = _key(name)
-        same = [n for n, _ in getattr(self, "_entries", []) if _key(n) == key] + [name]
-        return max(same, key=lambda n: (n.count(" "), sum(c.isupper() for c in n)))
-
-    def __len__(self) -> int:
-        return len(self._entries)
-
-    def names(self) -> list[str]:
-        return sorted({name for name, _ in self._entries})
-
-    def match(self, sig: np.ndarray) -> str | None:
-        best, best_score = None, MATCH_THRESHOLD
-        for name, known in self._entries:
-            score = similarity(sig, known)
-            if score >= best_score:
-                best, best_score = name, score
-        return best
-
-    def learn(self, name: str, sig: np.ndarray) -> bool:
-        """Guarda o par. Ignora se o ícone já é conhecido com esse mesmo nome.
-
-        Um nome que já existe com outra grafia vira o mesmo buff (mais uma amostra).
-        """
-        name = self.canonical(name)
-        if self.match(sig) == name:
-            return False
-        self._entries = [(name if _key(n) == _key(name) else n, s) for n, s in self._entries]
-        self._entries.append((name, sig.astype(np.float32)))
-        self.save()
-        return True
-
-    def rename(self, old: str, new: str) -> None:
-        """Corrige um nome lido errado pelo OCR (editor de buffs)."""
-        self._entries = [(new if n == old else n, s) for n, s in self._entries]
-
-    def forget(self, name: str) -> None:
-        """Apaga um buff aprendido (editor de buffs)."""
-        self._entries = [(n, s) for n, s in self._entries if n != name]
-
-    def save(self) -> None:
-        try:
-            self.folder.mkdir(parents=True, exist_ok=True)
-            data = [{"name": n, "sig": [round(float(v), 4) for v in s]} for n, s in self._entries]
-            temp = self._path.with_suffix(".tmp")
-            temp.write_text(json.dumps(data), encoding="utf-8")
-            temp.replace(self._path)
-        except OSError:
-            pass
-
-
-# --- quadro da missão ---
-
-
 @dataclass(frozen=True)
 class Effect:
     """O que o jogador cadastrou para um buff: atributo e, se marcado, que é debuff."""
@@ -282,6 +208,7 @@ class Effect:
 
 _AMOUNT = re.compile(r"^\s*([+-]?\d+(?:[.,]\d+)?)\s*(\S*)\s*$")
 _STACKS = re.compile(r"^[x×](\d+)$")
+_DURATION = re.compile(r"^\d+[.,]\d$")  # no HUD, número com uma casa decimal é tempo
 
 
 def stacks_of(value: str, badge: str) -> int | None:
@@ -366,134 +293,68 @@ def _key(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", name.casefold())
 
 
+class Registry:
+    """Buffs cadastrados pelo jogador, para casar com o nome lido pelo OCR."""
+
+    def __init__(self, rows: list[tuple[str, Effect]]) -> None:
+        self.rows = [(name, effect) for name, effect in rows if name.strip()]
+        self._keys = {_key(name): (name, effect) for name, effect in self.rows}
+
+    def __len__(self) -> int:
+        return len(self.rows)
+
+    def match(self, text: str) -> tuple[str, Effect] | None:
+        """Cadastro mais parecido com o nome lido, tolerando erros do OCR.
+
+        Aceita: igual sem espaços/maiúsculas; nome cortado no começo do cadastro
+        ("Momentous Bu" -> "Momentous Bulwark"); ou semelhança >= 0,75
+        ("Welispfing" -> "Wellspring"). Com dois candidatos parecidos demais, nada.
+        """
+        key = _key(text)
+        if len(key) < 3:
+            return None
+        if key in self._keys:
+            return self._keys[key]
+        if len(key) >= 5:
+            prefixed = [k for k in self._keys if k.startswith(key)]
+            if len(prefixed) == 1:
+                return self._keys[prefixed[0]]
+        scored = sorted(
+            ((difflib.SequenceMatcher(None, key, k).ratio(), k) for k in self._keys), reverse=True
+        )
+        if not scored or scored[0][0] < 0.75:
+            return None
+        if len(scored) > 1 and scored[1][0] > scored[0][0] - 0.05:
+            return None  # ambíguo
+        return self._keys[scored[0][1]]
+
+
 @dataclass
-class _Entry:
+class _Tracked:
+    name: str
+    effect: Effect
     sig: np.ndarray
-    name: str | None
+    x: float
     value: str = ""
     badge: str = ""
     debuff: bool = False
-    active: bool = True
-    x: float = -1.0  # centro na fileira, na última leitura em que estava ativo
 
 
-class BuffBoard:
-    """Lista de buffs da missão: cada um fica no seu lugar e os novos entram embaixo.
-
-    Um buff que some fica inativo (costuma voltar). O nome, uma vez conhecido,
-    não se perde mais. reset() zera a lista (missão nova).
-    """
-
-    def __init__(self, library: BuffLibrary, effects: dict | None = None, atlas=None) -> None:
-        """effects: nome normalizado -> Effect (ou texto, formato antigo).
-        atlas: ícones importados da wiki (core.wiki_icons.BuffAtlas), para dizer o
-        atributo de um buff pelo ícone, mesmo sem nome aprendido."""
-        self.library = library
-        self.effects = {k: e for k, v in (effects or {}).items() if (e := _effect(v)) is not None}
-        self.atlas = atlas
-        self._entries: list[_Entry] = []
-
-    def __len__(self) -> int:
-        return len(self._entries)
-
-    def reset(self) -> None:
-        self._entries = []
-
-    def _adopt(self, old: BuffBoard, names: set[str]) -> BuffBoard:
-        """Fica com a lista atual de outro quadro; nomes apagados no editor voltam a "?"."""
-        self._entries = old._entries
-        for entry in self._entries:
-            if entry.name and entry.name not in names:
-                entry.name = None
-        return self
-
-    def deactivate_all(self) -> list[BuffView]:
-        for entry in self._entries:
-            entry.active = False
-        return self.views()
-
-    def update(
-        self, current: list[tuple[np.ndarray, str | None, str, str, bool]], xs: list[float] | None = None
-    ) -> list[BuffView]:
-        """current: (assinatura, nome reconhecido, valor, selo, é debuff) de cada buff na tela.
-
-        xs: centro de cada um na fileira; um buff no mesmo lugar da leitura anterior
-        é tratado como o mesmo, mesmo que a assinatura oscile.
-        """
-        xs = xs if xs is not None else [-1.0] * len(current)
-        was_active = {id(e) for e in self._entries if e.active}
-        for entry in self._entries:
-            entry.active = False
-        for (sig, name, value, badge, debuff), x in zip(current, xs):
-            entry = self._find(sig, name, x, was_active)
-            if entry is None:
-                entry = _Entry(sig, name)
-                self._entries.append(entry)
-            entry.name = entry.name or name
-            entry.value, entry.badge, entry.debuff, entry.active = value, badge, debuff, True
-            entry.x = x
-            if name and entry.name == name:
-                entry.sig = sig  # acompanha o visual atual do ícone reconhecido
-        for entry in self._entries:
-            if entry.name is None:
-                entry.name = self.library.match(entry.sig)  # aprendido depois
-        # "?" que sumiu não volta a ser reconhecido: sai da lista. Só buffs com
-        # nome ficam esperando, em cinza. E a lista tem teto.
-        self._entries = [e for e in self._entries if e.active or e.name]
-        if len(self._entries) > MAX_ENTRIES:
-            inactive = [e for e in self._entries if not e.active]
-            for entry in inactive[: len(self._entries) - MAX_ENTRIES]:
-                self._entries.remove(entry)
-        return self.views()
-
-    def _find(self, sig: np.ndarray, name: str | None, x: float, was_active: set[int]) -> _Entry | None:
-        free = [e for e in self._entries if not e.active]
-        if name:
-            for entry in free:
-                if entry.name and _key(entry.name) == _key(name):
-                    return entry
-        if x >= 0:
-            near = [
-                e for e in free
-                if id(e) in was_active and abs(e.x - x) <= POSITION_TOLERANCE
-            ]
-            if near:
-                return min(near, key=lambda e: abs(e.x - x))
-        best, best_score = None, SAME_ICON_THRESHOLD
-        for entry in free:
-            score = similarity(sig, entry.sig)
-            if score >= best_score:
-                best, best_score = entry, score
-        return best
-
-    def views(self) -> list[BuffView]:
-        views = []
-        for e in self._entries:
-            effect = self.effects.get(_key(e.name)) if e.name else None
-            icon = self.atlas.match(e.sig) if self.atlas is not None and len(self.atlas) else None
-            attribute = (effect.attribute if effect else "") or (icon.name if icon else "")
-            if effect is not None and effect.debuff is not None:
-                debuff = effect.debuff  # o jogador marcou
-            else:
-                debuff = e.debuff or bool(icon and icon.debuff)
-            total = ""
-            if effect is not None and effect.per_stack:
-                total = total_bonus(effect.per_stack, stacks_of(e.value, e.badge) if e.active else None)
-            views.append(
-                BuffView(
-                    e.name,
-                    e.value if e.active else "",
-                    e.badge if e.active else "",
-                    e.active,
-                    debuff,
-                    attribute if attribute != e.name else "",
-                    total,
-                )
-            )
-        return views
-
-
-# --- leitura ---
+def describe(name: str, effect: Effect, value: str, badge: str, debuff: bool) -> BuffView:
+    """Monta a linha do painel a partir do cadastro e do que o HUD mostra."""
+    stacks = stacks_of(value, badge)
+    duration = value if _DURATION.match(value) else ""
+    amounts = [t for t in (value, badge) if t.endswith("%")]
+    total = total_bonus(effect.per_stack, stacks) if effect.per_stack else ""
+    return BuffView(
+        name,
+        stacks,
+        effect.attribute,
+        total,
+        duration.replace(".", ",") + "s" if duration else "",
+        amounts[0] if amounts and not total else "",
+        effect.debuff if effect.debuff is not None else debuff,
+    )
 
 
 def clean_name(text: str) -> str | None:
@@ -502,15 +363,36 @@ def clean_name(text: str) -> str | None:
     return text if _NAME.match(text) else None
 
 
-def read_name(engine: LineReader, image: Image) -> str | None:
-    """Nome do buff na faixa abaixo da fileira: a linha válida mais confiável.
+def read_name(engine: LineReader, image: Image) -> tuple[str, float, float] | None:
+    """Nome do buff na faixa abaixo da fileira e onde ele começa e termina (x, na faixa).
 
     Ler por linhas evita lixo grudado: no print real, a leitura do texto inteiro
-    deu "iyrwellspring" e a melhor linha deu "Wellspring" (99%).
+    deu "iyrwellspring" e a melhor linha deu "Wellspring" (99%). Palavras que o
+    OCR separar na mesma altura são juntadas ("Galvanized" + "Chamber").
     """
-    names = [(line.score, clean_name(line.text)) for line in engine.read_preprocessed(image)]
-    valid = [(score, name) for score, name in names if name]
-    return max(valid)[1] if valid else None
+    lines = sorted(engine.read_preprocessed(image), key=lambda ln: ln.box.left)
+    groups: list[list[TextLine]] = []
+    for line in lines:
+        last = groups[-1][-1] if groups else None
+        if (
+            last is not None
+            and abs(_center_y(line) - _center_y(last)) < 6
+            and line.box.left - (last.box.left + last.box.width) < 20
+        ):
+            groups[-1].append(line)
+        else:
+            groups.append([line])
+    best = None
+    for group in groups:
+        name = clean_name(" ".join(ln.text for ln in group))
+        if not name:
+            continue
+        score = min(ln.score for ln in group)
+        left = group[0].box.left
+        right = group[-1].box.left + group[-1].box.width
+        if best is None or score > best[0]:
+            best = (score, name, left, right)
+    return (best[1], best[2], best[3]) if best else None
 
 
 def _center_x(line: TextLine) -> float:
@@ -524,7 +406,7 @@ def _center_y(line: TextLine) -> float:
 class BuffReader:
     """Um passo por chamada de step(). Sem thread própria (testável).
 
-    on_buffs recebe a lista quando ela muda; lista vazia = nenhum buff na tela.
+    on_buffs recebe a lista quando ela muda; lista vazia = nenhum buff lido.
     save_sample(nome, imagem da fileira, imagem do nome) guarda amostras para calibrar.
     """
 
@@ -532,47 +414,49 @@ class BuffReader:
         self,
         grabber: RegionGrabber,
         engine: LineReader,
-        library: BuffLibrary,
+        registry: Registry,
         on_buffs: Callable[[list[BuffView]], None],
         interval: float = 1.0,
         clock: Callable[[], float] = time.monotonic,
         save_sample: Callable[[str, Image, Image], None] | None = None,
-        effects: dict | None = None,
-        atlas=None,
     ) -> None:
         self._grabber = grabber
         self._engine = engine
-        self.library = library
-        self.board = BuffBoard(library, effects, atlas)
+        self.registry = registry
         self._on_buffs = on_buffs
         self._interval = interval
         self._clock = clock
         self._save_sample = save_sample
         self._detector = ChangeDetector()
         self._at = float("-inf")
-        self._previous: list[np.ndarray] = []
-        self._recent: list[tuple[float, np.ndarray]] = []  # ícones que acabaram de surgir
+        self._tracked: list[_Tracked] = []
+        self._slots: list[tuple[float, np.ndarray, str, str, bool]] = []
         self._shown: list[BuffView] | None = None
         self._last_name: str | None = None
 
     def clear(self) -> None:
-        """Saiu da tela da missão (menu, jogo minimizado): os buffs ficam inativos."""
-        self._publish(self.board.deactivate_all())
-        self._previous = []
-        self._recent = []
+        """Saiu da tela da missão (menu, jogo minimizado) ou missão nova: lista vazia."""
+        self._tracked = []
+        self._slots = []
+        self._last_name = None
         self._detector.forget("buffs")
-
-    def reload(self, library: BuffLibrary, effects: dict, atlas) -> None:
-        """Nomes, efeitos e ícones da wiki editados na janela "Buffs…"."""
-        self.library = library
-        names = set(library.names())
-        self.board = BuffBoard(library, effects, atlas)._adopt(self.board, names)
-        self._publish(self.board.views())
+        self._detector.forget("buff-name")
+        self._publish([])
 
     def reset(self) -> None:
-        """Missão nova (ou volta para a nave): a lista começa do zero."""
-        self.board.reset()
         self.clear()
+
+    def reload(self, registry: Registry) -> None:
+        """Cadastro editado na janela "Buffs…": nomes e atributos novos valem na hora."""
+        self.registry = registry
+        kept = []
+        for item in self._tracked:
+            found = registry.match(item.name)
+            if found:
+                item.name, item.effect = found
+                kept.append(item)
+        self._tracked = kept
+        self._publish(self._views())
 
     def step(self, game: Rect) -> None:
         now = self._clock()
@@ -580,54 +464,88 @@ class BuffReader:
             return
         self._at = now
         row = self._grabber.capture_region(BUFF_ROW_REGION, game)
-        if not self._detector.changed("buffs", row):
-            self._recent = [(t, sig) for t, sig in self._recent if now - t <= RECENT_SECONDS]
-            if self._recent:
-                self._learn(row, game)  # o nome pode aparecer depois do ícone
-            return
+        if self._detector.changed("buffs", row):
+            self._read_row(row)
+        self._read_name(row, game)
+        self._publish(self._views())
+
+    def _read_row(self, row: Image) -> None:
+        """Atualiza os buffs acompanhados com a fileira atual; os que sumiram saem."""
         lines = self._engine.read_preprocessed(row)
-        slots = find_slots(row, lines)
-        if not slots:
-            self._publish(self.board.update([]))
-            self._previous = []
-            return
-        sigs = [signature(row, (x0, x1)) for x0, x1, _ in slots]
-        self._recent = [(t, sig) for t, sig in self._recent if now - t <= RECENT_SECONDS]
-        for sig in sigs:
-            if all(similarity(sig, old) < SAME_ICON_THRESHOLD for old in self._previous):
-                self._recent.append((now, sig))
-        self._previous = sigs
-        if self._recent:
-            self._learn(row, game)
         badge_y = row.shape[0] * BADGE_BAND
-        current = []
-        xs = [(x0 + x1) / 2 for x0, x1, _ in slots]
-        for (x0, x1, value), sig in zip(slots, sigs):
-            # O selo fica no alto, à direita do ícone.
+        self._slots = []
+        for x0, x1, value in find_slots(row, lines):
             badge = " ".join(
                 ln.text for ln in lines
                 if _center_y(ln) < badge_y and x0 - 4 <= _center_x(ln) <= x1 + 12
-            )
-            current.append((sig, self.library.match(sig), value, badge.strip(), is_debuff(row, (x0, x1))))
-        self._publish(self.board.update(current, xs))
+            ).strip()
+            self._slots.append(((x0 + x1) / 2, signature(row, (x0, x1)), value, badge, is_debuff(row, (x0, x1))))
+        kept = []
+        free = list(range(len(self._slots)))
+        for item in self._tracked:
+            index = self._follow(item, free)
+            if index is None:
+                continue  # o buff acabou
+            free.remove(index)
+            x, sig, value, badge, debuff = self._slots[index]
+            item.x, item.sig, item.value, item.badge, item.debuff = x, sig, value, badge, debuff
+            kept.append(item)
+        self._tracked = kept
 
-    def _learn(self, row: Image, game: Rect) -> None:
-        """Nome escrito na tela + um único ícone no lote mais novo (últimos segundos) = par aprendido."""
+    def _follow(self, item: _Tracked, free: list[int]) -> int | None:
+        """Ícone do buff acompanhado na leitura nova: pela posição ou pela assinatura."""
+        near = [i for i in free if abs(self._slots[i][0] - item.x) <= POSITION_TOLERANCE]
+        if near:
+            return min(near, key=lambda i: abs(self._slots[i][0] - item.x))
+        scored = [(similarity(item.sig, self._slots[i][1]), i) for i in free]
+        best = max(scored, default=(0.0, None))
+        return best[1] if best[0] >= SAME_ICON_THRESHOLD else None
+
+    def _read_name(self, row: Image, game: Rect) -> None:
+        """Nome escrito abaixo da fileira: se for um buff cadastrado, prende ao ícone de cima."""
+        if not self._slots:
+            return
         image = self._grabber.capture_region(BUFF_NAME_REGION, game)
         if not self._detector.changed("buff-name", image):
             return
-        name = read_name(self._engine, image)
-        if name is None or name == self._last_name:
+        read = read_name(self._engine, image)
+        if read is None:
+            self._last_name = None
             return
-        self._last_name = name
-        newest = max(t for t, _ in self._recent)
-        batch = [sig for t, sig in self._recent if t == newest]  # ícones que surgiram juntos por último
-        if len(batch) != 1:
-            return  # dois buffs novos ao mesmo tempo: não dá para saber qual é qual
-        if self.library.learn(name, batch[0]):
-            self._recent = []
-            if self._save_sample is not None:
-                self._save_sample(name, row, image)
+        text, left, right = read
+        found = self.registry.match(text)
+        if found is None:
+            return
+        name, effect = found
+        # Lido só o começo do nome ("Galvanize" de "Galvanized Chamber"): estima a
+        # largura do nome inteiro pela quantidade de letras, para achar o centro.
+        if _key(name).startswith(_key(text)) and len(_key(text)) < len(_key(name)):
+            right = left + (right - left) * len(name) / max(1, len(text))
+        name_x = (left + right) / 2
+        if any(item.name == name for item in self._tracked):
+            return
+        # O nome fica centrado embaixo do ícone do buff que entrou. As duas regiões
+        # são recortes da mesma tela: só muda a origem x.
+        center = name_x + (round(BUFF_NAME_REGION.x * game.width) - round(BUFF_ROW_REGION.x * game.width))
+        free = [
+            s for s in self._slots
+            if not any(abs(s[0] - item.x) <= POSITION_TOLERANCE for item in self._tracked)
+        ]
+        if not free:
+            return
+        x, sig, value, badge, debuff = min(free, key=lambda s: abs(s[0] - center))
+        if abs(x - center) > NAME_TOLERANCE:
+            return
+        self._tracked.append(_Tracked(name, effect, sig, x, value, badge, debuff))
+        if self._save_sample is not None and text != self._last_name:
+            self._save_sample(name, row, image)
+        self._last_name = text
+
+    def _views(self) -> list[BuffView]:
+        return [
+            describe(item.name, item.effect, item.value, item.badge, item.debuff)
+            for item in self._tracked
+        ]
 
     def _publish(self, views: list[BuffView]) -> None:
         if views != (self._shown or []):
@@ -690,7 +608,7 @@ def save_diagnostic(grabber: RegionGrabber, engine: LineReader, game: Rect, fold
             {"text": ln.text, "box": [ln.box.left, ln.box.top, ln.box.width, ln.box.height]}
             for ln in lines
         ],
-        "ocr_name": read_name(engine, name),
+        "ocr_name": (read_name(engine, name) or ("",))[0],
     }
     (out / "info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
     return out

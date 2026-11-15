@@ -324,39 +324,25 @@ class BaroPanel(Panel):
 # --- buffs ---
 
 
-_DURATION = re.compile(r"^\d+[.,]\d$")
-
-
-def buff_amount(value: str) -> str:
-    """Número embaixo do ícone como o painel mostra: "36%" -> "+36%", "24,5" -> "24,5s".
-
-    No HUD, número com uma casa decimal é o tempo restante; "%" e "x" são intensidade.
-    """
-    if value.endswith("%") and not value.startswith(("+", "-")):
-        return "+" + value
-    if _DURATION.match(value):
-        return value + "s"
-    return value
-
-
 def format_buffs(buffs: list[BuffView]) -> list[Line]:
-    """Uma linha por buff, na ordem em que apareceram na missão.
+    """Uma linha por buff lido: NOME · STACKS · ATRIBUTO · DURAÇÃO.
 
-    Nome em verde (buff ativo), vermelho (debuff ativo) ou cinza (acabou). Ao lado,
-    o atributo da tabela efeitos.json, se houver, e o valor lido no HUD.
+    Nome em verde (buff) ou vermelho (debuff). O atributo vem do cadastro, com o
+    total por stack na frente quando cadastrado ("+6% Critical Chance"); sem
+    total, a intensidade lida no HUD ("+209%").
     """
     lines = []
     for buff in buffs:
-        role = "muted" if not buff.active else "bad" if buff.debuff else "good"
-        line: Line = [(buff.name or "?", role)]
-        if buff.total:
-            line += [(" ", ""), (buff.total, "gold" if buff.active else "muted")]
-        if buff.attribute:
-            line += [(" ", ""), (buff.attribute, "muted" if not buff.active else "")]
-        if buff.active and buff.value:
-            line += [SEP, (buff_amount(buff.value), "plat")]
-        if buff.active and buff.badge:
-            line += [(" ", ""), (buff.badge, "gold")]
+        line: Line = [(buff.name, "bad" if buff.debuff else "good")]
+        if buff.stacks is not None:
+            line += [SEP, (f"x{buff.stacks}", "gold")]
+        bonus = buff.total or (("+" + buff.amount) if buff.amount and buff.amount[0].isdigit() else buff.amount)
+        if bonus or buff.attribute:
+            line += [SEP] + ([(bonus, "gold")] if bonus else [])
+            if buff.attribute:
+                line += [(" " if bonus else "", ""), (buff.attribute, "")]
+        if buff.duration:
+            line += [SEP, (buff.duration, "plat")]
         lines.append(line)
     return lines
 
@@ -369,11 +355,8 @@ class BuffPanel(Panel):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setMaximumWidth(210)
+        self.setMaximumWidth(300)
 
     @Slot(list)
     def update_buffs(self, buffs: list[BuffView]) -> None:
-        active = sum(1 for b in buffs if b.active)
-        unknown = sum(1 for b in buffs if not b.name)
-        aside = f"{active} ativos" + (f" · {unknown} a aprender" if unknown else "")
-        self.set_lines(format_buffs(buffs), aside if buffs else "")
+        self.set_lines(format_buffs(buffs), f"{len(buffs)} ativos" if buffs else "")
