@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 from core.buffs import BuffView
 from core.market import ItemPrice
 from core.riven import RivenGrade, StatGrade
+from core.riven_value import compare, stat_value, usefulness
 from core.worldstate import BaroStatus, WorldCycle, time_left
 from ui.mission_loot import MissionLoot
 from ui.style import GAP, Line, grade_role, icon, icon_pixmap, to_html, to_plain
@@ -105,20 +106,24 @@ class Panel(QFrame):
 
 
 def _stat_line(stat: StatGrade, indent: str = "") -> Line:
-    """[nota] +71.1% Fire Rate ▾ — a nota colorida primeiro; maldição em vermelho."""
+    """[nota] · +71.1% Fire Rate: nota colorida primeiro. Stat inútil fica apagado;
+    maldição em vermelho só quando atrapalha de verdade."""
     name = _PARENTHETICAL.sub("", stat.name)
     if not stat.unit and name.startswith("Damage to"):
         value = f"x{1 + stat.value:.2f}"  # como o jogo mostra stats de facção
     else:
         value = f"{stat.value:+g}{stat.unit}"
+    weight = stat_value(stat)
+    harmful = stat.is_curse and weight < 0
+    useless = weight == 0
     line: Line = [
         (f"{indent}{stat.grade:.0f}", grade_role(stat.grade)),
         SEP,
-        (f"{value} ", "name"),
-        (name, "bad" if stat.is_curse else ""),
+        (f"{value} ", "muted" if useless else "name"),
+        (name, "bad" if harmful else "muted" if useless else ""),
     ]
     if stat.is_curse:
-        line.append((" ▾", "bad"))
+        line.append((" ▾", "bad" if harmful else "muted"))
     return line
 
 
@@ -129,9 +134,16 @@ def _short_name(grade: RivenGrade) -> str:
     return grade.name
 
 
-def _card_header(name: str, grade: RivenGrade, mark: str = "", gap: bool = False) -> Line:
+def _card_header(
+    name: str, grade: RivenGrade, mark: str = "", gap: bool = False, compared: bool = False
+) -> Line:
+    """Nome · nota do roll; na comparação, "útil N · roll N" (utilidade de core.riven_value)."""
     line: Line = [GAP] if gap else []
-    line += [(f"{mark}{name}", "name"), SEP, (f"{grade.overall:.0f}", grade_role(grade.overall))]
+    line.append((f"{mark}{name}", "name"))
+    if compared:
+        line += [SEP, (f"útil {usefulness(grade)}", "gold"), SEP, (f"roll {grade.overall:.0f}", grade_role(grade.overall))]
+    else:
+        line += [SEP, (f"{grade.overall:.0f}", grade_role(grade.overall))]
     if grade.rank != 8:
         line += [SEP, (f"rank {grade.rank}", "muted")]
     return line
@@ -143,22 +155,21 @@ def format_riven(grade: RivenGrade) -> list[Line]:
 
 
 def format_riven_comparison(first: RivenGrade, second: RivenGrade) -> list[Line]:
-    """Dois cards na tela de reroll: aponta o melhor roll e resume os dois.
+    """Dois cards na tela de reroll: aponta o melhor e resume os dois.
 
+    O melhor é o de stats mais úteis para a arma; a sorte do roll só desempata.
     O primeiro é o card em destaque (o selecionado, marcado com ▸).
     """
-    if round(first.overall) == round(second.overall):
-        verdict: Line = [("Empate", "gold")]
+    verdict = compare(first, second)
+    if verdict.best is None:
+        head: Line = [("Empate", "gold"), SEP, (verdict.reason, "muted")]
     else:
-        best = first if first.overall > second.overall else second
-        verdict = [
-            ("Melhor: ", "gold"),
-            (_short_name(best), "name"),
-            (f" (+{abs(first.overall - second.overall):.0f})", "good"),
-        ]
-    lines = [verdict]
+        head = [("Melhor: ", "gold"), (_short_name(verdict.best), "name")]
+    lines = [head]
+    if verdict.best is not None:
+        lines.append([(verdict.reason, "muted")])
     for mark, grade in (("▸ ", first), ("", second)):
-        lines.append(_card_header(_short_name(grade), grade, mark, gap=True))
+        lines.append(_card_header(_short_name(grade), grade, mark, gap=True, compared=True))
         lines.extend(_stat_line(stat, "   ") for stat in grade.stats)
     return lines
 
