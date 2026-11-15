@@ -161,7 +161,9 @@ class BuffEditorWindow(QWidget):
     def _add(self, name: str, effect: Effect) -> None:
         row = self.table.rowCount()
         self.table.insertRow(row)
-        self.table.setItem(row, 0, QTableWidgetItem(name))
+        name_item = QTableWidgetItem(name)
+        name_item.setData(Qt.ItemDataRole.UserRole, effect.max_stacks)  # teto do catálogo, sem coluna
+        self.table.setItem(row, 0, name_item)
         self.table.setItem(row, 1, QTableWidgetItem(effect.attribute))
         self.table.setItem(row, 2, QTableWidgetItem(effect.per_stack))
         kind = QComboBox()
@@ -202,8 +204,13 @@ class BuffEditorWindow(QWidget):
                 return item.text().strip() if item else ""
 
             choice = self.table.cellWidget(row, 3).currentIndex()
+            name_item = self.table.item(row, 0)
+            limit = name_item.data(Qt.ItemDataRole.UserRole) if name_item else None
             if text(0):
-                out.append((text(0), Effect(text(1), None if choice == 0 else choice == 2, text(2))))
+                out.append((text(0), Effect(
+                    text(1), None if choice == 0 else choice == 2, text(2),
+                    limit if isinstance(limit, int) and limit > 0 else None,
+                )))
         return out
 
     def save(self) -> None:

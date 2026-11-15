@@ -50,6 +50,7 @@ NAME_TOLERANCE = 30  # px: o nome fica centrado embaixo do ícone do buff que en
 ALIGN_SIMILARITY = 0.3  # par fora do lugar antigo, com contagem diferente: ícone ao menos isso parecido
 FOLLOW_SIMILARITY = 0.45  # acima disso a assinatura guardada é trocada pela nova
 REVIVE_SIMILARITY = 0.6  # buff acabado volta a acender sem nome só com ícone bem parecido
+BLANKS_TO_CLEAR = 3  # leituras sem número até a linha perder stacks/duração
 MISSES_TO_END = 4  # leituras seguidas sem o ícone até o buff contar como acabado
 EFFECTS_FILE = "efeitos.json"
 MAX_SAMPLES = 40
@@ -209,6 +210,7 @@ class Effect:
     attribute: str = ""
     debuff: bool | None = None  # None = deixar a cor do ícone decidir
     per_stack: str = ""  # bônus de cada stack, ex.: "2%"; o painel multiplica pelos stacks
+    max_stacks: int | None = None  # teto do jogo ("Stacks up to 5x"); acima disso a leitura é de outro ícone
 
 
 _AMOUNT = re.compile(r"^\s*([+-]?\d+(?:[.,]\d+)?)\s*(\S*)\s*$")
@@ -248,10 +250,12 @@ def _effect(value: object) -> Effect | None:
         attribute = value.get("attribute", "")
         debuff = value.get("debuff")
         per_stack = value.get("per_stack", "")
+        max_stacks = value.get("max_stacks")
         return Effect(
             attribute if isinstance(attribute, str) else "",
             debuff if isinstance(debuff, bool) else None,
             per_stack if isinstance(per_stack, str) else "",
+            max_stacks if isinstance(max_stacks, int) and not isinstance(max_stacks, bool) and max_stacks > 0 else None,
         )
     if isinstance(value, Effect):
         return value
@@ -290,6 +294,7 @@ def save_effects(path: Path, rows: list[tuple[str, Effect]]) -> None:
             "attribute": effect.attribute,
             **({"debuff": effect.debuff} if effect.debuff is not None else {}),
             **({"per_stack": effect.per_stack} if effect.per_stack else {}),
+            **({"max_stacks": effect.max_stacks} if effect.max_stacks else {}),
         }
         for name, effect in rows
         if name.strip()
@@ -351,6 +356,17 @@ class _Tracked:
     debuff: bool = False
     active: bool = True
     misses: int = 0  # leituras seguidas sem achar o ícone
+    value_blanks: int = 0  # leituras seguidas com o ícone, mas sem o número de baixo
+    badge_blanks: int = 0  # idem para o selo de cima
+
+
+def _hold(new: str, old: str, blanks: int) -> tuple[str, int]:
+    """Texto lido agora, ou o anterior se o OCR não leu nada (até BLANKS_TO_CLEAR vezes)."""
+    if new:
+        return new, 0
+    if blanks + 1 >= BLANKS_TO_CLEAR:
+        return "", blanks + 1
+    return old, blanks + 1
 
 
 def describe(
@@ -364,9 +380,12 @@ def describe(
         return BuffView(name, attribute=effect.attribute, active=False,
                         debuff=effect.debuff if effect.debuff is not None else debuff)
     stacks = stacks_of(value, badge)
+    if stacks is not None and effect.max_stacks and stacks > effect.max_stacks:
+        stacks = None  # mais que o jogo permite: o número era de outro ícone
     duration = value if _DURATION.match(value) else ""
     amounts = [t for t in (value, badge) if t.endswith("%")]
-    total = total_bonus(effect.per_stack, stacks) if effect.per_stack else ""
+    # Sem stacks lidos não dá para saber o total: melhor nada do que um número errado.
+    total = total_bonus(effect.per_stack, stacks) if effect.per_stack and stacks is not None else ""
     return BuffView(
         name,
         stacks,
@@ -539,8 +558,11 @@ class BuffReader:
                 continue
             if similarity(item.sig, sig) >= FOLLOW_SIMILARITY:
                 item.sig = sig  # acompanha mudanças pequenas do desenho
-            item.x, item.value, item.badge, item.debuff = x, value, badge, debuff
-            item.misses = 0
+            item.x, item.debuff, item.misses = x, debuff, 0
+            # O OCR às vezes não lê o número numa leitura: segura o último por
+            # algumas leituras, para a linha não ficar piscando.
+            item.value, item.value_blanks = _hold(value, item.value, item.value_blanks)
+            item.badge, item.badge_blanks = _hold(badge, item.badge, item.badge_blanks)
         for item in self._tracked:
             if item.active and item.name not in owners:
                 item.misses += 1

@@ -12,16 +12,17 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
 
-from core.buffs import Effect, _key
+from core.buffs import Effect, _effect, _key
 
 CATALOG_FILE = Path(__file__).parent / "data" / "buff_catalog.json"
 
 # Tipos do WFCD sem buff no HUD da missão a pé.
 SKIP_TYPES = {"Plexus Mod", "Archwing Mod", "K-Drive Mod", "Necramech Mod", "Arch-Gun Mod"}
 _TIMED = re.compile(r"for \d+(?:\.\d+)?s|[Ss]tacks? up to")
-_STACKS = re.compile(r"[Ss]tacks? up to \d+")
+_STACKS = re.compile(r"[Ss]tacks? up to (\d+)")
 # "+30% Multishot", "+5 Energy Rate", "+0.24% Ability Strength"
 _BONUS = re.compile(r"\+(\d+(?:\.\d+)?%?)\s+([A-Z][A-Za-z'-]*(?:\s+[A-Z][A-Za-z'-]*){0,3})")
 # "60% increased critical chance", "increases weapon damage by 12%"
@@ -71,8 +72,8 @@ def parse_effect(description: str) -> Effect | None:
             amount, attribute = gain[1], gain[2].title()
         else:
             return Effect()
-    per_stack = amount if _STACKS.search(part) else ""
-    return Effect(attribute, None, per_stack)
+    stacks = _STACKS.search(part)
+    return Effect(attribute, None, amount if stacks else "", int(stacks[1]) if stacks else None)
 
 
 def build_catalog(mods: list[dict], arcanes: list[dict], warframes: list[dict]) -> dict[str, Effect]:
@@ -106,7 +107,11 @@ def build_catalog(mods: list[dict], arcanes: list[dict], warframes: list[dict]) 
 
 def save_catalog(path: Path, catalog: dict[str, Effect]) -> None:
     data = {
-        name: {"attribute": e.attribute, **({"per_stack": e.per_stack} if e.per_stack else {})}
+        name: {
+            "attribute": e.attribute,
+            **({"per_stack": e.per_stack} if e.per_stack else {}),
+            **({"max_stacks": e.max_stacks} if e.max_stacks else {}),
+        }
         for name, e in sorted(catalog.items())
     }
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -118,15 +123,27 @@ def load_catalog(path: Path = CATALOG_FILE) -> list[tuple[str, Effect]]:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
-    return [
-        (name, Effect(str(v.get("attribute", "")), None, str(v.get("per_stack", ""))))
-        for name, v in raw.items()
-        if isinstance(name, str) and isinstance(v, dict)
-    ]
+    rows = []
+    for name, value in raw.items():
+        effect = _effect(value) if isinstance(name, str) else None
+        if effect is not None:
+            rows.append((name, replace(effect, debuff=None)))
+    return rows
 
 
 def merge(rows: list[tuple[str, Effect]], catalog: list[tuple[str, Effect]]) -> tuple[list[tuple[str, Effect]], int]:
-    """Cadastro do jogador + o que falta do catálogo. O que o jogador escreveu não muda."""
+    """Cadastro do jogador + o que falta do catálogo. O que o jogador escreveu não muda
+    (só ganha o teto de stacks, se não tinha)."""
+    rows = with_limits(rows, catalog)
     have = {_key(name) for name, _ in rows}
     added = [(name, effect) for name, effect in catalog if _key(name) not in have]
     return rows + added, len(added)
+
+
+def with_limits(rows: list[tuple[str, Effect]], catalog: list[tuple[str, Effect]] | None = None) -> list[tuple[str, Effect]]:
+    """Completa o teto de stacks pelo catálogo (cadastros feitos antes dele não têm)."""
+    limits = {_key(name): e.max_stacks for name, e in (load_catalog() if catalog is None else catalog) if e.max_stacks}
+    return [
+        (name, replace(effect, max_stacks=limits[_key(name)]) if not effect.max_stacks and _key(name) in limits else effect)
+        for name, effect in rows
+    ]
