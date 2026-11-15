@@ -47,9 +47,10 @@ SIGNATURE_PX = 12
 SAME_ICON_THRESHOLD = 0.55
 POSITION_TOLERANCE = 10  # px: buff que estava aqui na leitura anterior é o mesmo
 NAME_TOLERANCE = 30  # px: o nome fica centrado embaixo do ícone do buff que entrou
-FOLLOW_DISTANCE = 50  # px: quanto o ícone pode andar entre leituras (outro buff entrou/saiu)
-FOLLOW_SIMILARITY = 0.45  # longe do lugar antigo, só com ícone parecido
-MISSES_TO_END = 3  # leituras seguidas sem o ícone até o buff contar como acabado
+ALIGN_SIMILARITY = 0.3  # par fora do lugar antigo, com contagem diferente: ícone ao menos isso parecido
+FOLLOW_SIMILARITY = 0.45  # acima disso a assinatura guardada é trocada pela nova
+REVIVE_SIMILARITY = 0.6  # buff acabado volta a acender sem nome só com ícone bem parecido
+MISSES_TO_END = 4  # leituras seguidas sem o ícone até o buff contar como acabado
 EFFECTS_FILE = "efeitos.json"
 MAX_SAMPLES = 40
 _NAME = re.compile(r"^[A-Za-z][A-Za-z'’ -]{2,40}$")
@@ -451,6 +452,10 @@ class BuffReader:
         self._at = float("-inf")
         self._tracked: list[_Tracked] = []
         self._slots: list[tuple[float, np.ndarray, str, str, bool]] = []
+        # Modelo da fileira na última leitura, com TODOS os ícones (cadastrados ou
+        # não) e os buffs que sumiram há pouco: (x, assinatura, dono ou None, sumido).
+        self._row: list[tuple[float, np.ndarray, str | None, bool]] = []
+        self._owners: list[str | None] = []  # dono de cada ícone da leitura atual
         self._shown: list[BuffView] | None = None
         self._last_name: str | None = None
 
@@ -458,6 +463,8 @@ class BuffReader:
         """Missão nova, volta para a nave ou jogo fechado: lista vazia."""
         self._tracked = []
         self._slots = []
+        self._row = []
+        self._owners = []
         self._last_name = None
         self._detector.forget("buffs")
         self._detector.forget("buff-name")
@@ -469,13 +476,16 @@ class BuffReader:
     def reload(self, registry: Registry) -> None:
         """Cadastro editado na janela "Buffs…": nomes e atributos novos valem na hora."""
         self.registry = registry
-        kept = []
+        kept, renamed = [], {}
         for item in self._tracked:
             found = registry.match(item.name)
             if found:
+                renamed[item.name] = found[0]
                 item.name, item.effect = found
                 kept.append(item)
         self._tracked = kept
+        self._row = [(x, sig, renamed.get(owner) if owner else None, ghost) for x, sig, owner, ghost in self._row]
+        self._owners = [renamed.get(owner) if owner else None for owner in self._owners]
         self._publish(self._views())
 
     def step(self, game: Rect) -> None:
@@ -500,41 +510,88 @@ class BuffReader:
                 if _center_y(ln) < badge_y and x0 - 4 <= _center_x(ln) <= x1 + 12
             ).strip()
             self._slots.append(((x0 + x1) / 2, signature(row, (x0, x1)), value, badge, is_debuff(row, (x0, x1))))
-        free = list(range(len(self._slots)))
+        self._slots.sort(key=lambda slot: slot[0])
+        by_name = {item.name: item for item in self._tracked}
+        prev = [(x, sig) for x, sig, _, _ in self._row]
+        pairs = self._align(prev, [(x, sig) for x, sig, *_ in self._slots])
+        owners: list[str | None] = [None] * len(self._slots)
+        for p, j in pairs.items():
+            owner = self._row[p][2]
+            if owner in by_name and by_name[owner].active:
+                owners[j] = owner
+        # Buff que já tinha acabado e voltou sem mostrar o nome: só com o ícone bem parecido.
         for item in self._tracked:
-            index = self._follow(item, free)
-            if index is None:
+            if item.active:
+                continue
+            options = [
+                (similarity(item.sig, self._slots[j][1]), j)
+                for j in range(len(self._slots)) if owners[j] is None
+            ]
+            score, j = max(options, default=(0.0, -1))
+            if score >= REVIVE_SIMILARITY:
+                owners[j] = item.name
+                item.active = True
+        row: list[tuple[float, np.ndarray, str | None, bool]] = []
+        for j, (x, sig, value, badge, debuff) in enumerate(self._slots):
+            row.append((x, sig, owners[j], False))
+            item = by_name.get(owners[j]) if owners[j] else None
+            if item is None:
+                continue
+            if similarity(item.sig, sig) >= FOLLOW_SIMILARITY:
+                item.sig = sig  # acompanha mudanças pequenas do desenho
+            item.x, item.value, item.badge, item.debuff = x, value, badge, debuff
+            item.misses = 0
+        for item in self._tracked:
+            if item.active and item.name not in owners:
                 item.misses += 1
                 if item.misses >= MISSES_TO_END:
                     item.active = False  # acabou: fica na lista, em cinza
-                continue
-            free.remove(index)
-            x, sig, value, badge, debuff = self._slots[index]
-            item.x, item.value, item.badge, item.debuff = x, value, badge, debuff
-            if item.active:
-                item.sig = sig
-            item.misses = 0
+                else:  # pode ter sido só uma leitura ruim: continua no modelo da fileira
+                    row.append((item.x, item.sig, item.name, True))
+        self._row = sorted(row, key=lambda entry: entry[0])
+        self._owners = owners
 
-    def _follow(self, item: _Tracked, free: list[int]) -> int | None:
-        """Ícone do buff na leitura nova.
+    @staticmethod
+    def _align(prev: list[tuple[float, np.ndarray]], new: list[tuple[float, np.ndarray]]) -> dict[int, int]:
+        """Casa os ícones da leitura anterior com os da nova, mantendo a ordem.
 
-        Buff ativo: o ícone no mesmo lugar, ou um parecido até 50 px de distância
-        (a fileira anda quando outro buff entra ou sai). Buff que já acabou só
-        volta pelo nome (ver _read_name), para não acender com o ícone de outro.
+        A fileira do jogo não troca a ordem dos ícones: buffs só entram ou saem, e
+        os outros andam para abrir ou fechar espaço (às vezes mais de 50 px). Por
+        isso o casamento é um alinhamento de sequências (como um diff): cada par
+        vale 1 + semelhança do ícone (+ bônus se ficou no mesmo lugar), e o melhor
+        alinhamento em ordem ganha. Com o mesmo número de ícones, todos casam em
+        ordem mesmo com o desenho mudando (animação, número em cima).
         """
-        if not item.active:
-            return None
-        best, best_score = None, -1.0
-        for i in free:
-            distance = abs(self._slots[i][0] - item.x)
-            if distance > FOLLOW_DISTANCE:
-                continue
-            score = similarity(item.sig, self._slots[i][1])
-            if distance <= POSITION_TOLERANCE or score >= FOLLOW_SIMILARITY:
-                ranked = score - distance / 200
-                if ranked > best_score:
-                    best, best_score = i, ranked
-        return best
+        n, m = len(prev), len(new)
+        same_count = n == m
+
+        def score(i: int, j: int) -> float | None:
+            sim = similarity(prev[i][1], new[j][1])
+            near = abs(new[j][0] - prev[i][0]) <= POSITION_TOLERANCE
+            if not (same_count or near or sim >= ALIGN_SIMILARITY):
+                return None
+            return 1.0 + sim + (0.5 if near else 0.0)
+
+        best = [[0.0] * (m + 1) for _ in range(n + 1)]
+        for i in range(n - 1, -1, -1):
+            for j in range(m - 1, -1, -1):
+                options = [best[i + 1][j], best[i][j + 1]]
+                pair = score(i, j)
+                if pair is not None:
+                    options.append(best[i + 1][j + 1] + pair)
+                best[i][j] = max(options)
+        pairs: dict[int, int] = {}
+        i = j = 0
+        while i < n and j < m:
+            pair = score(i, j)
+            if pair is not None and abs(best[i][j] - (best[i + 1][j + 1] + pair)) < 1e-9:
+                pairs[i] = j
+                i, j = i + 1, j + 1
+            elif abs(best[i][j] - best[i + 1][j]) < 1e-9:
+                i += 1
+            else:
+                j += 1
+        return pairs
 
     def _read_name(self, row: Image, game: Rect) -> None:
         """Nome escrito abaixo da fileira: se for um buff cadastrado, prende ao ícone de cima."""
@@ -563,15 +620,11 @@ class BuffReader:
         # O nome fica centrado embaixo do ícone do buff que entrou. As duas regiões
         # são recortes da mesma tela: só muda a origem x.
         center = name_x + (round(BUFF_NAME_REGION.x * game.width) - round(BUFF_ROW_REGION.x * game.width))
-        free = [
-            s for s in self._slots
-            if not any(
-                item.active and abs(s[0] - item.x) <= POSITION_TOLERANCE for item in self._tracked
-            )
-        ]
+        free = [slot for slot, owner in zip(self._slots, self._owners) if owner is None]
         if not free:
             return
-        x, sig, value, badge, debuff = min(free, key=lambda s: abs(s[0] - center))
+        slot = min(free, key=lambda s: abs(s[0] - center))
+        x, sig, value, badge, debuff = slot
         if abs(x - center) > NAME_TOLERANCE:
             return
         if known is not None:  # voltou: acende no mesmo lugar da lista
@@ -579,6 +632,12 @@ class BuffReader:
             known.active, known.misses, known.effect = True, 0, effect
         else:
             self._tracked.append(_Tracked(name, effect, sig, x, value, badge, debuff))
+        index = next(i for i, s in enumerate(self._slots) if s is slot)
+        self._owners[index] = name
+        self._row = [
+            (rx, rsig, name if abs(rx - x) < 1e-6 and not ghost else owner, ghost)
+            for rx, rsig, owner, ghost in self._row
+        ]
         if self._save_sample is not None and text != self._last_name:
             self._save_sample(name, row, image)
         self._last_name = text
