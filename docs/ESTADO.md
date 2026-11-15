@@ -19,6 +19,8 @@ Atualizado em 2026-11-14. Este arquivo acompanha o que está pronto e o que falt
 | Tela de recompensa pelo EE.log | `core/eelog.py`, `core/screens.py`, `config.py` | "Relic rewards initialized" abre, "Relic reward screen shut down" fecha: os preços aparecem sem esperar o OCR do cabeçalho e somem na hora. O cabeçalho continua como plano B. Regex configuráveis |
 | Esconder painéis em combate | `core/eelog.py`, `ui/overlay.py`, `config.py` | "Idle -> combat" esconde as colunas de painéis; "Combat -> idle" mostra de novo após 3 s de calma (`combat_show_delay_ms`). As etiquetas das recompensas não somem. `hide_in_combat=False` desliga |
 | Buffs com tabela que se monta sozinha | `core/buffs.py`, `ui/panels.py`, `ui/overlay.py` | Em missão, 1 leitura por segundo da fileira de ícones (alto, à direita): acha os ícones pela cor azul, lê o número de cada um e, quando o jogo escreve o nome de um buff novo, guarda o par ícone→nome em `%LOCALAPPDATA%\wf-overlay\buffs\library.json`. Painel compacto à esquerda, abaixo do objetivo (42% da altura); não some em combate. Guarda até 40 amostras (recorte da fileira e do nome) em `buffs\samples` para calibrar. **Regiões estimadas a olho de um print; nunca testado com imagem real** |
+| Configurações | `core/settings.py`, `ui/settings.py`, `ui/tray.py` | Menu da bandeja → "Configurações…": liga/desliga cada painel na hora, comportamento em missão e atalhos (valem ao reabrir). Salvo em `%LOCALAPPDATA%\wf-overlay\settings.json` |
+| Executável e instalador | `packaging/`, `tools/make_icon.py`, `.github/workflows/build.yml` | PyInstaller (pasta) + Inno Setup, sem Python e sem administrador. O GitHub Actions roda os testes no Windows, gera o .exe, faz o autoteste (`--selftest`) e, em tags `v*`, publica o Release. Ícone "WF" gerado em código. Log em `overlay.log`. Build testado no Linux (selftest ok); **no Windows só pelo CI** |
 | Atalho para mostrar/ocultar | `core/hotkey.py`, `ui/hotkey.py`, `config.py` | `RegisterHotKey` do Windows (não é hook), padrão Ctrl+Shift+O. **Nunca testado no Windows** |
 | Mapa atual pelo EE.log | `core/eelog.py`, `config.py` | Regex calibradas com log real. **Funcionou ao vivo no Windows** (Yuvarium detectado) |
 | Recursos do mapa | `core/resources.py`, `ui/mission.py` | Recursos do planeta e do nó, tirados da descrição pública dos itens (WFCD). Substituiu a lista de recompensas por rotação |
@@ -44,6 +46,7 @@ Atualizado em 2026-11-14. Este arquivo acompanha o que está pronto e o que falt
 - [ ] Testar o atalho **Ctrl+Shift+O** com o jogo em foco e conferir se o jogo não usava essa combinação.
 - [ ] Testar a consulta de compra (Ctrl+Shift+M) com o jogo aberto: a janela pega o foco? Depois do Esc, o jogo volta a receber o teclado?
 - [ ] Copiar um whisper pelo **site** do warframe.market e colar aqui, para conferir o formato. O do overlay foi escrito de memória e fica em `whisper_template` no `config.py`.
+- [ ] Criar a primeira versão: tag `v0.1.0` no GitHub (ou pedir para eu criar), baixar o instalador do Release e testar.
 - [ ] Testar em missão: os painéis somem no tiroteio e voltam 3 s depois? Os preços da relíquia aparecem logo que a tela abre?
 - [ ] Testar os buffs em missão: o painel aparece? Os nomes vão sendo aprendidos? Depois de jogar, mandar a pasta `%LOCALAPPDATA%\wf-overlay\buffs\samples` (só recortes do HUD dos buffs) e 2 ou 3 prints em PNG (como arquivo) com buffs ativos, para calibrar as regiões.
 - [ ] Testar o codex (Ctrl+Shift+I) e conferir se o jogo não usa essa combinação.
@@ -114,8 +117,9 @@ Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e pr
 - **Custo de CPU**: fora das telas de interesse, cerca de 60 a 80 ms por segundo em um núcleo (leitura do cabeçalho). Na tela de mods, uma leitura de ~1 s a cada 2 s. Na de recompensas, 100 a 300 ms por segundo, mais as consultas de preço na primeira vez. Medido em 4 vCPUs na nuvem; falta medir o efeito no FPS real.
 - **Reconhecimento da tela pelo cabeçalho**: se outro programa cobrir o canto superior esquerdo, o overlay não reconhece a tela e não lê nada. Os próprios painéis começam abaixo do cabeçalho e, com `hide_from_capture`, nem aparecem na captura.
 - **Exclusão das capturas** (`SetWindowDisplayAffinity`) exige Windows 10 versão 2004 ou mais novo. Em versão mais antiga a chamada falha em silêncio e os painéis podem ser lidos pelo OCR.
-- **Comparação de rivens**: "melhor roll" é só a maior nota média, ou seja, a sorte do roll. Não considera se os stats servem para a arma.
+- **Comparação de rivens**: decide pela utilidade dos stats (tabela em `core/riven_value.py`, explicada em `docs/RIVEN.md`) e desempata pela sorte do roll. A tabela é uma regra geral; não sabe se a arma é de crítico ou de status.
 - **Riven com stat travado (LOCK TRAIT)**: o cadeado na frente da linha é lido como "0" e o nome do stat quebra em duas linhas. Tratado a partir do texto do console do Douglas (2026-11-13); as posições no teste são reconstruídas, falta um print dessa tela.
+- **Pisca-pisca na tela de reroll** (relatado em 2026-11-15): o cabeçalho escurecido fazia o OCR errar uma leitura e o painel sumia. Agora sair de uma tela de interesse exige duas leituras seguidas de outra tela. Nomes curtos corrompidos ("Zod" por "Zoom") também são reconhecidos quando só existe um stat parecido.
 - **Leituras ruins do OCR** (um dígito trocado de vez em quando) não substituem mais um resultado bom que já está no painel.
 - **Rank de riven**: quando o custo do mod não é lido, é deduzido pelos valores (8, depois 0, depois os demais).
 - **Recursos do mapa**: vêm do texto "Location:" da descrição de cada recurso. Recursos de mundo aberto, de Railjack e os que dependem de inimigo específico não entram. Em Lua aparece "Copernics", que parece erro do dado de origem.
@@ -127,8 +131,8 @@ Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e pr
 - **Visual**: ícones desenhados em código (`ui/style.py`: platina, ducat, riven, recursos, ciclos, Baro, status online), sem arquivos nem downloads. Texto com cores por papel (nota verde/amarela/vermelha, preço em azul-platina, nomes em branco, detalhes apagados) e quebra de linha só entre itens, nunca no meio de um nome. A fonte condensada depende do que estiver instalado no Windows. **Não visto no Windows**: só em renderizações na nuvem.
 - **Overlay visível com o jogo em segundo plano**: só some se o jogo fechar ou minimizar.
 - **Ciclos**: a contagem regressiva só atualiza a cada 60 s.
-- **Config em arquivo**: a config é só código (`DEFAULT_CONFIG`).
-- **Distribuição**: ainda exige Python instalado. Próximo passo combinado: `.exe` via GitHub Actions.
+- **Config em arquivo**: só as preferências da tela de configurações vão para `settings.json`; regiões, regex e o resto continuam em `config.py`.
+- **Distribuição**: instalador e zip pelo GitHub Actions. O pacote é grande (o OpenCV, exigido pelo OCR, sozinho tem perto de 100 MB). Sem assinatura digital: o Windows SmartScreen pode avisar "editor desconhecido" na primeira vez.
 - **Versões**: `rapidocr-onnxruntime` fixado em 1.4.4, que exige Python 3.12 (no 3.13 o pip instalava a 1.2.3 e o OCR quebrava; aconteceu no PC do Douglas em 2026-11-12). O `instalar.bat` agora exige o 3.12 e refaz um `.venv` criado com outra versão. As demais dependências seguem sem versão fixa; testado com PySide6 6.12, mss 10.2, onnxruntime 1.31.
 - **Código sem uso**: `OcrWorker` (em `core/ocr.py`) e `RivenTrigger` (em `core/riven.py`) foram substituídos pelo leitor único e podem ser removidos.
 

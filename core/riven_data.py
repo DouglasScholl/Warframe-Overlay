@@ -54,6 +54,24 @@ def _longest_prefix(key: str, names) -> str | None:
     return max(found, key=len) if found else None
 
 
+SHORT_KEY = 4  # nomes lidos com até 4 letras ("zod") passam pelo palpite abaixo
+
+
+def _short_guess(key: str, names) -> str | None:
+    """Palpite para nome curto e corrompido pelo OCR ("zod" -> "zoom").
+
+    Só aceita se exatamente um nome conhecido começa com as mesmas duas letras e
+    é parecido o bastante; com dúvida, nada.
+    """
+    if not 2 < len(key) <= SHORT_KEY:
+        return None
+    found = [
+        n for n in names
+        if n[:2] == key[:2] and difflib.SequenceMatcher(None, key, n).ratio() >= 0.5
+    ]
+    return found[0] if len(found) == 1 else None
+
+
 def normalize(text: str) -> str:
     """Só letras e dígitos, em minúsculas: o OCR come espaços e pontuação."""
     return _NOT_ALNUM.sub("", text.casefold())
@@ -181,7 +199,7 @@ class RivenData:
         close = difflib.get_close_matches(key, names.keys(), n=1, cutoff=cutoff)
         if close:
             return names[close[0]]
-        prefix = _longest_prefix(key, names.keys())
+        prefix = _longest_prefix(key, names.keys()) or _short_guess(key, names.keys())
         return names[prefix] if prefix else None
 
     def is_stat_name(self, text: str, cutoff: float = 0.8) -> bool:
@@ -193,6 +211,7 @@ class RivenData:
             key in self._all_names
             or bool(difflib.get_close_matches(key, self._all_names, n=1, cutoff=cutoff))
             or _longest_prefix(key, self._all_names) is not None
+            or _short_guess(key, self._all_names) is not None
         )
 
 

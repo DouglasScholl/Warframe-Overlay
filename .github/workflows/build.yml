@@ -1,0 +1,93 @@
+# Gera o executável e o instalador do Windows.
+# - Pull request e execução manual: testes + build; os arquivos ficam nos "Artifacts" da execução.
+# - Tag v* (ex.: v0.1.0): o mesmo, e publica um Release com o instalador e o .zip.
+name: build-windows
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write  # só usado para criar o Release nas tags
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Dependências
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: Testes
+        run: python -m pytest -q -p no:cacheprovider
+
+      - name: Versão
+        id: version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Ícone e executável
+        run: |
+          python tools/make_icon.py build/wf-overlay.ico
+          pyinstaller --noconfirm packaging/wf-overlay.spec
+
+      - name: Autoteste do executável
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\WFOverlay\WFOverlay.exe -ArgumentList "--selftest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) {
+            Get-Content "$env:LOCALAPPDATA\wf-overlay\overlay.log" -ErrorAction SilentlyContinue
+            throw "selftest falhou com código $($p.ExitCode)"
+          }
+          Get-Content "$env:LOCALAPPDATA\wf-overlay\overlay.log" -ErrorAction SilentlyContinue
+
+      - name: Zip portátil
+        shell: pwsh
+        run: Compress-Archive -Path dist\WFOverlay\* -DestinationPath "dist\WFOverlay-${{ steps.version.outputs.value }}-portatil.zip"
+
+      - name: Instalador
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+          }
+          & $iscc "/DAppVersion=${{ steps.version.outputs.value }}" packaging\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup falhou" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WFOverlay-${{ steps.version.outputs.value }}
+          path: |
+            dist/WFOverlay-Setup-*.exe
+            dist/WFOverlay-*-portatil.zip
+          retention-days: 14
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/WFOverlay-Setup-*.exe
+            dist/WFOverlay-*-portatil.zip
+          body: |
+            Baixe o **WFOverlay-Setup** e instale (não precisa de Python nem de administrador).
+            Ou use o **.zip portátil**: extraia e abra `WFOverlay.exe`.
+            Projeto pessoal, sem vínculo nem aval da Digital Extremes. Use por sua conta e risco.

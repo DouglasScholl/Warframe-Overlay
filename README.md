@@ -30,13 +30,21 @@ Detalhes em [docs/REGRAS.md](docs/REGRAS.md). O que está pronto e o que falta: 
 
 ## Como rodar
 
-### No Windows, sem terminal
+### No Windows (recomendado)
 
-1. Instale o [Python 3.12](https://www.python.org/downloads/) marcando "Add python.exe to PATH". Tem de ser o 3.12: no 3.13 o OCR não instala na versão certa.
+1. Abra a página de **Releases** do repositório e baixe o `WFOverlay-Setup-<versão>.exe`.
+2. Instale. Não precisa de Python nem de administrador; dá para marcar atalho na área de trabalho e abrir junto com o Windows.
+3. Abra o **WF Overlay** pelo menu Iniciar. O ícone "WF" aparece na bandeja (talvez escondido na setinha **^**); clique com o botão direito para **Configurações…**, escolher missão ou sair.
+
+Também há um `.zip` portátil: extraia e abra `WFOverlay.exe`. O log fica em `%LOCALAPPDATA%\wf-overlay\overlay.log` e as preferências em `settings.json`, na mesma pasta.
+
+Para gerar uma versão nova: crie uma tag `v0.1.0` (por exemplo) e envie; o GitHub Actions testa, monta o instalador e publica o Release. Em pull requests, o mesmo build roda e deixa os arquivos em "Artifacts".
+
+### No Windows, a partir do código (desenvolvimento)
+
+1. Instale o Python 3.12.
 2. Duplo clique em `instalar.bat` (uma vez só; baixa as dependências para a pasta `.venv`).
 3. Duplo clique em `iniciar.bat` para abrir o overlay, ou em `iniciar_demo.bat` para ver os painéis sem o jogo.
-
-A janela preta que fica aberta mostra erros, se houver; fechá-la encerra o overlay.
 
 ### Pelo terminal
 
