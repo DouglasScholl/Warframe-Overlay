@@ -22,6 +22,7 @@ from enum import Enum
 from pathlib import Path
 
 from config import Config, Region
+from core.buff_catalog import with_limits
 from core.buffs import (
     EFFECTS_FILE,
     BuffReader,
@@ -373,7 +374,7 @@ class ScreenWorker(threading.Thread):
         buffs = None
         if self._on_buffs is not None and self._buff_folder is not None:
             buffs = BuffReader(
-                grabber, engine, Registry(read_effects_table(self._buff_folder / EFFECTS_FILE)),
+                grabber, engine, Registry(with_limits(read_effects_table(self._buff_folder / EFFECTS_FILE))),
                 self._on_buffs, save_sample=sample_saver(self._buff_folder / "samples"),
             )
         reader = ScreenReader(
@@ -389,7 +390,7 @@ class ScreenWorker(threading.Thread):
                 if self._reload_buffs and reader.buffs is not None and self._buff_folder is not None:
                     self._reload_buffs = False
                     reader.buffs.reload(
-                        Registry(read_effects_table(self._buff_folder / EFFECTS_FILE))
+                        Registry(with_limits(read_effects_table(self._buff_folder / EFFECTS_FILE)))
                     )
                 if self._reset_buffs and reader.buffs is not None:
                     self._reset_buffs = False

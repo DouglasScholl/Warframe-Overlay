@@ -15,8 +15,8 @@ WELLSPRING = "First Ability creates a well of energy for 8s. Allies passing thro
 
 
 def test_parse_effect_from_wfcd_descriptions() -> None:
-    assert parse_effect(GALVANIZED_CHAMBER) == Effect("Multishot", None, "30%")
-    assert parse_effect(MOLT_AUGMENTED) == Effect("Ability Strength", None, "0.24%")
+    assert parse_effect(GALVANIZED_CHAMBER) == Effect("Multishot", None, "30%", 5)
+    assert parse_effect(MOLT_AUGMENTED) == Effect("Ability Strength", None, "0.24%", 250)
     assert parse_effect(ARCANE_AVENGER) == Effect("Critical Chance")
     assert parse_effect(CATS_EYE) == Effect("Critical Chance")
     assert parse_effect(WELLSPRING) == Effect("Energy")
@@ -26,13 +26,20 @@ def test_parse_effect_from_wfcd_descriptions() -> None:
 def test_bundled_catalog_has_known_buffs_and_still_matches_ocr() -> None:
     catalog = dict(load_catalog())
     assert len(catalog) > 400
-    assert catalog["Galvanized Chamber"] == Effect("Multishot", None, "30%")
+    assert catalog["Galvanized Chamber"] == Effect("Multishot", None, "30%", 5)
     assert catalog["Molt Augmented"].attribute == "Ability Strength"
     assert "Roar" in catalog  # habilidades entram sem atributo
     registry = Registry(list(catalog.items()))
     assert registry.match("Welispfing")[0] == "Wellspring"
     assert registry.match("MoltAugmented")[0] == "Molt Augmented"
     assert registry.match("Galvanized Chamber")[0] == "Galvanized Chamber"
+
+
+def test_old_registrations_get_the_stack_limit_from_the_catalog() -> None:
+    from core.buff_catalog import with_limits
+
+    rows = with_limits([("Galvanized Chamber", Effect("Multishot", False, "30%"))])
+    assert rows == [("Galvanized Chamber", Effect("Multishot", False, "30%", 5))]
 
 
 def test_merge_keeps_what_the_player_wrote() -> None:
@@ -52,4 +59,5 @@ def test_editor_fills_from_catalog(qapp, tmp_path: Path) -> None:
     rows = dict(read_effects_table(tmp_path / EFFECTS_FILE))
     assert rows["Roar"] == Effect("dano", False)
     assert rows["Galvanized Chamber"].per_stack == "30%"
+    assert rows["Galvanized Chamber"].max_stacks == 5  # guardado pelo editor, mesmo sem coluna
     assert saved == [True] and "adicionados" in editor.status.text()
