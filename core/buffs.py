@@ -50,6 +50,7 @@ NAME_TOLERANCE = 30  # px: o nome fica centrado embaixo do ícone do buff que en
 ALIGN_SIMILARITY = 0.3  # par fora do lugar antigo, com contagem diferente: ícone ao menos isso parecido
 FOLLOW_SIMILARITY = 0.45  # acima disso a assinatura guardada é trocada pela nova
 REVIVE_SIMILARITY = 0.6  # buff acabado volta a acender sem nome só com ícone bem parecido
+TIME_SLACK = 1.5  # s: diferença tolerada entre o tempo lido e o previsto pelo relógio
 BLANKS_TO_CLEAR = 3  # leituras sem número até a linha perder stacks/duração
 MISSES_TO_END = 4  # leituras seguidas sem o ícone até o buff contar como acabado
 EFFECTS_FILE = "efeitos.json"
@@ -358,6 +359,57 @@ class _Tracked:
     misses: int = 0  # leituras seguidas sem achar o ícone
     value_blanks: int = 0  # leituras seguidas com o ícone, mas sem o número de baixo
     badge_blanks: int = 0  # idem para o selo de cima
+    # Tipo do número embaixo do ícone: "duration" (tempo) ou "stacks", pelas
+    # leituras (o mais visto ganha; o selo de cima conta à parte). Fixado o tipo,
+    # leitura do outro tipo é erro do OCR (ex.: "19,3" lido "193").
+    duration_votes: int = 0
+    stack_votes: int = 0
+    expires: float | None = None  # relógio do overlay em que o tempo acaba
+    short_reads: int = 0  # leituras seguidas de tempo bem menor que o previsto
+
+    @property
+    def kind(self) -> str | None:
+        if self.duration_votes or self.stack_votes:
+            return "duration" if self.duration_votes >= self.stack_votes else "stacks"
+        return None
+
+    def observe(self, value: str, badge: str, now: float) -> None:
+        """Número e selo lidos agora no ícone deste buff."""
+        value, badge = value.strip(), badge.strip()
+        if _DURATION.match(value):
+            self.duration_votes += 1
+        elif _STACKS.match(value) or (value.isdigit() and len(value) <= 1):
+            self.stack_votes += 1
+        kind = self.kind
+        if kind == "duration":
+            if value.isdigit() and len(value) >= 2:
+                value = value[:-1] + "," + value[-1]  # o OCR comeu a vírgula: "193" = 19,3 s
+            if _DURATION.match(value):
+                self._read_time(float(value.replace(",", ".")), now)
+            value = ""  # o tempo mostrado sai do relógio (expires), não da leitura crua
+        elif kind == "stacks" and _DURATION.match(value):
+            value = ""  # tempo num buff de stacks: leitura errada
+        self.value, self.value_blanks = _hold(value, self.value, self.value_blanks)
+        self.badge, self.badge_blanks = _hold(badge, self.badge, self.badge_blanks)
+
+    def _read_time(self, seconds: float, now: float) -> None:
+        """Aceita o tempo lido se bate com o previsto, ou se é maior (buff renovado).
+
+        Bem menor que o previsto costuma ser dígito perdido ("19,3" lido "1,3"):
+        só vale se repetir.
+        """
+        predicted = None if self.expires is None else self.expires - now
+        if predicted is None or seconds >= predicted - TIME_SLACK:
+            self.expires, self.short_reads = now + seconds, 0
+            return
+        self.short_reads += 1
+        if self.short_reads >= 2:
+            self.expires, self.short_reads = now + seconds, 0
+
+    def remaining(self, now: float) -> float | None:
+        if self.kind != "duration" or self.expires is None:
+            return None
+        return self.expires - now
 
 
 def _hold(new: str, old: str, blanks: int) -> tuple[str, int]:
@@ -378,7 +430,7 @@ def describe(
     """
     if not active:
         return BuffView(name, attribute=effect.attribute, active=False,
-                        debuff=effect.debuff if effect.debuff is not None else debuff)
+                        debuff=bool(effect.debuff))
     stacks = stacks_of(value, badge)
     if stacks is not None and effect.max_stacks and stacks > effect.max_stacks:
         stacks = None  # mais que o jogo permite: o número era de outro ícone
@@ -393,7 +445,7 @@ def describe(
         total,
         duration.replace(".", ",") + "s" if duration else "",
         amounts[0] if amounts and not total else "",
-        effect.debuff if effect.debuff is not None else debuff,
+        bool(effect.debuff),  # só o cadastro decide; a cor do ícone engana
     )
 
 
@@ -505,7 +557,7 @@ class BuffReader:
         self._tracked = kept
         self._row = [(x, sig, renamed.get(owner) if owner else None, ghost) for x, sig, owner, ghost in self._row]
         self._owners = [renamed.get(owner) if owner else None for owner in self._owners]
-        self._publish(self._views())
+        self._publish(self._views(self._clock()))
 
     def step(self, game: Rect) -> None:
         now = self._clock()
@@ -514,11 +566,11 @@ class BuffReader:
         self._at = now
         row = self._grabber.capture_region(BUFF_ROW_REGION, game)
         if self._detector.changed("buffs", row):
-            self._read_row(row)
-        self._read_name(row, game)
-        self._publish(self._views())
+            self._read_row(row, now)
+        self._read_name(row, game, now)
+        self._publish(self._views(now))
 
-    def _read_row(self, row: Image) -> None:
+    def _read_row(self, row: Image, now: float = 0.0) -> None:
         """Atualiza os buffs acompanhados com a fileira atual; os que sumiram saem."""
         lines = self._engine.read_preprocessed(row)
         badge_y = row.shape[0] * BADGE_BAND
@@ -528,7 +580,8 @@ class BuffReader:
                 ln.text for ln in lines
                 if _center_y(ln) < badge_y and x0 - 4 <= _center_x(ln) <= x1 + 12
             ).strip()
-            self._slots.append(((x0 + x1) / 2, signature(row, (x0, x1)), value, badge, is_debuff(row, (x0, x1))))
+            # Debuff só pelo cadastro: a cor do ícone se confunde com o cenário vermelho.
+            self._slots.append(((x0 + x1) / 2, signature(row, (x0, x1)), value, badge, False))
         self._slots.sort(key=lambda slot: slot[0])
         by_name = {item.name: item for item in self._tracked}
         prev = [(x, sig) for x, sig, _, _ in self._row]
@@ -558,18 +611,23 @@ class BuffReader:
                 continue
             if similarity(item.sig, sig) >= FOLLOW_SIMILARITY:
                 item.sig = sig  # acompanha mudanças pequenas do desenho
-            item.x, item.debuff, item.misses = x, debuff, 0
-            # O OCR às vezes não lê o número numa leitura: segura o último por
-            # algumas leituras, para a linha não ficar piscando.
-            item.value, item.value_blanks = _hold(value, item.value, item.value_blanks)
-            item.badge, item.badge_blanks = _hold(badge, item.badge, item.badge_blanks)
+            item.x, item.misses = x, 0
+            # O OCR às vezes não lê o número numa leitura: observe segura o
+            # último por algumas leituras, para a linha não ficar piscando.
+            item.observe(value, badge, now)
         for item in self._tracked:
-            if item.active and item.name not in owners:
-                item.misses += 1
-                if item.misses >= MISSES_TO_END:
-                    item.active = False  # acabou: fica na lista, em cinza
-                else:  # pode ter sido só uma leitura ruim: continua no modelo da fileira
-                    row.append((item.x, item.sig, item.name, True))
+            if not item.active or item.name in owners:
+                continue
+            left = item.remaining(now)
+            if left is not None and left > TIME_SLACK:
+                # O relógio diz que o buff ainda não acabou: o ícone só não foi achado.
+                row.append((item.x, item.sig, item.name, True))
+                continue
+            item.misses += 1
+            if (left is not None and left <= 0) or item.misses >= MISSES_TO_END:
+                item.active = False  # acabou: fica na lista, em cinza
+            else:  # pode ter sido só uma leitura ruim: continua no modelo da fileira
+                row.append((item.x, item.sig, item.name, True))
         self._row = sorted(row, key=lambda entry: entry[0])
         self._owners = owners
 
@@ -615,7 +673,7 @@ class BuffReader:
                 j += 1
         return pairs
 
-    def _read_name(self, row: Image, game: Rect) -> None:
+    def _read_name(self, row: Image, game: Rect, now: float = 0.0) -> None:
         """Nome escrito abaixo da fileira: se for um buff cadastrado, prende ao ícone de cima."""
         if not self._slots:
             return
@@ -650,10 +708,12 @@ class BuffReader:
         if abs(x - center) > NAME_TOLERANCE:
             return
         if known is not None:  # voltou: acende no mesmo lugar da lista
-            known.sig, known.x, known.value, known.badge, known.debuff = sig, x, value, badge, debuff
-            known.active, known.misses, known.effect = True, 0, effect
+            known.sig, known.x, known.active, known.misses, known.effect = sig, x, True, 0, effect
+            known.expires = None  # recomeça a contagem pelo tempo lido agora
         else:
-            self._tracked.append(_Tracked(name, effect, sig, x, value, badge, debuff))
+            known = _Tracked(name, effect, sig, x)
+            self._tracked.append(known)
+        known.observe(value, badge, now)
         index = next(i for i, s in enumerate(self._slots) if s is slot)
         self._owners[index] = name
         self._row = [
@@ -664,11 +724,15 @@ class BuffReader:
             self._save_sample(name, row, image)
         self._last_name = text
 
-    def _views(self) -> list[BuffView]:
-        return [
-            describe(item.name, item.effect, item.value, item.badge, item.debuff, item.active)
-            for item in self._tracked
-        ]
+    def _views(self, now: float = 0.0) -> list[BuffView]:
+        views = []
+        for item in self._tracked:
+            value = item.value
+            left = item.remaining(now)
+            if left is not None and left > 0:
+                value = f"{left:.1f}".replace(".", ",")  # conta regressiva do relógio
+            views.append(describe(item.name, item.effect, value, item.badge, False, item.active))
+        return views
 
     def _publish(self, views: list[BuffView]) -> None:
         if views != (self._shown or []):
