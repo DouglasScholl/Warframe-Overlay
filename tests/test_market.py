@@ -14,6 +14,7 @@ from core.market import (
     MarketItems,
     SellOffer,
     parse_sell_offers,
+    parse_trading_tax,
     RateLimiter,
     parse_items,
     parse_lowest_sell,
@@ -334,3 +335,30 @@ def test_sell_offers_filters_rank_and_caches(tmp_path: Path) -> None:
 
     failed = client.sell_offers(PRIMED_FLOW)
     assert failed.offers == () and failed.error == "sem conexão"
+
+
+# Ficha real de /v2/item/nikana_prime_set (2026-11-15), só com o nome em inglês.
+NIKANA_SET = (FIXTURES / "wfm_item_nikana_prime_set.json").read_bytes()
+NIKANA_URL = "https://api.warframe.market/v2/item/nikana_prime_set"
+NIKANA = MarketItem("Nikana Prime Set", "nikana_prime_set", 190)
+
+
+def test_trading_tax_from_real_item() -> None:
+    assert parse_trading_tax(NIKANA_SET) == 6000
+    assert parse_trading_tax(b'{"data": {"slug": "x"}}') is None
+    with pytest.raises(MarketDataError):
+        parse_trading_tax(b"<html>")
+
+
+def test_trading_tax_is_cached_but_errors_retry(tmp_path: Path) -> None:
+    fetch = FakeFetch({NIKANA_URL: NIKANA_SET})
+    client = make_client(tmp_path, fetch)
+    assert client.trading_tax(NIKANA) == 6000
+    assert client.trading_tax(NIKANA) == 6000
+    assert fetch.calls == [NIKANA_URL]
+
+    failing = FakeFetch({NIKANA_URL: HttpError("sem conexão")})
+    client = make_client(tmp_path, failing)
+    assert client.trading_tax(NIKANA) is None
+    client.trading_tax(NIKANA)
+    assert len(failing.calls) == 2

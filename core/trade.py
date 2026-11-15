@@ -7,6 +7,7 @@ anunciado nem comprado: o jogador copia o whisper e cola no chat do jogo.
 from __future__ import annotations
 
 import queue
+from dataclasses import replace
 import threading
 from collections.abc import Callable
 
@@ -49,4 +50,6 @@ class TradeLookup(threading.Thread):
                     break
             if request is None:
                 return
-            self._on_offers(self._client.sell_offers(*request))
+            result = self._client.sell_offers(*request)
+            tax = self._client.trading_tax(request[0])
+            self._on_offers(replace(result, tax=tax) if tax is not None else result)
