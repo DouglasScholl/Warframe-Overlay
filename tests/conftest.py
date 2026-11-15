@@ -21,3 +21,18 @@ def qapp():
     app.processEvents()
     gc.collect()
     app.processEvents()
+
+
+@pytest.fixture(autouse=True)
+def _collect_qt_garbage(request):
+    """Coleta o lixo ao fim de cada teste com Qt, num ponto conhecido.
+
+    Sem isso, wrappers de widgets de um teste eram coletados no meio de outro
+    (até numa thread de rede) e o processo caía sem dizer qual teste deixou o lixo.
+    """
+    yield
+    if "qapp" in request.fixturenames:
+        from PySide6.QtCore import QCoreApplication, QEvent
+
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        gc.collect()
