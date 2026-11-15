@@ -143,7 +143,11 @@ def test_learns_a_new_icon_when_its_name_shows_up_then_recognizes_it(tmp_path: P
 
     # Mais tarde, o mesmo ícone em outra posição, sem nome escrito: reconhecido.
     h.frame([(100, "cross")], lines=[line("9,1", 102, 44), line("x2", 102, 0)])
-    assert h.shown[-1] == [BuffView("Molt Augmented", "9,1", "x2")]
+    # O ícone "box" acabou: continua na lista, inativo, no mesmo lugar.
+    assert h.shown[-1] == [
+        BuffView(None, active=False),
+        BuffView("Molt Augmented", "9,1", "x2"),
+    ]
     assert BuffLibrary(tmp_path).names() == ["Molt Augmented"]
 
 
@@ -161,14 +165,50 @@ def test_two_new_icons_at_once_are_not_learned(tmp_path: Path) -> None:
     assert h.samples == [] and len(h.reader.library) == 0
 
 
-def test_empty_row_clears_and_does_not_run_ocr(tmp_path: Path) -> None:
+def test_expired_buffs_stay_inactive_until_the_mission_changes(tmp_path: Path) -> None:
     h = Harness(tmp_path)
     h.frame([(20, "box")])
     h.frame([])
-    assert h.shown[-1] == []
+    assert h.shown[-1] == [BuffView(None, active=False)]
     reads = h.engine.reads
     h.frame([])
-    assert h.engine.reads == reads
+    assert h.engine.reads == reads  # imagem igual: nada de OCR
+    h.reader.reset()
+    assert h.shown[-1] == []
+
+
+def test_board_keeps_order_names_and_reactivates(tmp_path: Path) -> None:
+    from core.buffs import BuffBoard
+
+    image = blank()
+    for x, shape in ((20, "box"), (60, "cross"), (100, "diag")):
+        draw(image, x, shape)
+    box, cross, diag = (signature(image, slot) for slot in find_icons(image))
+    board = BuffBoard(BuffLibrary(tmp_path), {"wellspring": "energia"})
+
+    board.update([(box, "Wellspring", "36%", "", False), (cross, None, "12,3", "", True)])
+    views = board.update([(cross, None, "11,3", "", True), (diag, None, "x3", "", False)])
+    assert [(v.name, v.active, v.value) for v in views] == [
+        ("Wellspring", False, ""),  # acabou: fica no lugar, sem número
+        (None, True, "11,3"),
+        (None, True, "x3"),  # novo entra embaixo
+    ]
+    assert views[1].debuff and views[0].attribute == "energia"
+
+    views = board.update([(box, None, "40%", "", False)])  # voltou, nome não se perde
+    assert (views[0].name, views[0].active, views[0].value) == ("Wellspring", True, "40%")
+    assert [v.active for v in views] == [True, False, False]
+
+
+def test_effects_file(tmp_path: Path) -> None:
+    from core.buffs import load_effects
+
+    path = tmp_path / "efeitos.json"
+    assert load_effects(path) == {}
+    path.write_text('{"Molt Augmented": "força de habilidade", "x": 3}', encoding="utf-8")
+    assert load_effects(path) == {"moltaugmented": "força de habilidade"}
+    path.write_text("{quebrado", encoding="utf-8")
+    assert load_effects(path) == {}
 
 
 def test_buff_panel_is_compact_and_survives_combat(qapp) -> None:
@@ -179,8 +219,8 @@ def test_buff_panel_is_compact_and_survives_combat(qapp) -> None:
     signals = OverlaySignals()
     overlay.connect_signals(signals)
     signals.buffs_changed.emit([BuffView("Molt Augmented", "25,8"), BuffView(None, "14%", "x2")])
-    assert overlay.buffs.text() == "Molt Augmented · 25,8\n? x2 · 14%"
-    assert overlay.buffs.aside() == "1 a aprender"
+    assert overlay.buffs.text() == "Molt Augmented · 25,8s\n? · +14% x2"
+    assert overlay.buffs.aside() == "2 ativos · 1 a aprender"
     signals.combat_changed.emit(True)
     assert overlay.panels_hidden() and not overlay.buffs.isHidden()
     signals.buffs_changed.emit([])
@@ -269,3 +309,18 @@ def test_slots_come_from_numbers_and_badges_stay_apart(tmp_path: Path) -> None:
     BuffReader(Grabber(), engine, BuffLibrary(tmp_path), shown.append).step(GAME)
     assert shown[-1][0] == BuffView(None, "27,0", "120%")
     assert [b.value for b in shown[-1]] == ["27,0", "12,3", "18,3", "36%", "x10", "0,5", "24,5"]
+
+
+
+def test_panel_colors_and_amounts() -> None:
+    from ui.panels import buff_amount, format_buffs
+
+    assert [buff_amount(v) for v in ("36%", "24,5", "x10", "3", "+5%")] == ["+36%", "24,5s", "x10", "3", "+5%"]
+    lines = format_buffs([
+        BuffView("Wellspring", "36%", attribute="energia"),
+        BuffView("Corrosivo", "6,0", debuff=True),
+        BuffView("Roar", "12,0", active=False, attribute="dano"),
+    ])
+    assert lines[0] == [("Wellspring", "good"), (" ", ""), ("energia", ""), (" · ", "sep"), ("+36%", "plat")]
+    assert lines[1][0] == ("Corrosivo", "bad")
+    assert lines[2] == [("Roar", "muted"), (" ", ""), ("dano", "muted")]  # acabou: sem número
