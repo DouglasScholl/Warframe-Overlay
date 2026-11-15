@@ -70,6 +70,11 @@ class Panel(QFrame):
     def aside(self) -> str:
         return self._aside.text()
 
+    def set_wrap(self, wrap: bool) -> None:
+        """Sem quebra, o painel cresce até caber a linha mais longa."""
+        self._body.setWordWrap(wrap)
+        self.setMaximumWidth(PANEL_MAX_WIDTH if wrap else 16777215)
+
     def set_lines(self, lines: list[Line], aside: str = "") -> None:
         self._lines = lines
         self._aside.setText(aside)
@@ -333,7 +338,13 @@ def format_buffs(buffs: list[BuffView]) -> list[Line]:
     """
     lines = []
     for buff in buffs:
-        line: Line = [(buff.name, "bad" if buff.debuff else "good")]
+        if not buff.active:  # acabou: fica no lugar, em cinza, até voltar
+            line: Line = [(buff.name, "muted")]
+            if buff.attribute:
+                line += [SEP, (buff.attribute, "muted")]
+            lines.append(line)
+            continue
+        line = [(buff.name, "bad" if buff.debuff else "good")]
         if buff.stacks is not None:
             line += [SEP, (f"x{buff.stacks}", "gold")]
         bonus = buff.total or (("+" + buff.amount) if buff.amount and buff.amount[0].isdigit() else buff.amount)
@@ -355,8 +366,9 @@ class BuffPanel(Panel):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setMaximumWidth(300)
+        self.set_wrap(False)  # uma linha por buff: nome, stacks, atributo e tempo juntos
 
     @Slot(list)
     def update_buffs(self, buffs: list[BuffView]) -> None:
-        self.set_lines(format_buffs(buffs), f"{len(buffs)} ativos" if buffs else "")
+        active = sum(buff.active for buff in buffs)
+        self.set_lines(format_buffs(buffs), f"{active} ativos" if buffs else "")
