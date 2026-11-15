@@ -161,7 +161,8 @@ def test_only_registered_buffs_whose_name_was_read_show_up() -> None:
 def test_tracked_buff_follows_its_icon_and_leaves_when_it_ends() -> None:
     h = Harness()
     h.frame([(200, "box", "13,5")], name="Cat's Eye", under=200)
-    assert h.shown[-1] == [BuffView("Cat's Eye", None, "Critical Chance", "+2%", "13,5s")]
+    # Sem stacks lidos, nada de total chutado.
+    assert h.shown[-1] == [BuffView("Cat's Eye", None, "Critical Chance", "", "13,5s")]
     # Outro buff entra e empurra o ícone 40 px: acompanhado pela assinatura.
     h.frame([(160, "box", "12,5"), (240, "cross", "5,0")])
     assert h.shown[-1][0].duration == "12,5s"
@@ -204,6 +205,24 @@ def test_row_order_survives_big_shifts_without_the_name() -> None:
     h.frame([(20, "diag", "4,0"), (60, "diag", "3,0"), (100, "cross", "x5"), (180, "box", "7,0")])
     assert [v.stacks for v in h.shown[-1]] == [5, None]
     assert h.shown[-1][1].duration == "7,0s"
+
+
+def test_stacks_above_the_game_limit_are_not_shown() -> None:
+    chamber = Effect("Multishot", None, "30%", 5)
+    assert describe("Galvanized Chamber", chamber, "x4", "", False).total == "+120%"
+    view = describe("Galvanized Chamber", chamber, "x53", "", False)  # número de outro ícone
+    assert view.stacks is None and view.total == ""
+
+
+def test_a_missed_ocr_number_does_not_blink_the_line() -> None:
+    h = Harness()
+    # Um buff sem cadastro ao lado muda o tempo, para a imagem mudar a cada leitura.
+    h.frame([(100, "diag", "9,0"), (200, "box", "x3")], name="Cat's Eye", under=200)
+    h.frame([(100, "diag", "8,0"), (200, "box", "")])  # o OCR não leu o número desta vez
+    assert h.shown[-1][0].stacks == 3
+    h.frame([(100, "diag", "7,0"), (200, "box", "")])
+    h.frame([(100, "diag", "6,0"), (200, "box", "")])  # três seguidas: aí sim fica sem número
+    assert h.shown[-1][0].stacks is None
 
 
 def test_plain_integer_under_icon_is_stacks() -> None:
