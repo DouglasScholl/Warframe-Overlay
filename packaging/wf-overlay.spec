@@ -14,7 +14,7 @@ a = Analysis(
     [str(ROOT / "main.py")],
     pathex=[str(ROOT)],
     # Modelos e config.yaml do OCR, e as DLLs do onnxruntime.
-    datas=collect_data_files("rapidocr_onnxruntime") + [(str(ROOT / "core" / "data" / "buff_catalog.json"), "core/data")],
+    datas=collect_data_files("rapidocr_onnxruntime") + [(str(ROOT / "core" / "data" / name), "core/data") for name in ("buff_catalog.json", "buff_icons.npz")],
     binaries=collect_dynamic_libs("onnxruntime"),
     hiddenimports=["logging.handlers"],
     excludes=["tkinter", "pytest", "matplotlib", "IPython"],

@@ -14,9 +14,11 @@ from core.buffs import (
     clean_name,
     describe,
     find_icons,
+    icon_mask,
     signature,
     similarity,
 )
+from core.buff_icons import IconBank, reference_print
 from core.game_window import Rect
 from core.ocr import TextLine
 
@@ -113,11 +115,14 @@ REGISTRY = Registry([
 
 
 class Harness:
-    def __init__(self) -> None:
+    def __init__(self, registry: Registry | None = None, icons: IconBank | None = None) -> None:
         self.now = 0.0
         self.grabber, self.engine = FakeGrabber(), FakeEngine()
         self.shown: list[list[BuffView]] = []
-        self.reader = BuffReader(self.grabber, self.engine, REGISTRY, self.shown.append, clock=lambda: self.now)
+        self.reader = BuffReader(
+            self.grabber, self.engine, registry or REGISTRY, self.shown.append,
+            clock=lambda: self.now, icons=icons or IconBank([], np.zeros((0, 576), np.float32)),
+        )
 
     def frame(self, icons: list[tuple[int, str, str]], name: str = "", under: int | None = None) -> list[BuffView]:
         """icons: (x, forma, número embaixo). name escrito embaixo do ícone em x=under."""
@@ -393,3 +398,40 @@ def test_icon_extent_ignores_the_neighbor() -> None:
     assert icon_extent(image, 300) is None
 
 
+
+
+def reference(shape: str) -> np.ndarray:
+    """Imagem do WFCD de mentira: o mesmo desenho, branco, 3x maior, com transparência."""
+    canvas = blank(40, 40)
+    draw(canvas, 10, shape)
+    mask = icon_mask(canvas[:30]).astype(np.uint8) * 255
+    mask = np.kron(mask, np.ones((3, 3), np.uint8))
+    rgba = np.zeros(mask.shape + (4,), np.uint8)
+    rgba[..., :3] = 255
+    rgba[..., 3] = mask
+    return reference_print(rgba)
+
+
+ICON_REGISTRY = Registry([("Roar", Effect("Damage")), ("Eclipse", Effect("Damage")), ("Wellspring", Effect())])
+ICONS = IconBank(["Roar", "Eclipse"], np.stack([reference("box"), reference("cross")]))
+
+
+def test_registered_buff_with_wfcd_icon_appears_without_its_name() -> None:
+    h = Harness(ICON_REGISTRY, ICONS)
+    h.frame([(100, "diag", "5,0"), (200, "box", "19,3")])  # sem nome na tela
+    assert [(v.name, v.duration) for v in h.shown[-1]] == [("Roar", "19,3s")]
+
+
+def test_icon_beats_a_name_read_under_the_wrong_icon() -> None:
+    h = Harness(ICON_REGISTRY, ICONS)
+    # O nome "Eclipse" aparece embaixo do quadrado, mas o desenho de Eclipse é a cruz.
+    h.frame([(160, "box", "9,0"), (240, "cross", "x3")], name="Eclipse", under=160)
+    views = {v.name: v for v in h.shown[-1]}
+    assert views["Eclipse"].stacks == 3 and views["Roar"].duration == "9,0s"
+
+
+def test_icon_finds_its_buff_again_after_any_shift() -> None:
+    h = Harness(ICON_REGISTRY, ICONS)
+    h.frame([(200, "cross", "x3")])
+    h.frame([(20, "diag", "1,0"), (60, "diag", "2,0"), (100, "diag", "3,0"), (140, "cross", "x4")])
+    assert [(v.name, v.stacks, v.active) for v in h.shown[-1]] == [("Eclipse", 4, True)]
