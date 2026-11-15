@@ -86,10 +86,9 @@ def emit_demo_data(signals: OverlaySignals) -> None:
     )
     signals.buffs_changed.emit(
         [
-            BuffView("(demo) Buff", "25,8", attribute="energia"),
-            BuffView(None, "14%", "x2"),
-            BuffView("(demo) Debuff", "6,0", debuff=True),
-            BuffView("(demo) Acabou", active=False),
+            BuffView("(demo) Buff", 3, "Critical Chance", "+6%", "13,5s"),
+            BuffView("(demo) Energia", None, "Energy Recovery", "", "23,9s"),
+            BuffView("(demo) Debuff", None, "armadura", "", "6,0s", debuff=True),
         ]
     )
     now = datetime.now(UTC)

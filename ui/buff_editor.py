@@ -1,10 +1,8 @@
-"""Janela "Buffs…": cadastro dos buffs sem mexer no JSON.
+"""Janela "Buffs…": cadastro dos buffs que o painel pode mostrar.
 
-Uma linha por buff: nome, atributo que ele aumenta e se é buff ou debuff.
-Os nomes aprendidos sozinhos aparecem marcados com ●; dá para corrigir um nome
-que o OCR leu errado (renomear) ou apagar um aprendido por engano.
-O botão "Importar ícones da wiki…" lê a página "Buff & Debuff/Icons" salva no
-PC e monta o índice ícone -> atributo (core/wiki_icons.py).
+Uma linha por buff: nome (como o jogo escreve), atributo que ele aumenta, bônus
+por stack e se é buff ou debuff. O painel só mostra buffs cadastrados aqui: o
+nome lido na tela é comparado com esta lista, tolerando erros do OCR.
 """
 
 from __future__ import annotations
@@ -17,7 +15,6 @@ from PySide6.QtGui import QGuiApplication, QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
-    QFileDialog,
     QFrame,
     QHBoxLayout,
     QHeaderView,
@@ -29,8 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from core.buffs import EFFECTS_FILE, BuffLibrary, Effect, read_effects_table, save_effects
-from core.wiki_icons import ATLAS_FILE, BuffAtlas, WikiPageError, import_wiki_page
+from core.buffs import EFFECTS_FILE, Effect, read_effects_table, save_effects
 from ui.settings import SETTINGS_STYLE
 from ui.style import GOLD, MUTED, icon_pixmap
 
@@ -57,17 +53,15 @@ QPushButton#nav {{
 QPushButton#nav:hover {{ border: 1px solid {GOLD}; color: #ffffff; }}
 QLabel#note {{ color: {MUTED}; font-size: 11px; }}
 """
-LEARNED = Qt.ItemDataRole.UserRole  # nome original de um buff aprendido
 
 
 class BuffEditorWindow(QWidget):
-    """Editor do efeitos.json e dos nomes aprendidos. on_saved: avisa o leitor para recarregar."""
+    """Editor do efeitos.json. on_saved: avisa o leitor para recarregar o cadastro."""
 
     def __init__(self, folder: Path, on_saved: Callable[[], None]) -> None:
         super().__init__()
         self._folder = folder
         self._on_saved = on_saved
-        self._removed: list[str] = []
         self.setWindowTitle("WF Overlay - buffs")
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool
@@ -96,9 +90,9 @@ class BuffEditorWindow(QWidget):
         header.addWidget(close)
 
         hint = QLabel(
-            "● = aprendido pelo overlay (pode renomear ou apagar). Atributo e tipo aparecem "
-            "ao lado do nome no painel. \"Por stack\" (ex.: 2%) é multiplicado pelos stacks "
-            "do HUD (x3 = +6%). \"automático\" deixa a cor do ícone decidir."
+            "O painel só mostra buffs cadastrados aqui. Escreva o nome como o jogo mostra "
+            "(erros do OCR são tolerados). \"Por stack\" (ex.: 2%) é multiplicado pelos "
+            "stacks do HUD (x3 = +6%). \"automático\" deixa a cor do ícone decidir."
         )
         hint.setObjectName("note")
         hint.setWordWrap(True)
@@ -115,18 +109,15 @@ class BuffEditorWindow(QWidget):
 
         add = QPushButton("+ Adicionar")
         remove = QPushButton("Remover")
-        wiki = QPushButton("Importar ícones da wiki…")
-        for button in (add, remove, wiki):
+        for button in (add, remove):
             button.setObjectName("nav")
             button.setCursor(Qt.CursorShape.PointingHandCursor)
         add.clicked.connect(self.add_row)
         remove.clicked.connect(self.remove_selected)
-        wiki.clicked.connect(self._choose_wiki_page)
         tools = QHBoxLayout()
         tools.addWidget(add)
         tools.addWidget(remove)
         tools.addStretch(1)
-        tools.addWidget(wiki)
 
         self.status = QLabel()
         self.status.setObjectName("note")
@@ -155,28 +146,17 @@ class BuffEditorWindow(QWidget):
     # --- dados ---
 
     def reload(self) -> None:
-        """Lê de novo os nomes aprendidos e o efeitos.json."""
-        self._removed = []
+        """Lê de novo o efeitos.json."""
         self.table.setRowCount(0)
-        effects = dict(read_effects_table(self._folder / EFFECTS_FILE))
-        learned = BuffLibrary(self._folder).names()
-        for name in learned:
-            self._add(name, effects.pop(name, Effect()), learned=True)
-        for name, effect in effects.items():
-            self._add(name, effect, learned=False)
-        atlas = BuffAtlas.load(self._folder / ATLAS_FILE)
-        self.status.setText(
-            f"{len(atlas)} ícones da wiki importados." if len(atlas) else "Nenhum ícone da wiki importado."
-        )
+        rows = read_effects_table(self._folder / EFFECTS_FILE)
+        for name, effect in rows:
+            self._add(name, effect)
+        self.status.setText(f"{len(rows)} buffs cadastrados.")
 
-    def _add(self, name: str, effect: Effect, learned: bool) -> None:
+    def _add(self, name: str, effect: Effect) -> None:
         row = self.table.rowCount()
         self.table.insertRow(row)
-        item = QTableWidgetItem(name)
-        if learned:
-            item.setData(LEARNED, name)
-            item.setIcon(icon_pixmap("online"))
-        self.table.setItem(row, 0, item)
+        self.table.setItem(row, 0, QTableWidgetItem(name))
         self.table.setItem(row, 1, QTableWidgetItem(effect.attribute))
         self.table.setItem(row, 2, QTableWidgetItem(effect.per_stack))
         kind = QComboBox()
@@ -185,70 +165,35 @@ class BuffEditorWindow(QWidget):
         self.table.setCellWidget(row, 3, kind)
 
     def add_row(self) -> None:
-        self._add("", Effect(), learned=False)
+        self._add("", Effect())
         self.table.editItem(self.table.item(self.table.rowCount() - 1, 0))
 
     def remove_selected(self) -> None:
         for index in sorted({i.row() for i in self.table.selectedIndexes()}, reverse=True):
-            original = self.table.item(index, 0).data(LEARNED)
-            if original:
-                self._removed.append(original)
             self.table.removeRow(index)
 
-    def rows(self) -> list[tuple[str, str | None, Effect]]:
-        """(nome, nome aprendido original ou None, efeito) de cada linha."""
+    def rows(self) -> list[tuple[str, Effect]]:
+        """(nome, efeito) de cada linha com nome."""
         out = []
         for row in range(self.table.rowCount()):
-            name = (self.table.item(row, 0).text() if self.table.item(row, 0) else "").strip()
-            original = self.table.item(row, 0).data(LEARNED) if self.table.item(row, 0) else None
-            attribute = (self.table.item(row, 1).text() if self.table.item(row, 1) else "").strip()
-            per_stack = (self.table.item(row, 2).text() if self.table.item(row, 2) else "").strip()
+            def text(col: int) -> str:
+                item = self.table.item(row, col)
+                return item.text().strip() if item else ""
+
             choice = self.table.cellWidget(row, 3).currentIndex()
-            out.append((name, original, Effect(attribute, None if choice == 0 else choice == 2, per_stack)))
+            if text(0):
+                out.append((text(0), Effect(text(1), None if choice == 0 else choice == 2, text(2))))
         return out
 
     def save(self) -> None:
-        library = BuffLibrary(self._folder)
-        for name in self._removed:
-            library.forget(name)
-        effects = []
-        for name, original, effect in self.rows():
-            if original and not name:
-                library.forget(original)
-                continue
-            if original and name != original:
-                library.rename(original, name)
-            if name and (effect.attribute or effect.debuff is not None or effect.per_stack):
-                effects.append((name, effect))
         try:
-            library.save()
-            save_effects(self._folder / EFFECTS_FILE, effects)
+            save_effects(self._folder / EFFECTS_FILE, self.rows())
         except OSError as exc:
             self.status.setText(f"⚠ não foi possível salvar ({exc})")
             return
         self._on_saved()
         self.reload()
-        self.status.setText("Salvo. O painel já usa os dados novos.")
-
-    # --- wiki ---
-
-    def _choose_wiki_page(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(
-            self, "Página salva da wiki (Buff & Debuff/Icons)", "", "Página da Web (*.html *.htm)"
-        )
-        if path:
-            self.import_wiki(Path(path))
-
-    def import_wiki(self, page: Path) -> None:
-        try:
-            atlas, missing = import_wiki_page(page)
-            atlas.save(self._folder / ATLAS_FILE)
-        except (WikiPageError, OSError) as exc:
-            self.status.setText(f"⚠ {exc}")
-            return
-        extra = f" ({len(missing)} sem imagem)" if missing else ""
-        self.status.setText(f"{len(atlas)} ícones da wiki importados{extra}.")
-        self._on_saved()
+        self.status.setText("Salvo. O painel já usa o cadastro novo.")
 
     # --- janela ---
 
