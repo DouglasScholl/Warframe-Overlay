@@ -7,7 +7,8 @@
  },
  "Adaptation": {
   "attribute": "Resistance",
-  "per_stack": "10%"
+  "per_stack": "10%",
+  "max_stacks": 90
  },
  "Aegis Storm": {
   "attribute": ""
@@ -62,7 +63,8 @@
  },
  "Arcane Blessing": {
   "attribute": "Max Health",
-  "per_stack": "24"
+  "per_stack": "24",
+  "max_stacks": 50
  },
  "Arcane Concentration": {
   "attribute": "Ability Duration"
@@ -90,7 +92,8 @@
  },
  "Arcane Ice Storm": {
   "attribute": "Ability Strength",
-  "per_stack": "2%"
+  "per_stack": "2%",
+  "max_stacks": 20
  },
  "Arcane Impetus": {
   "attribute": "Ability Strength"
@@ -181,7 +184,8 @@
  },
  "Berserker Fury": {
   "attribute": "Attack Speed",
-  "per_stack": "23.3%"
+  "per_stack": "23.3%",
+  "max_stacks": 2
  },
  "Biotic Rounds": {
   "attribute": "Viral"
@@ -233,7 +237,8 @@
  },
  "Cascadia Flare": {
   "attribute": "Damage",
-  "per_stack": "12%"
+  "per_stack": "12%",
+  "max_stacks": 480
  },
  "Cat's Eye": {
   "attribute": "Critical Chance"
@@ -291,7 +296,8 @@
  },
  "Conjunction Voltage": {
   "attribute": "Reload Speed",
-  "per_stack": "1.5%"
+  "per_stack": "1.5%",
+  "max_stacks": 40
  },
  "Contagion Cloud": {
   "attribute": ""
@@ -469,7 +475,8 @@
  },
  "Exodia Brave": {
   "attribute": "Energy Rate",
-  "per_stack": "5"
+  "per_stack": "5",
+  "max_stacks": 3
  },
  "Exodia Might": {
   "attribute": "Life Steal"
@@ -545,51 +552,63 @@
  },
  "Galvanized Acceleration": {
   "attribute": "Projectile Speed",
-  "per_stack": "30%"
+  "per_stack": "30%",
+  "max_stacks": 2
  },
  "Galvanized Aptitude": {
   "attribute": "Direct Damage",
-  "per_stack": "40%"
+  "per_stack": "40%",
+  "max_stacks": 2
  },
  "Galvanized Chamber": {
   "attribute": "Multishot",
-  "per_stack": "30%"
+  "per_stack": "30%",
+  "max_stacks": 5
  },
  "Galvanized Crosshairs": {
   "attribute": "Critical Chance",
-  "per_stack": "120%"
+  "per_stack": "120%",
+  "max_stacks": 5
  },
  "Galvanized Diffusion": {
   "attribute": "Multishot",
-  "per_stack": "30%"
+  "per_stack": "30%",
+  "max_stacks": 4
  },
  "Galvanized Elementalist": {
   "attribute": "Status Chance",
-  "per_stack": "30%"
+  "per_stack": "30%",
+  "max_stacks": 4
  },
  "Galvanized Hell": {
   "attribute": "Multishot",
-  "per_stack": "30%"
+  "per_stack": "30%",
+  "max_stacks": 4
  },
  "Galvanized Reflex": {
   "attribute": "Initial Combo",
-  "per_stack": "20"
+  "per_stack": "20",
+  "max_stacks": 4
  },
  "Galvanized Savvy": {
   "attribute": "Direct Damage",
-  "per_stack": "40%"
+  "per_stack": "40%",
+  "max_stacks": 2
  },
  "Galvanized Scope": {
   "attribute": "Critical Chance",
-  "per_stack": "120%"
+  "per_stack": "120%",
+  "max_stacks": 5
  },
  "Galvanized Shot": {
   "attribute": "Direct Damage",
-  "per_stack": "40%"
+  "per_stack": "40%",
+  "max_stacks": 3
  },
  "Galvanized Steel": {
   "attribute": "Critical Damage",
-  "per_stack": "30%"
+  "per_stack": "30%",
+  "max_stacks": 4
  },
  "Gloom": {
   "attribute": ""
@@ -824,7 +843,8 @@
  },
  "Melee Exposure": {
   "attribute": "Corrosive Damage",
-  "per_stack": "60%"
+  "per_stack": "60%",
+  "max_stacks": 240
  },
  "Melee Fortification": {
   "attribute": "Armor"
@@ -876,7 +896,8 @@
  },
  "Molt Augmented": {
   "attribute": "Ability Strength",
-  "per_stack": "0.24%"
+  "per_stack": "0.24%",
+  "max_stacks": 250
  },
  "Momentary Pause": {
   "attribute": "Heal Rate"
@@ -913,7 +934,8 @@
  },
  "Netra Invocation": {
   "attribute": "Ability Efficiency",
-  "per_stack": "4%"
+  "per_stack": "4%",
+  "max_stacks": 15
  },
  "Neutralize": {
   "attribute": ""
@@ -944,7 +966,8 @@
  },
  "Odomedic": {
   "attribute": "Health",
-  "per_stack": "40"
+  "per_stack": "40",
+  "max_stacks": 3
  },
  "Omamori": {
   "attribute": ""
@@ -975,7 +998,8 @@
  },
  "Pain Points": {
   "attribute": "Weak Point Damage",
-  "per_stack": "60%"
+  "per_stack": "60%",
+  "max_stacks": 10
  },
  "Paralysis": {
   "attribute": ""
@@ -1045,31 +1069,38 @@
  },
  "Primary Blight": {
   "attribute": "Critical Damage",
-  "per_stack": "3.6%"
+  "per_stack": "3.6%",
+  "max_stacks": 40
  },
  "Primary Crux": {
   "attribute": "Status Chance",
-  "per_stack": "30%"
+  "per_stack": "30%",
+  "max_stacks": 10
  },
  "Primary Deadhead": {
   "attribute": "Damage",
-  "per_stack": "120%"
+  "per_stack": "120%",
+  "max_stacks": 3
  },
  "Primary Dexterity": {
   "attribute": "Damage",
-  "per_stack": "60%"
+  "per_stack": "60%",
+  "max_stacks": 6
  },
  "Primary Exhilarate": {
   "attribute": "Energy Regen",
-  "per_stack": "1.2"
+  "per_stack": "1.2",
+  "max_stacks": 3
  },
  "Primary Frostbite": {
   "attribute": "Critical Damage",
-  "per_stack": "3%"
+  "per_stack": "3%",
+  "max_stacks": 40
  },
  "Primary Merciless": {
   "attribute": "Damage",
-  "per_stack": "30%"
+  "per_stack": "30%",
+  "max_stacks": 12
  },
  "Primary Plated Round": {
   "attribute": ""
@@ -1238,7 +1269,8 @@
  },
  "Ris Invocation": {
   "attribute": "Ability Duration",
-  "per_stack": "4%"
+  "per_stack": "4%",
+  "max_stacks": 15
  },
  "Roar": {
   "attribute": ""
@@ -1272,15 +1304,18 @@
  },
  "Secondary Deadhead": {
   "attribute": "Damage",
-  "per_stack": "120%"
+  "per_stack": "120%",
+  "max_stacks": 3
  },
  "Secondary Dexterity": {
   "attribute": "Damage",
-  "per_stack": "60%"
+  "per_stack": "60%",
+  "max_stacks": 6
  },
  "Secondary Merciless": {
   "attribute": "Damage",
-  "per_stack": "30%"
+  "per_stack": "30%",
+  "max_stacks": 12
  },
  "Secondary Outburst": {
   "attribute": ""
@@ -1437,7 +1472,8 @@
  },
  "Split Flights": {
   "attribute": "Multishot",
-  "per_stack": "100%"
+  "per_stack": "100%",
+  "max_stacks": 4
  },
  "Spores": {
   "attribute": ""
@@ -1447,7 +1483,8 @@
  },
  "Spring-Loaded Blade": {
   "attribute": "Range",
-  "per_stack": "1"
+  "per_stack": "1",
+  "max_stacks": 2
  },
  "Spring-Loaded Chamber": {
   "attribute": "Fire Rate"
@@ -1562,7 +1599,8 @@
  },
  "The Relentless Lost": {
   "attribute": "Ability Strength",
-  "per_stack": "35%"
+  "per_stack": "35%",
+  "max_stacks": 3
  },
  "The Vast Untime": {
   "attribute": ""
@@ -1677,7 +1715,8 @@
  },
  "Vome Invocation": {
   "attribute": "Ability Strength",
-  "per_stack": "4%"
+  "per_stack": "4%",
+  "max_stacks": 15
  },
  "Voracious Metastasis": {
   "attribute": ""
