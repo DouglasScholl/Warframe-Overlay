@@ -16,6 +16,8 @@ Atualizado em 2026-11-14. Este arquivo acompanha o que está pronto e o que falt
 | Ciclos do mundo e Baro | `core/worldstate.py` | warframestat.us, cache de 60 s, ligado aos painéis. Durante a visita, o painel do Baro lista só armas e mods primed (classificados pelo caminho `uniqueName`, conferido com o inventário real de 2026-11-14) |
 | Consulta de compra | `core/trade.py`, `core/whisper.py`, `ui/trade.py` | Ctrl+Shift+M abre uma janela que recebe foco: busca o item, mostra até 5 vendedores online (a API devolve 5; filtro de rank 0 ou máximo para mods e arcanos) e copia o whisper. Usa o mesmo `MarketClient` da leitura de tela, então o limite de 3 req/s vale para os dois. Testado com a API real; **nunca testado no Windows** |
 | Codex (guia de itens) | `core/codex.py`, `ui/codex.py` | Ctrl+Shift+I. Índice com ~6.400 nomes (cache de 7 dias); ficha por tipo: fabricável (receita e onde cai cada peça), mod/arcano, recurso, relíquia (recompensas e missões onde cai), missão (recursos e rotações) e inimigo. Links entre fichas, voltar, preço do market e botão da wiki. Testado com as APIs reais; **nunca testado no Windows** |
+| Tela de recompensa pelo EE.log | `core/eelog.py`, `core/screens.py`, `config.py` | "Relic rewards initialized" abre, "Relic reward screen shut down" fecha: os preços aparecem sem esperar o OCR do cabeçalho e somem na hora. O cabeçalho continua como plano B. Regex configuráveis |
+| Esconder painéis em combate | `core/eelog.py`, `ui/overlay.py`, `config.py` | "Idle -> combat" esconde as colunas de painéis; "Combat -> idle" mostra de novo após 3 s de calma (`combat_show_delay_ms`). As etiquetas das recompensas não somem. `hide_in_combat=False` desliga |
 | Atalho para mostrar/ocultar | `core/hotkey.py`, `ui/hotkey.py`, `config.py` | `RegisterHotKey` do Windows (não é hook), padrão Ctrl+Shift+O. **Nunca testado no Windows** |
 | Mapa atual pelo EE.log | `core/eelog.py`, `config.py` | Regex calibradas com log real. **Funcionou ao vivo no Windows** (Yuvarium detectado) |
 | Recursos do mapa | `core/resources.py`, `ui/mission.py` | Recursos do planeta e do nó, tirados da descrição pública dos itens (WFCD). Substituiu a lista de recompensas por rotação |
@@ -41,6 +43,8 @@ Atualizado em 2026-11-14. Este arquivo acompanha o que está pronto e o que falt
 - [ ] Testar o atalho **Ctrl+Shift+O** com o jogo em foco e conferir se o jogo não usava essa combinação.
 - [ ] Testar a consulta de compra (Ctrl+Shift+M) com o jogo aberto: a janela pega o foco? Depois do Esc, o jogo volta a receber o teclado?
 - [ ] Copiar um whisper pelo **site** do warframe.market e colar aqui, para conferir o formato. O do overlay foi escrito de memória e fica em `whisper_template` no `config.py`.
+- [ ] Testar em missão: os painéis somem no tiroteio e voltam 3 s depois? Os preços da relíquia aparecem logo que a tela abre?
+- [ ] Mais prints de buffs (ver "Card de buffs" em Propostas em avaliação).
 - [ ] Testar o codex (Ctrl+Shift+I) e conferir se o jogo não usa essa combinação.
 - [ ] Dizer o que achou do visual novo (ícones, cores, janela do market) quando abrir no jogo.
 - [ ] Lembrete: com `hide_from_capture` ligado, prints e gravações **não mostram o overlay**. Para mandar um print com o overlay, mudar para `False` em `config.py`.
@@ -63,6 +67,17 @@ O conteúdo do log não foi guardado no repositório, porque traz dados pessoais
 - **Nem toda missão tem tabela de drops**: Mariana (extermínio) e Plains of Eidolon (mundo aberto) não constam em `missionRewards.json`; Yuvarium (sobrevivência) consta.
 - **Ambiente do Douglas**: borderless, DX11, monitor 1440x900, cliente Steam, jogo em inglês a partir do segundo log. O Windows usa vírgula como separador decimal, e o jogo segue isso mesmo em inglês (`+11,8%`).
 
+## O que o EE.log longo mostrou (2026-11-15, sessão de 11 h)
+
+O arquivo não foi guardado no repositório. Achados:
+
+- **Buffs não aparecem no log.** Só a invisibilidade (`ABLIB: ApplyInvis` / `RemoveInvis`) e um arcano (`CritOnHit Reset`). Um card de buffs teria que ler a tela.
+- **Tela de recompensa de relíquia**: `VoidProjections: OpenVoidProjectionRewardScreen` (abre, com 5 s de espera), `ProjectionRewardChoice.lua: Relic rewards initialized` (recompensas na tela) e `Relic reward screen shut down` (fecha). Depois vem uma segunda tela curta (~5 s) com o mesmo par de linhas. O log também traz cada recompensa sorteada (`VoidProjections: <id> gets reward /Lotus/StoreItems/...`), mas com o id da conta de cada jogador.
+- **Combate**: `PlayerScript.lua: Idle -> combat` e `Combat -> idle`, em todo tipo de missão; trechos curtos, a maioria com menos de 15 s. Algumas linhas começam com "!".
+- **Fim de missão**: `EndOfMatch.lua: Mission Succeeded`, `GetMissionCompleteCreditBonus: N`, `Mission progress XP: N`. Serve para um resumo da sessão no futuro.
+- **Equipamento**: ao entrar na missão, `Server::LoadClient: Context objects` lista warframe, armas, mods e arcanos equipados.
+- **Squad**: nicks de outros jogadores aparecem em várias linhas; não usar.
+
 ## Primeiro teste ao vivo no Windows (2026-11-12)
 
 Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e preço por hover. Problemas relatados e o que foi feito:
@@ -83,6 +98,7 @@ Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e pr
 
 ## Propostas em avaliação
 
+- **Card de buffs** (proposto em 2026-11-15). O EE.log não traz buffs, então só pela tela. Print real em 1440x900 (missão em squad, Mesa Prime): os buffs ficam numa fileira de ícones no alto à direita, à esquerda da vida e do escudo (cerca de x 0,69–0,88 e y 0,04–0,09 da janela). Embaixo de cada ícone vem um número, que pode ser duração ("5,2", "25,8"), valor ("14%", "x3") ou acúmulos ("3"); alguns têm um selo em cima ("x2", "120%"). Quando um buff é ganho, o nome aparece escrito por alguns segundos logo abaixo ("Molt Augmented"). Caminho provável: OCR dos números e do nome passageiro, e reconhecimento do ícone por comparação com recortes salvos. Falta: mais prints com buffs conhecidos (para montar os recortes) e uma fonte do efeito de cada buff (habilidades não têm dado público organizado). O card ficaria à esquerda, abaixo do objetivo da missão, que termina por volta de 0,39 da altura nesse print.
 - **Anunciar venda no warframe.market** (proposto em 2026-11-14). Exige login na conta do market e enviar ordens em nome do jogador, o que conflita com as regras 5 e 6. Não implementado. O Douglas escolheu a alternativa só de consulta (consulta de compra, pronta).
 
 ## Pendências técnicas

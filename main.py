@@ -17,6 +17,7 @@ import logging
 import signal
 import sys
 import threading
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from PySide6.QtCore import QCoreApplication, QEvent
@@ -25,7 +26,7 @@ from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 from config import DEFAULT_CONFIG, Config
 from core.codex import CodexClient, CodexContext, CodexLookup
 from core.drops import DropTableLoader, default_cache_dir
-from core.eelog import EELogTail, MissionMatcher, MissionWatcher, default_log_path
+from core.eelog import EELogTail, MissionMatcher, MissionWatcher, ToggleMatcher, default_log_path
 from core.game_window import Rect, find_game_rect, to_logical
 from core.hover import CursorState
 from core.market import ItemPrice, MarketClient
@@ -98,7 +99,11 @@ def publish_world(signals: OverlaySignals, state: WorldState) -> None:
 
 
 def start_mission_tracking(
-    config: Config, signals: OverlaySignals, tray: TrayIcon, app: QApplication
+    config: Config,
+    signals: OverlaySignals,
+    tray: TrayIcon,
+    app: QApplication,
+    on_reward_screen: Callable[[bool], None] | None = None,
 ) -> MissionController:
     """Liga mapa atual e recursos: dados em segundo plano, EE.log se calibrado."""
     matcher = MissionMatcher(config.eelog_mission_pattern, config.eelog_mission_end_pattern)
@@ -111,13 +116,39 @@ def start_mission_tracking(
 
     threading.Thread(target=load, name="wf-overlay-mission-data", daemon=True).start()
 
+    def on_rewards(is_open: bool) -> None:
+        if is_open:
+            signals.combat_changed.emit(False)  # a missão acabou: painéis de volta
+        if on_reward_screen is not None:
+            on_reward_screen(is_open)
+
+    def on_mission(mission: str) -> None:
+        if not mission:
+            signals.combat_changed.emit(False)  # voltou para a nave
+        controller.mission_detected.emit(mission)
+
+    toggles = tuple(
+        (toggle, callback)
+        for toggle, callback in (
+            (
+                ToggleMatcher(config.eelog_rewards_open_pattern, config.eelog_rewards_close_pattern),
+                on_rewards,
+            ),
+            (
+                ToggleMatcher(config.eelog_combat_start_pattern, config.eelog_combat_end_pattern),
+                signals.combat_changed.emit,
+            ),
+        )
+        if toggle.calibrated
+    )
     log_path = config.eelog_path or default_log_path()
-    if matcher.calibrated and log_path is not None:
+    if (matcher.calibrated or toggles) and log_path is not None:
         watcher = MissionWatcher(
             EELogTail(log_path),
             matcher,
-            controller.mission_detected.emit,
+            on_mission,
             controller.log_status_changed.emit,
+            toggles=toggles,
         )
         app.aboutToQuit.connect(watcher.stop)
         watcher.start()
@@ -126,7 +157,7 @@ def start_mission_tracking(
 
 def start_screen_reading(
     config: Config, signals: OverlaySignals, app: QApplication, client: MarketClient
-) -> None:
+) -> ScreenWorker:
     """Liga a leitura de tela: uma thread só, que lê conforme a tela do jogo."""
     cursor = CursorState()
     tracker = CursorTracker(cursor, 500, parent=app)
@@ -159,6 +190,7 @@ def start_screen_reading(
     app.aboutToQuit.connect(worker.stop)
     tracker.start()
     worker.start()
+    return worker
 
 
 def start_trade(
@@ -231,7 +263,11 @@ def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl+C no terminal encerra
 
     signals = OverlaySignals()
-    overlay = OverlayWindow(hide_from_capture=config.hide_from_capture and not demo)
+    overlay = OverlayWindow(
+        hide_from_capture=config.hide_from_capture and not demo,
+        hide_in_combat=config.hide_in_combat,
+        combat_show_delay_ms=config.combat_show_delay_ms,
+    )
     overlay.connect_signals(signals)
 
     locate = locate_primary_screen if demo else (lambda: locate_game(config))
@@ -257,9 +293,9 @@ def main(argv: list[str] | None = None) -> int:
         poller = WorldStatePoller(WorldStateClient(), lambda state: publish_world(signals, state))
         app.aboutToQuit.connect(poller.stop)
         poller.start()
-        start_mission_tracking(config, signals, tray, app)
         market = MarketClient(default_cache_dir())  # um cliente só: limite de 3 req/s no total
-        start_screen_reading(config, signals, app, market)
+        screen = start_screen_reading(config, signals, app, market)
+        start_mission_tracking(config, signals, tray, app, screen.set_reward_screen)
         if config.trade_hotkey:
             start_trade(config, signals, app, market)
         if config.codex_hotkey:

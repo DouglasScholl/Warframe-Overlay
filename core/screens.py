@@ -116,6 +116,9 @@ class ScreenReader:
         self._cards: tuple[RivenCard, ...] = ()
         self._shown: set[str] = set()  # rivens cuja nota está no painel
         self._reward_names: tuple[str, ...] = ()
+        # Aviso do EE.log: True = tela de recompensa aberta, False = fechou,
+        # None = sem aviso (vale o cabeçalho lido na tela).
+        self.log_rewards: bool | None = None
 
     def step(self) -> None:
         game = self._locate()
@@ -123,7 +126,14 @@ class ScreenReader:
             self._set_screen(Screen.OTHER)
             return
         now = self._clock()
-        if now - self._header_at >= HEADER_INTERVAL:
+        if self.log_rewards is True:
+            self._set_screen(Screen.REWARDS)  # sem esperar o cabeçalho
+        elif self.log_rewards is False:
+            self.log_rewards = None
+            if self.screen is Screen.REWARDS:
+                self._set_screen(Screen.OTHER)
+                self._detector.forget("header")
+        elif now - self._header_at >= HEADER_INTERVAL:
             self._header_at = now
             image = self._grabber.capture_region(HEADER_REGION, game)
             if self._detector.changed("header", image):
@@ -254,9 +264,14 @@ class ScreenWorker(threading.Thread):
         self._engine_factory = engine_factory
         self._grabber_factory = grabber_factory
         self._stop_event = threading.Event()
+        self._log_rewards: bool | None = None
 
     def stop(self) -> None:
         self._stop_event.set()
+
+    def set_reward_screen(self, is_open: bool) -> None:
+        """Aviso do EE.log de que a tela de recompensa abriu ou fechou (qualquer thread)."""
+        self._log_rewards = is_open
 
     def run(self) -> None:
         riven_data, items = self._load()
@@ -278,6 +293,9 @@ class ScreenWorker(threading.Thread):
         try:
             while not self._stop_event.is_set():
                 started = time.perf_counter()
+                hint, self._log_rewards = self._log_rewards, None
+                if hint is not None:
+                    reader.log_rewards = hint
                 try:
                     reader.step()
                 except Exception:
