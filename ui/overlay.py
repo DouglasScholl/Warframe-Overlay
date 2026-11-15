@@ -49,6 +49,7 @@ QLabel#panelAside {
 LEFT_TOP = 0.10  # abaixo do cabeçalho das telas de menu
 RIGHT_TOP = 0.30  # abaixo do minimapa
 BUFFS_TOP = 0.42  # abaixo do objetivo da missão (print de 1440x900; não verificado em outras)
+WDA_NONE = 0x00000000
 WDA_EXCLUDEFROMCAPTURE = 0x00000011
 
 
@@ -62,6 +63,15 @@ def exclude_from_capture(window_id: int) -> bool:
     import ctypes
 
     return bool(ctypes.windll.user32.SetWindowDisplayAffinity(window_id, WDA_EXCLUDEFROMCAPTURE))
+
+
+def include_in_capture(window_id: int) -> bool:
+    """Desfaz exclude_from_capture: a janela volta a aparecer em prints e gravações."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+
+    return bool(ctypes.windll.user32.SetWindowDisplayAffinity(window_id, WDA_NONE))
 
 
 class OverlayWindow(QWidget):
@@ -139,6 +149,15 @@ class OverlayWindow(QWidget):
         super().showEvent(event)
         if self._hide_from_capture:
             exclude_from_capture(int(self.winId()))
+
+    def set_hide_from_capture(self, hide: bool) -> None:
+        """Muda na hora se o overlay aparece em prints (Win+Shift+S, gravação, OBS).
+
+        Prints do próprio jogo (F6) e da Steam (F12) nunca mostram overlays.
+        """
+        self._hide_from_capture = hide
+        if self.isVisible():
+            (exclude_from_capture if hide else include_in_capture)(int(self.winId()))
 
     def resizeEvent(self, event) -> None:  # noqa: N802 (nome do Qt)
         super().resizeEvent(event)

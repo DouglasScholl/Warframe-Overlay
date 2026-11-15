@@ -48,6 +48,7 @@ Atualizado em 2026-11-14. Este arquivo acompanha o que está pronto e o que falt
 - [ ] Copiar um whisper pelo **site** do warframe.market e colar aqui, para conferir o formato. O do overlay foi escrito de memória e fica em `whisper_template` no `config.py`.
 - [ ] Criar a primeira versão: tag `v0.1.0` no GitHub (ou pedir para eu criar), baixar o instalador do Release e testar.
 - [ ] Testar em missão: os painéis somem no tiroteio e voltam 3 s depois? Os preços da relíquia aparecem logo que a tela abre?
+- [ ] **Buffs**: na v0.1.0 o painel mostrou o nome por um segundo e depois ficou só um "?". Com buffs ativos em missão, usar "Salvar diagnóstico do HUD" no menu da bandeja (2 ou 3 vezes, com buffs diferentes) e mandar as pastas de `%LOCALAPPDATA%\wf-overlay\buffs\diagnostico`. Elas têm só a faixa do HUD dos buffs, sem os nicks do squad.
 - [ ] Testar os buffs em missão: o painel aparece? Os nomes vão sendo aprendidos? Depois de jogar, mandar a pasta `%LOCALAPPDATA%\wf-overlay\buffs\samples` (só recortes do HUD dos buffs) e 2 ou 3 prints em PNG (como arquivo) com buffs ativos, para calibrar as regiões.
 - [ ] Testar o codex (Ctrl+Shift+I) e conferir se o jogo não usa essa combinação.
 - [ ] Dizer o que achou do visual novo (ícones, cores, janela do market) quando abrir no jogo.
@@ -116,6 +117,7 @@ Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e pr
 
 - **Custo de CPU**: fora das telas de interesse, cerca de 60 a 80 ms por segundo em um núcleo (leitura do cabeçalho). Na tela de mods, uma leitura de ~1 s a cada 2 s. Na de recompensas, 100 a 300 ms por segundo, mais as consultas de preço na primeira vez. Medido em 4 vCPUs na nuvem; falta medir o efeito no FPS real.
 - **Reconhecimento da tela pelo cabeçalho**: se outro programa cobrir o canto superior esquerdo, o overlay não reconhece a tela e não lê nada. Os próprios painéis começam abaixo do cabeçalho e, com `hide_from_capture`, nem aparecem na captura.
+- **Prints com o overlay**: a opção "Esconder o overlay de prints e gravações" agora muda na hora. Prints do próprio jogo (F6) e da Steam (F12) nunca mostram overlays; para sair com ele, usar Win+Shift+S ou Win+PrtSc.
 - **Exclusão das capturas** (`SetWindowDisplayAffinity`) exige Windows 10 versão 2004 ou mais novo. Em versão mais antiga a chamada falha em silêncio e os painéis podem ser lidos pelo OCR.
 - **Comparação de rivens**: decide pela utilidade dos stats (tabela em `core/riven_value.py`, explicada em `docs/RIVEN.md`) e desempata pela sorte do roll. A tabela é uma regra geral; não sabe se a arma é de crítico ou de status.
 - **Riven com stat travado (LOCK TRAIT)**: o cadeado na frente da linha é lido como "0" e o nome do stat quebra em duas linhas. Tratado a partir do texto do console do Douglas (2026-11-13); as posições no teste são reconstruídas, falta um print dessa tela.
