@@ -53,4 +53,3 @@ def test_editor_fills_from_catalog(qapp, tmp_path: Path) -> None:
     assert rows["Roar"] == Effect("dano", False)
     assert rows["Galvanized Chamber"].per_stack == "30%"
     assert saved == [True] and "adicionados" in editor.status.text()
-    editor.deleteLater()
