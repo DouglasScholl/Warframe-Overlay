@@ -98,6 +98,7 @@ Funcionou: janela sobre o jogo, click-through, `.bat`, EE.log, ciclos, Baro e pr
 
 ## Propostas em avaliação
 
+- **Card de buffs** (proposto em 2026-11-15). O EE.log não traz buffs, então só pela tela. Print real em 1440x900 (missão em squad, Mesa Prime): os buffs ficam numa fileira de ícones no alto à direita, à esquerda da vida e do escudo (cerca de x 0,69–0,88 e y 0,04–0,09 da janela). Embaixo de cada ícone vem um número, que pode ser duração ("5,2", "25,8"), valor ("14%", "x3") ou acúmulos ("3"); alguns têm um selo em cima ("x2", "120%"). Quando um buff é ganho, o nome aparece escrito por alguns segundos logo abaixo ("Molt Augmented"). Caminho provável: OCR dos números e do nome passageiro, e reconhecimento do ícone por comparação com recortes salvos. Falta: mais prints com buffs conhecidos (para montar os recortes) e uma fonte do efeito de cada buff (habilidades não têm dado público organizado). O card ficaria à esquerda, abaixo do objetivo da missão, que termina por volta de 0,39 da altura nesse print.
 - **Anunciar venda no warframe.market** (proposto em 2026-11-14). Exige login na conta do market e enviar ordens em nome do jogador, o que conflita com as regras 5 e 6. Não implementado. O Douglas escolheu a alternativa só de consulta (consulta de compra, pronta).
 
 ## Pendências técnicas
