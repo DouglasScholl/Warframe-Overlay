@@ -41,6 +41,7 @@ class RewardLabels:
         self._parent = parent
         self._labels: list[QLabel] = []
         self._tags: list[RewardTag] = []
+        self.enabled = True  # desligado na tela de configurações
 
     def texts(self) -> list[str]:
         return [label.property("plain") for label in self._labels]
@@ -49,8 +50,8 @@ class RewardLabels:
         for label in self._labels:
             label.deleteLater()
         self._labels = []
-        self._tags = list(tags)
-        for tag in tags:
+        self._tags = list(tags) if self.enabled else []
+        for tag in self._tags:
             label = QLabel(to_html(tag_lines(tag), icon_size=16), self._parent)
             label.setTextFormat(Qt.TextFormat.RichText)
             label.setProperty("plain", format_tag(tag))

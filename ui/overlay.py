@@ -193,6 +193,20 @@ class OverlayWindow(QWidget):
         self._refresh()
         self.user_visible_changed.emit(visible)
 
+    def set_panel_enabled(self, key: str, enabled: bool) -> None:
+        """Liga/desliga um painel pela chave de core.settings.PANELS."""
+        if key == "rewards":
+            self.rewards.enabled = enabled
+            if not enabled:
+                self.rewards.set_tags([])
+            return
+        panel = {
+            "riven": self.riven, "market": self.market, "drops": self.drops,
+            "cycles": self.cycles, "baro": self.baro, "buffs": self.buffs,
+        }.get(key)
+        if panel is not None:
+            panel.set_enabled_by_user(enabled)
+
     @Slot(bool)
     def set_combat(self, in_combat: bool) -> None:
         """Esconde os painéis ao entrar em combate; mostra de novo após um tempo de calma."""

@@ -2,35 +2,65 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtGui import QAction, QColor, QFont, QIcon, QPainter, QPixmap
+from PySide6.QtCore import QObject, QRectF, Qt, Signal
+from PySide6.QtGui import (
+    QAction,
+    QColor,
+    QFont,
+    QIcon,
+    QImage,
+    QLinearGradient,
+    QPainter,
+    QPen,
+    QPixmap,
+)
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from ui.overlay import OverlayWindow
 
 
-def make_icon() -> QIcon:
-    """Ícone desenhado em código, para não depender de arquivo de imagem."""
-    pixmap = QPixmap(64, 64)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(pixmap)
+ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
+
+
+def icon_image(size: int) -> QImage:
+    """O "WF" dourado em fundo escuro, desenhado em código no tamanho pedido."""
+    image = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setBrush(QColor(10, 14, 20))
-    painter.setPen(QColor(212, 179, 106))
-    painter.drawRoundedRect(4, 4, 56, 56, 12, 12)
+    painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+    k = size / 64
+    gradient = QLinearGradient(0, 0, 0, size)
+    gradient.setColorAt(0, QColor(22, 34, 56))
+    gradient.setColorAt(1, QColor(8, 12, 20))
+    painter.setBrush(gradient)
+    pen = QPen(QColor(212, 179, 106))
+    pen.setWidthF(max(1.0, 2.5 * k))
+    painter.setPen(pen)
+    painter.drawRoundedRect(QRectF(3 * k, 3 * k, 58 * k, 58 * k), 12 * k, 12 * k)
     font = QFont()
-    font.setPixelSize(26)
+    font.setPixelSize(max(7, round(27 * k)))
     font.setBold(True)
     painter.setFont(font)
-    painter.drawText(pixmap.rect(), Qt.AlignmentFlag.AlignCenter, "WF")
+    painter.setPen(QColor(232, 202, 128))
+    painter.drawText(QRectF(0, 0, size, size), Qt.AlignmentFlag.AlignCenter, "WF")
     painter.end()
-    return QIcon(pixmap)
+    return image
+
+
+def make_icon() -> QIcon:
+    """Ícone do app (bandeja e janelas), em vários tamanhos para ficar nítido."""
+    icon = QIcon()
+    for size in ICON_SIZES:
+        icon.addPixmap(QPixmap.fromImage(icon_image(size)))
+    return icon
 
 
 class TrayIcon(QSystemTrayIcon):
     """Clique no ícone alterna o overlay; o menu escolhe a missão e sai."""
 
     pick_mission_requested = Signal()
+    settings_requested = Signal()
 
     def __init__(self, overlay: OverlayWindow, parent: QObject | None = None) -> None:
         super().__init__(make_icon(), parent)
@@ -44,6 +74,9 @@ class TrayIcon(QSystemTrayIcon):
         self.pick_mission_action = QAction("Escolher missão…", self._menu)
         self.pick_mission_action.triggered.connect(self.pick_mission_requested)
         self._menu.addAction(self.pick_mission_action)
+        self.settings_action = QAction("Configurações…", self._menu)
+        self.settings_action.triggered.connect(self.settings_requested)
+        self._menu.addAction(self.settings_action)
         self._menu.addSeparator()
         self.quit_action = QAction("Sair", self._menu)
         self.quit_action.triggered.connect(QApplication.quit)

@@ -159,6 +159,22 @@ def _draw_buff(p: QPainter) -> None:
     p.drawPolyline(_poly([(3, 11.5), (7, 7.5), (11, 11.5)]))
 
 
+def _draw_gear(p: QPainter) -> None:
+    """Configurações: engrenagem dourada."""
+    s = _SCALE
+    p.setPen(_pen("#f0d48a", 2.2))
+    for i in range(8):
+        angle = math.radians(45 * i)
+        p.drawLine(
+            QPointF((7 + 4.2 * math.cos(angle)) * s, (7 + 4.2 * math.sin(angle)) * s),
+            QPointF((7 + 6.0 * math.cos(angle)) * s, (7 + 6.0 * math.sin(angle)) * s),
+        )
+    p.setPen(_pen("#f0d48a", 1.6))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawEllipse(QRectF(3.2 * s, 3.2 * s, 7.6 * s, 7.6 * s))
+    p.drawEllipse(QRectF(5.6 * s, 5.6 * s, 2.8 * s, 2.8 * s))
+
+
 def _draw_dot_green(p: QPainter) -> None:
     _draw_dot(p, GOOD)
 
@@ -184,6 +200,7 @@ _DRAWERS = {
     "baro": _draw_baro,
     "codex": _draw_codex,
     "buff": _draw_buff,
+    "gear": _draw_gear,
     "online": _draw_dot_green,
     "offline": _draw_dot_gray,
 }

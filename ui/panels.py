@@ -59,6 +59,7 @@ class Panel(QFrame):
 
         self._lines: list[Line] = []
         self._note = ""
+        self._enabled = True  # desligado na tela de configurações = nunca aparece
         self.hide()
 
     def text(self) -> str:
@@ -86,10 +87,14 @@ class Panel(QFrame):
     def _all_lines(self) -> list[Line]:
         return self._lines + ([[(self._note, "warn")]] if self._note else [])
 
+    def set_enabled_by_user(self, enabled: bool) -> None:
+        self._enabled = enabled
+        self._render()
+
     def _render(self) -> None:
         lines = self._all_lines()
         self._body.setText(to_html(lines))
-        self.setVisible(bool(lines))
+        self.setVisible(bool(lines) and self._enabled)
 
     @Slot()
     def clear(self) -> None:
