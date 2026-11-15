@@ -324,15 +324,37 @@ class BaroPanel(Panel):
 # --- buffs ---
 
 
+_DURATION = re.compile(r"^\d+[.,]\d$")
+
+
+def buff_amount(value: str) -> str:
+    """Número embaixo do ícone como o painel mostra: "36%" -> "+36%", "24,5" -> "24,5s".
+
+    No HUD, número com uma casa decimal é o tempo restante; "%" e "x" são intensidade.
+    """
+    if value.endswith("%") and not value.startswith(("+", "-")):
+        return "+" + value
+    if _DURATION.match(value):
+        return value + "s"
+    return value
+
+
 def format_buffs(buffs: list[BuffView]) -> list[Line]:
-    """Uma linha curta por buff: "Molt Augmented · 25,8"; ainda não aprendido = "?"."""
+    """Uma linha por buff, na ordem em que apareceram na missão.
+
+    Nome em verde (buff ativo), vermelho (debuff ativo) ou cinza (acabou). Ao lado,
+    o atributo da tabela efeitos.json, se houver, e o valor lido no HUD.
+    """
     lines = []
     for buff in buffs:
-        line: Line = [(buff.name, "name") if buff.name else ("?", "muted")]
-        if buff.badge:
+        role = "muted" if not buff.active else "bad" if buff.debuff else "good"
+        line: Line = [(buff.name or "?", role)]
+        if buff.attribute:
+            line += [(" ", ""), (buff.attribute, "muted" if not buff.active else "")]
+        if buff.active and buff.value:
+            line += [SEP, (buff_amount(buff.value), "plat")]
+        if buff.active and buff.badge:
             line += [(" ", ""), (buff.badge, "gold")]
-        if buff.value:
-            line += [SEP, (buff.value, "plat")]
         lines.append(line)
     return lines
 
@@ -349,5 +371,7 @@ class BuffPanel(Panel):
 
     @Slot(list)
     def update_buffs(self, buffs: list[BuffView]) -> None:
+        active = sum(1 for b in buffs if b.active)
         unknown = sum(1 for b in buffs if not b.name)
-        self.set_lines(format_buffs(buffs), f"{unknown} a aprender" if unknown else "")
+        aside = f"{active} ativos" + (f" · {unknown} a aprender" if unknown else "")
+        self.set_lines(format_buffs(buffs), aside if buffs else "")
