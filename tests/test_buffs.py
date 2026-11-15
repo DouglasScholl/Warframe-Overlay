@@ -168,7 +168,8 @@ def test_tracked_buff_follows_its_icon_and_leaves_when_it_ends() -> None:
     h.frame([(240, "cross", "4,0")])  # Cat's Eye sumiu: uma leitura falha não apaga
     assert h.shown[-1][0].active
     h.frame([(240, "cross", "3,0")])
-    h.frame([(240, "cross", "2,0")])  # terceira seguida: acabou, fica em cinza no lugar
+    h.frame([(240, "cross", "2,0")])
+    h.frame([(240, "cross", "1,0")])  # quarta seguida: acabou, fica em cinza no lugar
     assert h.shown[-1] == [BuffView("Cat's Eye", attribute="Critical Chance", active=False)]
 
 
@@ -177,7 +178,7 @@ def test_list_order_is_fixed_and_ended_buff_comes_back_in_place() -> None:
     h.frame([(200, "box", "13,5")], name="Cat's Eye", under=200)
     h.frame([(160, "box", "12,5"), (240, "cross", "x19")], name="Wellspring", under=240)
     assert [v.name for v in h.shown[-1]] == ["Cat's Eye", "Wellspring"]
-    for t in ("x18", "x17", "x16"):  # Cat's Eye acaba; Wellspring anda 40 px para a esquerda
+    for t in ("x19", "x18", "x17", "x16"):  # Cat's Eye acaba; Wellspring anda 40 px para a esquerda
         h.frame([(200, "cross", t)])
     views = h.shown[-1]
     assert [(v.name, v.active) for v in views] == [("Cat's Eye", False), ("Wellspring", True)]
@@ -187,6 +188,22 @@ def test_list_order_is_fixed_and_ended_buff_comes_back_in_place() -> None:
     views = h.shown[-1]
     assert [(v.name, v.active) for v in views] == [("Cat's Eye", True), ("Wellspring", True)]
     assert views[0].duration == "14,0s" and views[1].stacks == 15
+
+
+def test_row_order_survives_big_shifts_without_the_name() -> None:
+    h = Harness()
+    h.frame([(220, "box", "x3")], name="Cat's Eye", under=220)
+    h.frame([(180, "box", "x3"), (260, "cross", "9,0")], name="Wellspring", under=260)
+    # Dois buffs sem cadastro entram à esquerda e empurram tudo 80 px; nenhum nome na tela.
+    h.frame([(20, "diag", "5,0"), (60, "diag", "4,0"), (100, "box", "x4"), (180, "cross", "8,0")])
+    views = h.shown[-1]
+    assert [(v.name, v.active, v.stacks, v.duration) for v in views] == [
+        ("Cat's Eye", True, 4, ""), ("Wellspring", True, None, "8,0s"),
+    ]
+    # Mesmo número de ícones: casa em ordem mesmo se o desenho mudar (animação).
+    h.frame([(20, "diag", "4,0"), (60, "diag", "3,0"), (100, "cross", "x5"), (180, "box", "7,0")])
+    assert [v.stacks for v in h.shown[-1]] == [5, None]
+    assert h.shown[-1][1].duration == "7,0s"
 
 
 def test_plain_integer_under_icon_is_stacks() -> None:
