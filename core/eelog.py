@@ -175,6 +175,32 @@ class MissionMatcher:
         return None
 
 
+class ToggleMatcher:
+    """Estado liga/desliga a partir de duas regex (ex.: entrou/saiu de combate).
+
+    Sem uma das regex, nunca encontra nada.
+    """
+
+    def __init__(self, on_pattern: str | None, off_pattern: str | None) -> None:
+        self._on = compile_pattern(on_pattern) if on_pattern else None
+        self._off = compile_pattern(off_pattern) if off_pattern else None
+
+    @property
+    def calibrated(self) -> bool:
+        return self._on is not None and self._off is not None
+
+    def find(self, lines: list[str]) -> bool | None:
+        """Último evento nas linhas: True (ligou), False (desligou) ou None."""
+        if not self.calibrated:
+            return None
+        for line in reversed(lines):
+            if self._on.search(line):
+                return True
+            if self._off.search(line):
+                return False
+        return None
+
+
 def compile_pattern(pattern: str) -> re.Pattern[str]:
     try:
         return re.compile(pattern)
@@ -193,6 +219,10 @@ def compile_mission_pattern(pattern: str) -> re.Pattern[str]:
 class MissionWatcher(threading.Thread):
     """Acompanha o EE.log em uma thread própria.
 
+    toggles: pares (ToggleMatcher, callback) para estados liga/desliga, como a
+    tela de recompensa de relíquia e o combate; o callback recebe True/False
+    sempre que o estado muda.
+
     on_mission(nome) é chamado quando a regex encontra uma missão nova, e com
     "" quando o jogador sai da missão; on_status(status) quando a situação do arquivo muda. Ambos rodam NA
     THREAD DO WATCHER: para a interface, emita sinais Qt.
@@ -204,7 +234,8 @@ class MissionWatcher(threading.Thread):
         matcher: MissionMatcher,
         on_mission: Callable[[str], None],
         on_status: Callable[[LogStatus], None],
-        interval_seconds: float = 1.0,
+        interval_seconds: float = 0.5,
+        toggles: tuple[tuple[ToggleMatcher, Callable[[bool], None]], ...] = (),
     ) -> None:
         super().__init__(name="wf-overlay-eelog", daemon=True)
         self._tail = tail
@@ -215,19 +246,27 @@ class MissionWatcher(threading.Thread):
         self._stop_event = threading.Event()
         self._last_status: LogStatus | None = None
         self._last_mission: str | None = None
+        self._toggles = toggles
+        self._toggle_state: list[bool | None] = [None] * len(toggles)
 
     def stop(self) -> None:
         self._stop_event.set()
 
     def poll(self) -> None:
         """Uma consulta ao log (usada pelo laço e pelos testes)."""
-        mission = self._matcher.find(self._tail.read_new_lines())
+        lines = self._tail.read_new_lines()
+        mission = self._matcher.find(lines)
         if self._tail.status != self._last_status:
             self._last_status = self._tail.status
             self._on_status(self._tail.status)
         if mission is not None and mission != self._last_mission:
             self._last_mission = mission
             self._on_mission(mission)
+        for i, (matcher, callback) in enumerate(self._toggles):
+            state = matcher.find(lines)
+            if state is not None and state != self._toggle_state[i]:
+                self._toggle_state[i] = state
+                callback(state)
 
     def run(self) -> None:
         while not self._stop_event.is_set():

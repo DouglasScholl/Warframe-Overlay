@@ -47,6 +47,15 @@ EELOG_MISSION_PATTERN = (
 # "... ===[ Game successfully connected to: /Lotus/Levels/Proc/PlayerShip/AeAg.lp ]==="
 EELOG_MISSION_END_PATTERN = r"Game successfully connected to: /Lotus/Levels/Proc/PlayerShip/"
 
+# Tela de recompensa de relíquia (EE.log real de 2026-11-15, sessão de 11 h):
+#   "... ProjectionRewardChoice.lua: Relic rewards initialized"   ao mostrar as recompensas
+#   "... ProjectionRewardChoice.lua: Relic reward screen shut down" ao fechar
+EELOG_REWARDS_OPEN_PATTERN = r"ProjectionRewardChoice\.lua: Relic rewards initialized"
+EELOG_REWARDS_CLOSE_PATTERN = r"ProjectionRewardChoice\.lua: Relic reward screen shut down"
+# Combate do jogador (mesmo log): "... PlayerScript.lua: Idle -> combat" e "Combat -> idle".
+EELOG_COMBAT_START_PATTERN = r"PlayerScript\.lua: Idle -> combat"
+EELOG_COMBAT_END_PATTERN = r"PlayerScript\.lua: Combat -> idle"
+
 MIN_READS_PER_SECOND = 2.0
 MAX_READS_PER_SECOND = 3.0
 
@@ -81,6 +90,15 @@ class Config:
         Calibrada com um log real (build 2026.10.28). Com None, o log nem é
         lido e a missão é escolhida manualmente pelo ícone da bandeja.
     eelog_mission_end_pattern: regex da linha que indica a volta para a nave.
+    eelog_rewards_open_pattern / eelog_rewards_close_pattern: linhas do EE.log
+        que abrem e fecham a tela de recompensa de relíquia; com elas, os preços
+        aparecem sem esperar a leitura do cabeçalho. None desliga.
+    eelog_combat_start_pattern / eelog_combat_end_pattern: linhas que marcam
+        entrada e saída de combate. None desliga.
+    hide_in_combat: esconde os painéis em combate (as etiquetas de preço das
+        recompensas continuam).
+    combat_show_delay_ms: tempo de calma antes de os painéis voltarem, para não
+        piscarem entre um tiroteio e outro.
     toggle_hotkey: atalho global que mostra/oculta o overlay (ex.: "Ctrl+Shift+O";
         modificadores Ctrl, Alt, Shift, Win; tecla A-Z, 0-9 ou F1-F24). Enquanto
         o overlay roda, o jogo não recebe essa combinação. None desliga.
@@ -101,6 +119,12 @@ class Config:
     eelog_path: Path | None = None
     eelog_mission_pattern: str | None = EELOG_MISSION_PATTERN
     eelog_mission_end_pattern: str | None = EELOG_MISSION_END_PATTERN
+    eelog_rewards_open_pattern: str | None = EELOG_REWARDS_OPEN_PATTERN
+    eelog_rewards_close_pattern: str | None = EELOG_REWARDS_CLOSE_PATTERN
+    eelog_combat_start_pattern: str | None = EELOG_COMBAT_START_PATTERN
+    eelog_combat_end_pattern: str | None = EELOG_COMBAT_END_PATTERN
+    hide_in_combat: bool = True
+    combat_show_delay_ms: int = 3000
     toggle_hotkey: str | None = "Ctrl+Shift+O"
     trade_hotkey: str | None = "Ctrl+Shift+M"
     codex_hotkey: str | None = "Ctrl+Shift+I"
@@ -117,8 +141,17 @@ class Config:
             raise ValueError("hover_box deve ter frações entre 0 e 1")
         if self.eelog_mission_pattern is not None:
             compile_mission_pattern(self.eelog_mission_pattern)
-        if self.eelog_mission_end_pattern is not None:
-            compile_pattern(self.eelog_mission_end_pattern)
+        for pattern in (
+            self.eelog_mission_end_pattern,
+            self.eelog_rewards_open_pattern,
+            self.eelog_rewards_close_pattern,
+            self.eelog_combat_start_pattern,
+            self.eelog_combat_end_pattern,
+        ):
+            if pattern is not None:
+                compile_pattern(pattern)
+        if self.combat_show_delay_ms < 0:
+            raise ValueError("combat_show_delay_ms não pode ser negativo")
         hotkeys = [
             key
             for key in (self.toggle_hotkey, self.trade_hotkey, self.codex_hotkey)

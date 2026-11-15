@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import Qt, Signal, Slot
+from PySide6.QtCore import Qt, QTimer, Signal, Slot
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from core.game_window import Rect
@@ -68,8 +68,18 @@ class OverlayWindow(QWidget):
 
     user_visible_changed = Signal(bool)
 
-    def __init__(self, hide_from_capture: bool = False) -> None:
+    def __init__(
+        self,
+        hide_from_capture: bool = False,
+        hide_in_combat: bool = True,
+        combat_show_delay_ms: int = 3000,
+    ) -> None:
         super().__init__()
+        self._hide_in_combat = hide_in_combat
+        self._calm_timer = QTimer(self)
+        self._calm_timer.setSingleShot(True)
+        self._calm_timer.setInterval(combat_show_delay_ms)
+        self._calm_timer.timeout.connect(self._show_panels)
         self._hide_from_capture = hide_from_capture
         self.setWindowTitle("WF Overlay")
         self.setWindowFlags(
@@ -95,7 +105,13 @@ class OverlayWindow(QWidget):
         # superior esquerdo, minimapa no superior direito):
         # - esquerda: riven e preço, que só aparecem em telas de menu;
         # - direita, a meia altura: recursos, ciclos e Baro.
-        root = QHBoxLayout(self)
+        # As colunas ficam numa caixa própria, que some em combate; as
+        # etiquetas de preço das recompensas ficam fora dela.
+        self.panels_box = QWidget(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(self.panels_box)
+        root = QHBoxLayout(self.panels_box)
         root.setContentsMargins(12, 0, 12, 12)
         self._left = QVBoxLayout()
         self._right = QVBoxLayout()
@@ -139,6 +155,7 @@ class OverlayWindow(QWidget):
         signals.cycles_changed.connect(self.cycles.update_cycles)
         signals.baro_changed.connect(self.baro.update_baro)
         signals.world_note_changed.connect(self.cycles.set_note)
+        signals.combat_changed.connect(self.set_combat)
 
     @Slot(object)
     def set_game_rect(self, rect: Rect | None) -> None:
@@ -163,6 +180,23 @@ class OverlayWindow(QWidget):
         self._user_visible = visible
         self._refresh()
         self.user_visible_changed.emit(visible)
+
+    @Slot(bool)
+    def set_combat(self, in_combat: bool) -> None:
+        """Esconde os painéis ao entrar em combate; mostra de novo após um tempo de calma."""
+        if not self._hide_in_combat:
+            return
+        if in_combat:
+            self._calm_timer.stop()
+            self.panels_box.hide()
+        elif self.panels_box.isHidden() and not self._calm_timer.isActive():
+            self._calm_timer.start()
+
+    def panels_hidden(self) -> bool:
+        return self.panels_box.isHidden()
+
+    def _show_panels(self) -> None:
+        self.panels_box.show()
 
     @Slot()
     def toggle(self) -> None:
