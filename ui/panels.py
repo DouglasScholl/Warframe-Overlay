@@ -18,7 +18,7 @@ from core.riven import RivenGrade, StatGrade
 from core.riven_value import compare, stat_value, usefulness
 from core.worldstate import BaroStatus, WorldCycle, time_left
 from ui.mission_loot import MissionLoot
-from ui.style import GAP, Line, grade_role, icon, icon_pixmap, to_html, to_plain
+from ui.style import GAP, Cell, Line, grade_role, grid_html, grid_plain, icon, icon_pixmap, to_html, to_plain
 
 PANEL_MAX_WIDTH = 280
 _PARENTHETICAL = re.compile(r"\s*\(.*\)$")
@@ -59,12 +59,16 @@ class Panel(QFrame):
         layout.addWidget(self._body)
 
         self._lines: list[Line] = []
+        # Colunas alinhadas: (linhas, alinhamento, espaço antes de cada coluna, separador no texto puro)
+        self._grid: tuple[list[list[Cell]], list[str], list[int] | None, list[str] | None] | None = None
         self._note = ""
         self._enabled = True  # desligado na tela de configurações = nunca aparece
         self.hide()
 
     def text(self) -> str:
         """Corpo em texto puro (conteúdo e, se houver, o aviso na última linha)."""
+        if self._grid is not None:
+            return "\n".join(t for t in (grid_plain(self._grid[0], self._grid[3]), self._note) if t)
         return to_plain(self._all_lines())
 
     def aside(self) -> str:
@@ -76,7 +80,18 @@ class Panel(QFrame):
         self.setMaximumWidth(PANEL_MAX_WIDTH if wrap else 16777215)
 
     def set_lines(self, lines: list[Line], aside: str = "") -> None:
+        self._grid = None
         self._lines = lines
+        self._aside.setText(aside)
+        self._render()
+
+    def set_grid(
+        self, rows: list[list[Cell]], align: list[str], aside: str = "",
+        gaps: list[int] | None = None, joins: list[str] | None = None,
+    ) -> None:
+        """Conteúdo em colunas alinhadas (uma linha por item, uma célula por coluna)."""
+        self._grid = (rows, align, gaps, joins) if rows else None
+        self._lines = []
         self._aside.setText(aside)
         self._render()
 
@@ -98,6 +113,12 @@ class Panel(QFrame):
         self._render()
 
     def _render(self) -> None:
+        if self._grid is not None:
+            rows, align, gaps, _ = self._grid
+            html = grid_html(rows, align, gaps) + (to_html([[(self._note, "warn")]]) if self._note else "")
+            self._body.setText(html)
+            self.setVisible(self._enabled)
+            return
         lines = self._all_lines()
         self._body.setText(to_html(lines))
         self.setVisible(bool(lines) and self._enabled)
@@ -329,33 +350,32 @@ class BaroPanel(Panel):
 # --- buffs ---
 
 
-def format_buffs(buffs: list[BuffView]) -> list[Line]:
-    """Uma linha por buff lido: NOME · STACKS · ATRIBUTO · DURAÇÃO.
+# nome | stacks | bônus | atributo | duração
+BUFF_COLUMNS = ["left", "right", "right", "left", "right"]
+BUFF_GAPS = [0, 10, 10, 4, 10]  # bônus e atributo coladinhos ("+120% Multishot")
+BUFF_JOINS = [" · ", " · ", " · ", " ", " · "]  # texto puro: "+120% Multishot"
 
-    Nome em verde (buff) ou vermelho (debuff). O atributo vem do cadastro, com o
-    total por stack na frente quando cadastrado ("+6% Critical Chance"); sem
-    total, a intensidade lida no HUD ("+209%").
+
+def buff_rows(buffs: list[BuffView]) -> list[list[Cell]]:
+    """Uma linha por buff, em colunas: NOME | STACKS | BÔNUS | ATRIBUTO | DURAÇÃO.
+
+    Nome em verde (buff) ou vermelho (debuff); cinza quando acabou. O atributo
+    vem do cadastro, com o total por stack na frente quando cadastrado ("+6%
+    Critical Chance"); sem total, a intensidade lida no HUD ("+209%").
     """
-    lines = []
+    rows = []
     for buff in buffs:
         if not buff.active:  # acabou: fica no lugar, em cinza, até voltar
-            line: Line = [(buff.name, "muted")]
-            if buff.attribute:
-                line += [SEP, (buff.attribute, "muted")]
-            lines.append(line)
+            rows.append([[(buff.name, "muted")], [], [], [(buff.attribute, "muted")] if buff.attribute else [], []])
             continue
-        line = [(buff.name, "bad" if buff.debuff else "good")]
-        if buff.stacks is not None:
-            line += [SEP, (f"x{buff.stacks}", "gold")]
+        name: Cell = [(buff.name, "bad" if buff.debuff else "good")]
+        stacks: Cell = [(f"x{buff.stacks}", "gold")] if buff.stacks is not None else []
         bonus = buff.total or (("+" + buff.amount) if buff.amount and buff.amount[0].isdigit() else buff.amount)
-        if bonus or buff.attribute:
-            line += [SEP] + ([(bonus, "gold")] if bonus else [])
-            if buff.attribute:
-                line += [(" " if bonus else "", ""), (buff.attribute, "")]
-        if buff.duration:
-            line += [SEP, (buff.duration, "plat")]
-        lines.append(line)
-    return lines
+        amount: Cell = [(bonus, "gold")] if bonus else []
+        attribute: Cell = [(buff.attribute, "")] if buff.attribute else []
+        duration: Cell = [(buff.duration, "plat")] if buff.duration else []
+        rows.append([name, stacks, amount, attribute, duration])
+    return rows
 
 
 class BuffPanel(Panel):
@@ -366,9 +386,12 @@ class BuffPanel(Panel):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.set_wrap(False)  # uma linha por buff: nome, stacks, atributo e tempo juntos
+        self.set_wrap(False)  # uma linha por buff, em colunas alinhadas
 
     @Slot(list)
     def update_buffs(self, buffs: list[BuffView]) -> None:
         active = sum(buff.active for buff in buffs)
-        self.set_lines(format_buffs(buffs), f"{active} ativos" if buffs else "")
+        if buffs:
+            self.set_grid(buff_rows(buffs), BUFF_COLUMNS, f"{active} ativos", BUFF_GAPS, BUFF_JOINS)
+        else:
+            self.set_lines([])
