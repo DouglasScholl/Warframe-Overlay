@@ -63,6 +63,7 @@ class TrayIcon(QSystemTrayIcon):
     settings_requested = Signal()
     diagnostic_requested = Signal()
     buffs_requested = Signal()
+    update_requested = Signal()
 
     def __init__(self, overlay: OverlayWindow, parent: QObject | None = None) -> None:
         super().__init__(make_icon(), parent)
@@ -85,6 +86,10 @@ class TrayIcon(QSystemTrayIcon):
         self.diagnostic_action = QAction("Salvar diagnóstico do HUD", self._menu)
         self.diagnostic_action.triggered.connect(self.diagnostic_requested)
         self._menu.addAction(self.diagnostic_action)
+        self.update_action = QAction("", self._menu)
+        self.update_action.triggered.connect(self.update_requested)
+        self.update_action.setVisible(False)
+        self._menu.addAction(self.update_action)
         self._menu.addSeparator()
         self.quit_action = QAction("Sair", self._menu)
         self.quit_action.triggered.connect(QApplication.quit)
@@ -94,6 +99,16 @@ class TrayIcon(QSystemTrayIcon):
         self.activated.connect(self._on_activated)
         overlay.user_visible_changed.connect(self._update_label)
         self._update_label(overlay.user_visible())
+
+    def offer_update(self, version: str) -> None:
+        """Mostra "Atualizar para vX" no menu (some de novo com version vazio)."""
+        self.update_action.setText(f"Atualizar para v{version}" if version else "")
+        self.update_action.setVisible(bool(version))
+        self.update_action.setEnabled(bool(version))
+
+    def update_in_progress(self) -> None:
+        self.update_action.setText("Baixando atualização…")
+        self.update_action.setEnabled(False)
 
     def _on_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
         if reason == QSystemTrayIcon.ActivationReason.Trigger:

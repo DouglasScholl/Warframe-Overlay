@@ -43,3 +43,5 @@ Name: "{userstartup}\WF Overlay"; Filename: "{app}\WFOverlay.exe"; Tasks: startu
 
 [Run]
 Filename: "{app}\WFOverlay.exe"; Description: "Abrir o WF Overlay agora"; Flags: nowait postinstall skipifsilent
+; Atualização pelo próprio overlay (instalação silenciosa): reabre o programa no fim.
+Filename: "{app}\WFOverlay.exe"; Flags: nowait; Check: WizardSilent

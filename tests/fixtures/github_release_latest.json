@@ -1,0 +1,25 @@
+{
+  "html_url": "https://github.com/example/Warframe-Overlay/releases/tag/v0.1.12",
+  "tag_name": "v0.1.12",
+  "name": "WF Overlay 0.1.12",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+    {
+      "name": "WFOverlay-0.1.12-portatil.zip",
+      "content_type": "application/zip",
+      "state": "uploaded",
+      "size": 150656908,
+      "digest": "sha256:d5f58ca4267dc6fc1eb8d90f10cfac30141eb70edafb9b9c686b01a5bd92f947",
+      "browser_download_url": "https://github.com/example/Warframe-Overlay/releases/download/v0.1.12/WFOverlay-0.1.12-portatil.zip"
+    },
+    {
+      "name": "WFOverlay-Setup-0.1.12.exe",
+      "content_type": "application/x-msdos-program",
+      "state": "uploaded",
+      "size": 103939952,
+      "digest": "sha256:abd12b92aab227abbbef7113146b1e9dc40c7317e619f0b90a05267d71e7d7e0",
+      "browser_download_url": "https://github.com/example/Warframe-Overlay/releases/download/v0.1.12/WFOverlay-Setup-0.1.12.exe"
+    }
+  ]
+}

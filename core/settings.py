@@ -39,6 +39,7 @@ class UserSettings:
     hide_in_combat: bool = True
     read_buffs: bool = True
     hide_from_capture: bool = True
+    check_updates: bool = True  # consulta o GitHub uma vez por dia ao abrir
     toggle_hotkey: str | None = "Ctrl+Shift+O"
     trade_hotkey: str | None = "Ctrl+Shift+M"
     codex_hotkey: str | None = "Ctrl+Shift+I"
@@ -94,7 +95,7 @@ def load_settings(path: Path) -> UserSettings:
         for key in PANELS:
             if isinstance(panels.get(key), bool):
                 settings.panels[key] = panels[key]
-    for name in ("hide_in_combat", "read_buffs", "hide_from_capture"):
+    for name in ("hide_in_combat", "read_buffs", "hide_from_capture", "check_updates"):
         if isinstance(raw.get(name), bool):
             setattr(settings, name, raw[name])
     for name in ("toggle_hotkey", "trade_hotkey", "codex_hotkey"):

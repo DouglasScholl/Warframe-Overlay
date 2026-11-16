@@ -53,7 +53,9 @@ jobs:
           fi
 
       - name: Ícone e executável
+        shell: bash
         run: |
+          echo 'VERSION = "${{ steps.version.outputs.value }}"' > core/version.py
           python tools/make_icon.py build/wf-overlay.ico
           pyinstaller --noconfirm packaging/wf-overlay.spec
 

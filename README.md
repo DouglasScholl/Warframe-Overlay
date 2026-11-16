@@ -26,6 +26,8 @@ Os painéis somem durante o combate e voltam após alguns segundos de calma. **C
 2. Instale. Não precisa de Python nem de administrador.
 3. Abra o **WF Overlay** pelo menu Iniciar. O ícone "WF" aparece na bandeja do sistema (talvez escondido na setinha **^**). Pelo botão direito do mouse no ícone você acessa Configurações, Buffs, a escolha de missão e a saída.
 
+**Atualizações:** ao abrir, o overlay verifica no GitHub, no máximo uma vez por dia, se saiu versão nova. Se houver, ele avisa na bandeja e mostra no menu do ícone a opção **Atualizar para vX**. Com um clique, ele baixa o instalador do Release, confere o SHA-256 publicado pelo GitHub, instala e abre de novo. Dá para desligar em **Configurações → Atualizações**.
+
 Também há um `.zip` portátil: extraia e abra `WFOverlay.exe`. Preferências, cadastro de buffs e log ficam em `%LOCALAPPDATA%\wf-overlay`.
 
 **Requisitos:** Windows, jogo **em inglês** e janela **borderless** ou **windowed**. As regiões de tela foram calibradas em 1440x900 (16:10); outras resoluções ainda não foram verificadas.
@@ -44,7 +46,7 @@ O overlay só **observa**:
 2. Não intercepta o tráfego de rede do jogo.
 3. Não envia teclas, cliques nem macros ao jogo.
 4. Abre o `EE.log` somente para leitura, sem lock.
-5. Usa só fontes públicas: [warframestat.us](https://warframestat.us), [warframe.market](https://warframe.market) (até cerca de 3 requisições por segundo) e os dados do [WFCD](https://github.com/WFCD).
+5. Usa só fontes públicas: [warframestat.us](https://warframestat.us), [warframe.market](https://warframe.market) (até cerca de 3 requisições por segundo) e os dados do [WFCD](https://github.com/WFCD). O GitHub só é consultado pelo atualizador, para ver se há versão nova.
 6. Processa tudo no próprio computador. Nada do jogador sai da máquina além dessas consultas públicas.
 
 Detalhes e decisões de projeto em [docs/REGRAS.md](docs/REGRAS.md).
