@@ -48,4 +48,4 @@ Três fontes de leitura (tela, EE.log, APIs públicas) alimentam os módulos do 
 
 Ao terminar uma tarefa, informe: o que mudou, como rodar, o que ficou pendente.
 
-Atualize também [docs/ESTADO.md](docs/ESTADO.md), que acompanha o que está pronto e o que falta.
+Atualize o [README.md](README.md) quando a mudança alterar o que o usuário vê ou faz.

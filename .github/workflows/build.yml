@@ -69,7 +69,9 @@ jobs:
 
       - name: Zip portátil
         shell: pwsh
-        run: Compress-Archive -Path dist\WFOverlay\* -DestinationPath "dist\WFOverlay-${{ steps.version.outputs.value }}-portatil.zip"
+        run: |
+          Copy-Item LICENSE dist\WFOverlay\LICENSE.txt
+          Compress-Archive -Path dist\WFOverlay\* -DestinationPath "dist\WFOverlay-${{ steps.version.outputs.value }}-portatil.zip"
 
       - name: Instalador
         shell: pwsh
@@ -102,4 +104,4 @@ jobs:
           body: |
             Baixe o **WFOverlay-Setup** e instale (não precisa de Python nem de administrador).
             Ou use o **.zip portátil**: extraia e abra `WFOverlay.exe`.
-            Projeto pessoal, sem vínculo nem aval da Digital Extremes. Use por sua conta e risco.
+            Projeto independente e open source (GPL-3.0), sem vínculo nem aval da Digital Extremes. Use por sua conta e risco.
