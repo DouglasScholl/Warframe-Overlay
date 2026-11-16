@@ -117,6 +117,11 @@ class SettingsWindow(QWidget):
             self.behavior_boxes[name] = box
             layout.addWidget(box)
 
+        layout.addWidget(self._section("ATUALIZAÇÕES"))
+        self.updates_box = QCheckBox("Procurar versão nova ao abrir (GitHub, uma vez por dia)")
+        self.updates_box.setChecked(settings.check_updates)
+        layout.addWidget(self.updates_box)
+
         layout.addWidget(self._section("ATALHOS"))
         self.hotkey_edits: dict[str, QLineEdit] = {}
         keys = QGridLayout()
@@ -161,6 +166,7 @@ class SettingsWindow(QWidget):
             self._settings,
             panels={key: box.isChecked() for key, box in self.panel_boxes.items()},
             **{name: box.isChecked() for name, box in self.behavior_boxes.items()},
+            check_updates=self.updates_box.isChecked(),
             **{name: (edit.text().strip() or None) for name, edit in self.hotkey_edits.items()},
         )
 

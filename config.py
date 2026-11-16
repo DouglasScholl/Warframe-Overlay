@@ -120,6 +120,7 @@ class Config:
     hover_box: tuple[float, float] = (0.22, 0.34)
     hide_from_capture: bool = True
     eelog_path: Path | None = None
+    update_repo: str = "DouglasScholl/Warframe-Overlay"  # de onde vêm as versões novas (Releases do GitHub)
     eelog_mission_pattern: str | None = EELOG_MISSION_PATTERN
     eelog_mission_end_pattern: str | None = EELOG_MISSION_END_PATTERN
     eelog_rewards_open_pattern: str | None = EELOG_REWARDS_OPEN_PATTERN

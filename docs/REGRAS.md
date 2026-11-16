@@ -20,7 +20,7 @@ O overlay só olha e nunca toca no jogo. Se uma tarefa exigir quebrar qualquer r
 2. Proibido interceptar tráfego de rede do jogo.
 3. Proibido enviar input ao jogo: sem macros, cliques ou teclas automáticas.
 4. O EE.log é aberto somente para leitura, sem escrever e sem manter lock no arquivo.
-5. Só APIs públicas: warframestat.us, warframe.market (respeitar o limite de cerca de 3 requisições por segundo) e dados da comunidade (WFCD).
+5. Só APIs públicas: warframestat.us, warframe.market (respeitar o limite de cerca de 3 requisições por segundo) e dados da comunidade (WFCD). Exceção única: o GitHub, só para ver se há versão nova do próprio overlay (último Release público, no máximo uma vez por dia, desligável) e baixar o instalador quando o jogador pedir.
 6. Todo processamento é local. Nada do jogador sai da máquina além das consultas públicas.
 7. Todo teste roda primeiro em conta de teste, nunca na conta principal.
 8. O projeto não tem aval oficial da Digital Extremes: uso é por conta e risco, e o README deve dizer isso.

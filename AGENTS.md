@@ -12,7 +12,7 @@ O programa só OBSERVA o jogo. Se a tarefa exigir violar uma regra, pare e expli
 2. Nunca interceptar tráfego de rede do jogo.
 3. Nunca enviar input ao jogo (teclado, mouse, macro).
 4. EE.log: abrir somente leitura, nunca escrever, nunca manter lock.
-5. Só APIs públicas: warframestat.us, warframe.market (máx. ~3 req/s), dados WFCD.
+5. Só APIs públicas: warframestat.us, warframe.market (máx. ~3 req/s), dados WFCD. GitHub só para o atualizador (último Release, 1x por dia, desligável).
 6. Processamento local. Nada do jogador sai da máquina além de consultas públicas.
 7. Todo teste roda primeiro em conta de teste, nunca na conta principal.
 8. Sem aval oficial da Digital Extremes: o README deve manter esse aviso.
