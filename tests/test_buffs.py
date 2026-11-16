@@ -300,6 +300,8 @@ def test_panel_line_format(qapp) -> None:
     ])
     assert overlay.buffs.text() == "Cat's Eye · Critical Chance\nMolt Augmented · x223 · Ability Strength"
     assert overlay.buffs.aside() == "1 ativos"
+    html = overlay.buffs._body.text()
+    assert html.count("<tr>") == 2 and "<table" in html  # colunas alinhadas, uma linha por buff
     signals.combat_changed.emit(True)
     assert overlay.panels_hidden() and not overlay.buffs.isHidden()
     signals.buffs_changed.emit([])
