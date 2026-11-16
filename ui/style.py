@@ -282,3 +282,40 @@ def to_html(lines: list[Line], icon_size: int = 13, line_gap: int = 2) -> str:
         row = "".join(_segment_html(t, r, icon_size) for t, r in line if r != "gap")
         rows.append(f'<div style="margin-top:{gap}px">{row or "&nbsp;"}</div>')
     return "".join(rows)
+
+
+Cell = Line  # uma célula da grade: segmentos como numa linha
+
+
+def grid_html(rows: list[list[Cell]], align: list[str], gaps: list[int] | None = None, icon_size: int = 13) -> str:
+    """Tabela sem bordas: cada coluna alinhada (nome embaixo de nome, tempo embaixo de tempo).
+
+    align: "left" ou "right" por coluna. Coluna vazia em todas as linhas some.
+    """
+    used = [any(row[c] for row in rows) for c in range(len(align))]
+    body = []
+    for row in rows:
+        cells = []
+        for c, cell in enumerate(row):
+            if not used[c]:
+                continue
+            pad = "0" if c == 0 else f"0 0 0 {gaps[c] if gaps else 10}px"
+            html = "".join(_segment_html(t, r, icon_size) for t, r in cell if r != "gap")
+            cells.append(f'<td align="{align[c]}" style="padding:{pad}">{html or "&nbsp;"}</td>')
+        body.append("<tr>" + "".join(cells) + "</tr>")
+    return '<table cellspacing="0" cellpadding="1">' + "".join(body) + "</table>"
+
+
+def grid_plain(rows: list[list[Cell]], joins: list[str] | None = None) -> str:
+    """Texto puro da grade: células com conteúdo, cada uma precedida do seu separador
+    (joins[c]; padrão " · ")."""
+    out = []
+    for row in rows:
+        text = ""
+        for c, cell in enumerate(row):
+            if cell:
+                # O separador próprio da coluna só vale colado na anterior ("+120% Multishot").
+                glue = joins[c] if joins and c and row[c - 1] else " · "
+                text += (glue if text else "") + to_plain([cell])
+        out.append(text)
+    return "\n".join(out)
