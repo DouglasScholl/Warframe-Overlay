@@ -10,7 +10,8 @@
 AppId={{6F2B8C1E-5A0D-4F3B-9C2E-7D41A9E3B5F0}
 AppName=WF Overlay
 AppVersion={#AppVersion}
-AppPublisher=WF Overlay (projeto pessoal, sem vínculo com a Digital Extremes)
+AppPublisher=WF Overlay (projeto independente, sem vínculo com a Digital Extremes)
+LicenseFile=..\LICENSE
 DefaultDirName={localappdata}\Programs\WF Overlay
 DefaultGroupName=WF Overlay
 DisableProgramGroupPage=yes
