@@ -1,7 +1,5 @@
 # WF Overlay: Projeto e Regras
 
-12 de nov. de 2026 · Douglas Scholl
-
 ## Visão e escopo
 
 O WF Overlay é um overlay passivo para Warframe: lê a tela e dados públicos, e nunca interage com o jogo. O MVP tem cinco módulos:

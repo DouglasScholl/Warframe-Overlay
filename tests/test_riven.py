@@ -390,7 +390,7 @@ def test_title_is_found_above_an_unreadable_stat_line(data: RivenData) -> None:
 
 
 def test_locked_trait_line_with_icon_and_wrapped_name(data: RivenData) -> None:
-    # Textos reais do console do Douglas (2026-11-13), na tela de reroll com um
+    # Textos reais do console de um jogador (2026-11-13), na tela de reroll com um
     # stat travado (LOCK TRAIT): o cadeado vira "0" na frente do sinal e empurra
     # "Chance" para a linha de baixo. As posições são reconstruídas.
     def card(left: int, title: str, rows: list[str]) -> list[TextLine]:
