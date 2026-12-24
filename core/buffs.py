@@ -9,7 +9,7 @@ HUD. Buffs não cadastrados, ou cujo nome não foi lido, não aparecem: nada de
 palpites pelo ícone (versões anteriores erravam nomes assim).
 
 Só leitura de tela. Nenhuma imagem sai da máquina nem vai para o repositório.
-Regiões calibradas com prints reais em 1440x900 (2026-11-15).
+Medidas de prints reais em 1440x900 (2026-11-15); outras resoluções pela escala.
 """
 
 from __future__ import annotations
@@ -25,18 +25,14 @@ from pathlib import Path
 import numpy as np
 
 from config import Region
+from core.calibration import BUFF_NAME_REGION, BUFF_ROW_REGION, BuffLayout
 from core.game_window import Rect
 from core.ocr import LineReader, RegionGrabber, TextLine
 from core.buff_icons import IconBank, hud_print, load_bank
 from core.screen import ChangeDetector, Image
 
-# Fileira de ícones (com o número embaixo e o selo em cima) e a faixa do nome.
-# Calibrado com um print real em 1440x900 (2026-11-15): 7 buffs de x 997 a 1275,
-# ícones em y 40-60, números em y 60-77, nome ("Wellspring") em y 85-97. O placar
-# do jogador começa em x ~1296 e fica de fora.
-BUFF_ROW_REGION = Region(0.55, 0.025, 0.343, 0.07)
-# O nome aparece entre y 85 e 112 conforme o print (prints de 2026-11-15): faixa alta.
-BUFF_NAME_REGION = Region(0.62, 0.093, 0.273, 0.045)
+# Medidas em pixels de 1440x900: o recorte de outras resoluções é trazido para esse
+# tamanho antes da análise (normalize_row). As regiões ficam em core/calibration.py.
 ICON_BAND = 0.48  # números: linhas com centro abaixo disto
 SIG_BAND = 0.58  # desenho do ícone: vai até aqui (os ícones descem até ~60% da fileira)
 BADGE_BAND = 0.42  # selos ("x3", "120%") ficam acima disto
@@ -81,6 +77,47 @@ class BuffView:
     amount: str = ""
     debuff: bool = False
     active: bool = True  # False: acabou; fica na lista, em cinza, até voltar
+
+
+# --- tamanho de referência ---
+
+
+def _rescale(lines: list[TextLine], scale: float, dy: int = 0) -> list[TextLine]:
+    if scale == 1 and not dy:
+        return lines
+    return [
+        TextLine(ln.text, ln.score, Rect(
+            round(ln.box.left / scale), round(ln.box.top / scale) + dy,
+            round(ln.box.width / scale), round(ln.box.height / scale),
+        ))
+        for ln in lines
+    ]
+
+
+def reference_scale(layout: BuffLayout, game: Rect) -> float:
+    """Escala do recorte; diferenças de até 2% são só arredondamento e valem 1."""
+    scale = layout.scale(game)
+    return 1.0 if abs(scale - 1) <= 0.02 else scale
+
+
+def normalize_row(
+    image: Image, lines: list[TextLine], layout: BuffLayout, game: Rect
+) -> tuple[Image, list[TextLine]]:
+    """Fileira e linhas do OCR no tamanho de 1440x900.
+
+    O OCR roda antes, na imagem original, onde o texto é mais nítido; aqui só as
+    posições dele são convertidas.
+    """
+    import cv2
+
+    scale = reference_scale(layout, game)
+    if scale != 1:
+        size = (max(1, round(image.shape[1] / scale)), max(1, round(image.shape[0] / scale)))
+        image = cv2.resize(image, size, interpolation=cv2.INTER_AREA if scale > 1 else cv2.INTER_LINEAR)
+    cut = round(layout.cut_top * game.height / scale)
+    if cut:  # a fileira encosta no alto da tela: completa, para as faixas ficarem no lugar
+        image = cv2.copyMakeBorder(image, cut, 0, 0, 0, cv2.BORDER_CONSTANT)
+    return image, _rescale(lines, scale, cut)
 
 
 # --- ícones ---
@@ -460,14 +497,15 @@ def clean_name(text: str) -> str | None:
     return text if _NAME.match(text) else None
 
 
-def read_name(engine: LineReader, image: Image) -> tuple[str, float, float] | None:
-    """Nome do buff na faixa abaixo da fileira e onde ele começa e termina (x, na faixa).
+def read_name(engine: LineReader, image: Image, scale: float = 1.0) -> tuple[str, float, float] | None:
+    """Nome do buff na faixa abaixo da fileira e onde ele começa e termina (x, na faixa,
+    em pixels de 1440x900).
 
     Ler por linhas evita lixo grudado: no print real, a leitura do texto inteiro
     deu "iyrwellspring" e a melhor linha deu "Wellspring" (99%). Palavras que o
     OCR separar na mesma altura são juntadas ("Galvanized" + "Chamber").
     """
-    lines = sorted(engine.read_preprocessed(image), key=lambda ln: ln.box.left)
+    lines = sorted(_rescale(engine.read_preprocessed(image), scale), key=lambda ln: ln.box.left)
     groups: list[list[TextLine]] = []
     for line in lines:
         last = groups[-1][-1] if groups else None
@@ -517,7 +555,10 @@ class BuffReader:
         clock: Callable[[], float] = time.monotonic,
         save_sample: Callable[[str, Image, Image], None] | None = None,
         icons: IconBank | None = None,
+        layout: Callable[[Rect], BuffLayout] = lambda game: BuffLayout(),
     ) -> None:
+        self._layout_for = layout
+        self._layout: BuffLayout | None = None
         self._grabber = grabber
         # Impressões dos ícones do WFCD (arcanos e habilidades); None = as do programa.
         self._bank = load_bank() if icons is None else icons
@@ -586,15 +627,21 @@ class BuffReader:
         if now - self._at < self._interval:
             return
         self._at = now
-        row = self._grabber.capture_region(BUFF_ROW_REGION, game)
-        if self._detector.changed("buffs", row):
-            self._read_row(row, now)
-        self._read_name(row, game, now)
+        layout = self._layout_for(game)
+        if self._layout is not None and layout != self._layout:
+            self.clear()  # recalibrado: as posições guardadas não valem mais
+        self._layout = layout
+        image = self._grabber.capture_region(layout.row, game)
+        # A versão no tamanho de referência só é feita quando a imagem muda.
+        row = None
+        if self._detector.changed("buffs", image):
+            row, lines = normalize_row(image, self._engine.read_preprocessed(image), layout, game)
+            self._read_row(row, lines, now)
+        self._read_name(image if row is None else row, game, now)
         self._publish(self._views(now))
 
-    def _read_row(self, row: Image, now: float = 0.0) -> None:
+    def _read_row(self, row: Image, lines: list[TextLine], now: float = 0.0) -> None:
         """Atualiza os buffs acompanhados com a fileira atual; os que sumiram saem."""
-        lines = self._engine.read_preprocessed(row)
         badge_y = row.shape[0] * BADGE_BAND
         self._slots = []
         self._prints = []
@@ -763,10 +810,12 @@ class BuffReader:
         """Nome escrito abaixo da fileira: se for um buff cadastrado, prende ao ícone de cima."""
         if not self._slots:
             return
-        image = self._grabber.capture_region(BUFF_NAME_REGION, game)
+        layout = self._layout_for(game)
+        scale = reference_scale(layout, game)
+        image = self._grabber.capture_region(layout.name, game)
         if not self._detector.changed("buff-name", image):
             return
-        read = read_name(self._engine, image)
+        read = read_name(self._engine, image, scale)
         if read is None:
             self._last_name = None
             return
@@ -785,7 +834,8 @@ class BuffReader:
             return  # já acompanhado
         # O nome fica centrado embaixo do ícone do buff que entrou. As duas regiões
         # são recortes da mesma tela: só muda a origem x.
-        center = name_x + (round(BUFF_NAME_REGION.x * game.width) - round(BUFF_ROW_REGION.x * game.width))
+        offset = round(layout.name.x * game.width) - round(layout.row.x * game.width)
+        center = name_x + offset / scale
         slot = None
         if name in self._refs:  # com imagem no WFCD: o ícone diz qual é, a posição do nome não importa
             score, j, ok = self._best_slot(self._refs[name])
@@ -886,7 +936,9 @@ def _icon_guesses(row: Image, top: int = 3) -> list[dict]:
     return out
 
 
-def save_diagnostic(grabber: RegionGrabber, engine: LineReader, game: Rect, folder: Path) -> Path:
+def save_diagnostic(
+    grabber: RegionGrabber, engine: LineReader, game: Rect, folder: Path, layout: BuffLayout = BuffLayout()
+) -> Path:
     """Grava o que o leitor de buffs vê agora, para calibrar as regiões.
 
     Arquivos: hud.png (faixa do HUD), row.png e name.png (regiões lidas),
@@ -899,23 +951,25 @@ def save_diagnostic(grabber: RegionGrabber, engine: LineReader, game: Rect, fold
     out = folder / stamp
     out.mkdir(parents=True, exist_ok=True)
     hud = grabber.capture_region(DIAGNOSTIC_REGION, game)
-    row = grabber.capture_region(BUFF_ROW_REGION, game)
-    name = grabber.capture_region(BUFF_NAME_REGION, game)
+    row = grabber.capture_region(layout.row, game)
+    row, lines = normalize_row(row, engine.read_preprocessed(row), layout, game)
+    name = grabber.capture_region(layout.name, game)
+    scale = reference_scale(layout, game)
     mask = icon_mask(row).astype(np.uint8) * 255
     for file, image in (("hud.png", hud), ("row.png", row), ("name.png", name), ("row_mask.png", mask)):
         if not cv2.imwrite(str(out / file), image):
             raise OSError(f"não foi possível gravar {file}")
-    lines = engine.read_preprocessed(row)
     info = {
         "game": [game.left, game.top, game.width, game.height],
-        "row_region": [BUFF_ROW_REGION.x, BUFF_ROW_REGION.y, BUFF_ROW_REGION.w, BUFF_ROW_REGION.h],
+        "row_region": [layout.row.x, layout.row.y, layout.row.w, layout.row.h],
+        "scale": round(scale, 3),
         "row_size": [int(row.shape[1]), int(row.shape[0])],
         "icons": [list(slot) for slot in find_icons(row)],
         "ocr_row": [
             {"text": ln.text, "box": [ln.box.left, ln.box.top, ln.box.width, ln.box.height]}
             for ln in lines
         ],
-        "ocr_name": (read_name(engine, name) or ("",))[0],
+        "ocr_name": (read_name(engine, name, scale) or ("",))[0],
         "icon_guesses": _icon_guesses(row),
     }
     (out / "info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")

@@ -18,7 +18,6 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import Enum
 from pathlib import Path
 
 from config import Config, Region
@@ -32,46 +31,24 @@ from core.buffs import (
     sample_saver,
     save_diagnostic,
 )
+from core.calibration import DEFAULT_PROFILE, HEADER_REGION, REWARD_NAMES_REGION, Profile
+from core.calibration_preview import CalibrationFrame, Preview, make_frame, preview
 from core.game_window import Rect
 from core.hover import HoverReader, Point
 from core.market import ItemPrice, MarketClient, MarketItems
 from core.ocr import LineReader, OcrEngine, OcrSetupError, RegionGrabber, TextLine, preprocess
 from core.riven import RivenCard, RivenError, RivenGrade, evaluate
 from core.riven_card import parse_cards
-from core.riven_data import RivenData, normalize
+from core.riven_data import RivenData
 from core.screen import ChangeDetector, ScreenGrabber, region_to_pixels
+from core.screen_kind import Screen, classify_header
 
 log = logging.getLogger(__name__)
-
-# Calibrado em prints 1440x900.
-HEADER_REGION = Region(0.08, 0.03, 0.40, 0.055)  # "INVENTORY / MODS", "VOID FISSURE / REWARDS"
-REWARD_NAMES_REGION = Region(0.20, 0.395, 0.60, 0.055)  # nomes sob os ícones das recompensas
-REWARD_LABEL_Y = 0.50  # onde desenhar o preço: logo abaixo do nome do jogador
 
 HEADER_INTERVAL = 1.0  # segundos entre leituras do cabeçalho
 RIVEN_INTERVAL = 2.0
 REWARDS_INTERVAL = 1.0
 MAX_CARDS = 2
-
-
-class Screen(Enum):
-    OTHER = "outra"
-    MODS = "mods"
-    REWARDS = "recompensas"
-    INVENTORY = "inventário"
-
-
-def classify_header(text: str) -> Screen:
-    """Tela atual pelo texto do cabeçalho, tolerando os erros vistos no OCR
-    ("NVENTORY/MOOS", "JID FISSURE/REWARDS")."""
-    key = normalize(text)
-    if "fissure" in key or "rewards" in key:
-        return Screen.REWARDS
-    if any(mark in key for mark in ("mods", "m0ds", "moos", "mod5")):
-        return Screen.MODS
-    if "nventory" in key:
-        return Screen.INVENTORY
-    return Screen.OTHER
 
 
 @dataclass(frozen=True)
@@ -103,14 +80,16 @@ class ScreenReader:
         on_price: Callable[[ItemPrice | None], None],
         clock: Callable[[], float] = time.monotonic,
         buffs: BuffReader | None = None,
+        profile: Callable[[Rect], Profile] = lambda game: DEFAULT_PROFILE,
     ) -> None:
         self._config = config
+        self._profile = profile
         self.buffs = buffs
         self._grabber = grabber
         self._engine = engine
         self._locate = locate
-        self._riven_data = riven_data
-        self._items = items
+        self.riven_data = riven_data
+        self.items = items
         self._client = client
         self._on_rivens = on_rivens
         self._on_rewards = on_rewards
@@ -153,7 +132,7 @@ class ScreenReader:
                 self._detector.forget("header")
         elif now - self._header_at >= HEADER_INTERVAL:
             self._header_at = now
-            image = self._grabber.capture_region(HEADER_REGION, game)
+            image = self._grabber.capture_region(self._profile(game).box("header"), game)
             if self._detector.changed("header", image) or self._leaving is not None:
                 self._from_header(classify_header(self._engine.read_text(image)))
 
@@ -213,20 +192,20 @@ class ScreenReader:
         return self._engine.read_preprocessed(preprocess(image, self._engine.settings))
 
     def _read_rivens(self, game: Rect, now: float) -> None:
-        if self._riven_data is None or now - self._riven_at < RIVEN_INTERVAL:
+        if self.riven_data is None or now - self._riven_at < RIVEN_INTERVAL:
             return
         self._riven_at = now
-        lines = self._lines("riven", self._config.regions["riven"], game)
+        lines = self._lines("riven", self._profile(game).box("riven"), game)
         if lines is None:
             return
-        cards = tuple(p.card for p in parse_cards(lines, self._riven_data)[:MAX_CARDS])
+        cards = tuple(p.card for p in parse_cards(lines, self.riven_data)[:MAX_CARDS])
         if cards == self._cards:
             return
         self._cards = cards
         grades, note = [], ""
         for card in cards:
             try:
-                grades.append(evaluate(card, self._riven_data))
+                grades.append(evaluate(card, self.riven_data))
             except RivenError as exc:
                 note = f"riven: {exc}"
                 # Fica no console para diagnóstico: é o que o OCR leu de fato.
@@ -242,20 +221,22 @@ class ScreenReader:
         self._on_rivens(grades, "" if grades else note)
 
     def _read_rewards(self, game: Rect, now: float) -> None:
-        if self._items is None or now - self._rewards_at < REWARDS_INTERVAL:
+        if self.items is None or now - self._rewards_at < REWARDS_INTERVAL:
             return
         self._rewards_at = now
-        lines = self._lines("rewards", REWARD_NAMES_REGION, game)
+        profile = self._profile(game)
+        region = profile.box("rewards")
+        lines = self._lines("rewards", region, game)
         if lines is None:
             return
-        found = sorted(self._items.locate(lines), key=lambda pair: pair[1].left)
+        found = sorted(self.items.locate(lines), key=lambda pair: pair[1].left)
         names = tuple(item.name for item, _ in found)
         # Uma leitura vazia ou igual à anterior não apaga o que já está na tela:
         # os preços ficam até a tela de recompensas sair.
         if not names or names == self._reward_names:
             return
         self._reward_names = names
-        area = region_to_pixels(REWARD_NAMES_REGION, game)
+        area = region_to_pixels(region, game)
         tags = []
         for item, box in found:
             center = area.left - game.left + box.left + box.width / 2
@@ -265,7 +246,7 @@ class ScreenReader:
                     self._client.lowest_sell(item),
                     item.ducats,
                     center / game.width,
-                    REWARD_LABEL_Y,
+                    profile.reward_label_y,
                 )
             )
         self._on_rewards(tags)
@@ -295,8 +276,13 @@ class ScreenWorker(threading.Thread):
         buff_folder: Path | None = None,
         engine_factory: Callable[[], LineReader] = OcrEngine,
         grabber_factory: Callable[[], RegionGrabber] = ScreenGrabber,
+        profile: Callable[[Rect], Profile] = lambda game: DEFAULT_PROFILE,
     ) -> None:
         super().__init__(name="wf-overlay-screen", daemon=True)
+        self._profile = profile
+        self._paused = False
+        self._frame_request: tuple[float, Callable[[CalibrationFrame | None, str], None]] | None = None
+        self._preview_request: tuple[CalibrationFrame, Profile, str, Callable[[Preview], None]] | None = None
         self._config = config
         self._locate = locate
         self._cursor = cursor
@@ -338,6 +324,44 @@ class ScreenWorker(threading.Thread):
         """
         self._diagnostic = (time.monotonic() + delay, on_done)
 
+    def request_frame(
+        self, on_done: Callable[[CalibrationFrame | None, str], None], delay: float = 5.0
+    ) -> None:
+        """Pede um print da janela do jogo para a calibração (qualquer thread).
+
+        on_done(print ou None, erro) roda na thread do leitor. O print fica só na memória.
+        """
+        self._frame_request = (time.monotonic() + delay, on_done)
+
+    def request_preview(
+        self, frame: CalibrationFrame, profile: Profile, key: str, on_done: Callable[[Preview], None]
+    ) -> None:
+        """Mostra o que seria lido no print com essas caixas. Só o pedido mais novo é atendido."""
+        self._preview_request = (frame, profile, key, on_done)
+
+    def set_paused(self, paused: bool) -> None:
+        """Calibração aberta por cima do jogo: não lê a tela (qualquer thread)."""
+        self._paused = paused
+
+    def _calibrate(self, grabber: RegionGrabber, engine: LineReader, reader: ScreenReader) -> None:
+        """Atende os pedidos da janela de calibração, se houver."""
+        pending = self._frame_request
+        if pending is not None and time.monotonic() >= pending[0]:
+            self._frame_request = None
+            game = self._locate()
+            if game is None:
+                pending[1](None, "Jogo não encontrado: abra o Warframe (borderless ou janela) e tente de novo.")
+            else:
+                try:
+                    pending[1](make_frame(grabber, engine, game, self._profile(game)), "")
+                except Exception:
+                    log.exception("falha ao capturar para a calibração")
+                    pending[1](None, "Não foi possível capturar a tela do jogo.")
+        request, self._preview_request = self._preview_request, None
+        if request is not None:
+            frame, profile, key, on_done = request
+            on_done(preview(frame, profile, key, engine, reader.riven_data, reader.items))
+
     def stop(self) -> None:
         self._stop_event.set()
 
@@ -352,7 +376,7 @@ class ScreenWorker(threading.Thread):
         if self._buff_folder is None:
             return "Pasta do overlay indisponível."
         try:
-            path = save_diagnostic(grabber, engine, game, self._buff_folder / "diagnostico")
+            path = save_diagnostic(grabber, engine, game, self._buff_folder / "diagnostico", self._profile(game).buffs)
         except Exception as exc:  # diagnóstico nunca derruba a leitura
             log.exception("falha ao salvar o diagnóstico")
             return f"Não foi possível salvar o diagnóstico ({exc})."
@@ -376,10 +400,11 @@ class ScreenWorker(threading.Thread):
             buffs = BuffReader(
                 grabber, engine, Registry(with_limits(read_effects_table(self._buff_folder / EFFECTS_FILE))),
                 self._on_buffs, save_sample=sample_saver(self._buff_folder / "samples"),
+                layout=lambda game: self._profile(game).buffs,
             )
         reader = ScreenReader(
             self._config, grabber, engine, self._locate, self._cursor,
-            riven_data, items, self._client, *self._callbacks, buffs=buffs,
+            riven_data, items, self._client, *self._callbacks, buffs=buffs, profile=self._profile,
         )
         try:
             while not self._stop_event.is_set():
@@ -401,7 +426,9 @@ class ScreenWorker(threading.Thread):
                     self._diagnostic = None
                     pending[1](self._save_diagnostic(grabber, engine))
                 try:
-                    reader.step()
+                    self._calibrate(grabber, engine, reader)
+                    if not self._paused:
+                        reader.step()
                 except Exception:
                     log.exception("falha na leitura de tela")
                 self._stop_event.wait(max(0.05, self._tick - (time.perf_counter() - started)))

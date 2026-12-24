@@ -32,7 +32,18 @@ Ele também procura sozinho ao abrir, no máximo uma vez por dia, e avisa na ban
 
 Também há um `.zip` portátil: extraia e abra `WFOverlay.exe`. Ele avisa quando há versão nova, mas a troca é manual. Preferências, cadastro de buffs e log ficam em `%LOCALAPPDATA%\wf-overlay`.
 
-**Requisitos:** Windows, jogo **em inglês** e janela **borderless** ou **windowed**. As regiões de tela foram calibradas em 1440x900 (16:10); outras resoluções ainda não foram verificadas.
+**Requisitos:** Windows, jogo **em inglês** e janela **borderless** ou **windowed**. As regiões de tela foram medidas em 1440x900 (16:10); em outras resoluções, use a calibração abaixo se algo não for lido.
+
+### Calibrar a leitura da tela
+
+Se buffs, rivens ou preços não aparecem (outra resolução, ultrawide ou escala de HUD diferente), calibre:
+
+1. No jogo, deixe na tela o que quer ajustar. Para buffs, esteja em missão com alguns ativos.
+2. No menu da bandeja, escolha **Calibrar leitura da tela…** e volte ao jogo. A captura acontece em 5 segundos. Também dá para usar um print salvo da tela inteira, no botão **Abrir print…**.
+3. Escolha a área e ajuste a caixa dourada com o mouse ou com as setas. O overlay mostra na hora o que conseguiu ler.
+4. Clique em **Salvar**. Vale na hora, e cada resolução guarda o seu ajuste.
+
+Nos buffs, a caixa deve ir do topo dos ícones ao pé dos números, bem justa: dessa altura sai a escala da leitura. A calibração trabalha sobre a imagem parada e não interage com o jogo.
 
 ### Buffs
 

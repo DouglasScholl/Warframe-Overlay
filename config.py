@@ -1,7 +1,7 @@
 """Configuração do WF Overlay.
 
 Regiões de tela são frações (0 a 1) da janela do jogo, calibradas em 1440x900
-(16:10). Outras resoluções ficam como não verificadas. Aqui não há lógica de negócio.
+(16:10). Para outras, o jogador calibra pela bandeja (core/calibration.py). Aqui não há lógica de negócio.
 """
 
 from __future__ import annotations

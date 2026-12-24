@@ -64,6 +64,7 @@ class TrayIcon(QSystemTrayIcon):
     pick_mission_requested = Signal()
     settings_requested = Signal()
     diagnostic_requested = Signal()
+    calibration_requested = Signal()
     buffs_requested = Signal()
     update_requested = Signal()
 
@@ -85,6 +86,9 @@ class TrayIcon(QSystemTrayIcon):
         self.buffs_action = QAction("Buffs…", self._menu)
         self.buffs_action.triggered.connect(self.buffs_requested)
         self._menu.addAction(self.buffs_action)
+        self.calibration_action = QAction("Calibrar leitura da tela…", self._menu)
+        self.calibration_action.triggered.connect(self.calibration_requested)
+        self._menu.addAction(self.calibration_action)
         self.diagnostic_action = QAction("Salvar diagnóstico do HUD", self._menu)
         self.diagnostic_action.triggered.connect(self.diagnostic_requested)
         self._menu.addAction(self.diagnostic_action)
