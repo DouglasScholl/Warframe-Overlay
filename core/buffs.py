@@ -37,6 +37,10 @@ ICON_BAND = 0.48  # números: linhas com centro abaixo disto
 SIG_BAND = 0.58  # desenho do ícone: vai até aqui (os ícones descem até ~60% da fileira)
 BADGE_BAND = 0.42  # selos ("x3", "120%") ficam acima disto
 SLOT_HALF = 14  # meia largura de um ícone, em pixels (1440x900)
+CELL_HALF = 21  # meia largura máxima do espaço de um número: os ícones ficam a ~43 px um do outro
+CELL_TOP, CELL_BOTTOM = 36, 56  # altura dos números na fileira, quando nenhuma linha lida a mostra
+LEFTOVER_GAP = 30  # px: número mais longe que isso de todo ícone azul é de outro ícone
+CELL_SCORE = 0.6  # confiança mínima do número lido sozinho
 _TOKEN = re.compile(r"[x×]?\d+(?:[.,]\d)?%?")  # o HUD mostra uma casa decimal só
 MIN_ICON_PX, MAX_ICON_PX = 8, 48
 SIGNATURE_PX = 12
@@ -120,6 +124,67 @@ def normalize_row(
     return image, _rescale(lines, scale, cut)
 
 
+def read_row(
+    engine: LineReader, image: Image, layout: BuffLayout, game: Rect
+) -> tuple[Image, list[TextLine]]:
+    """Fileira no tamanho de referência e os textos dela, com um número por ícone.
+
+    A leitura da fileira inteira junta números vizinhos ("x22" e "7,8" viram
+    "x227,8") e pula outros. Ícone que ficou sem número próprio tem o espaço
+    embaixo dele lido sozinho, na imagem original.
+    """
+    row, lines = normalize_row(image, engine.read_preprocessed(image), layout, game)
+    scale = reference_scale(layout, game)
+    cut = round(layout.cut_top * game.height / scale)
+    band = row.shape[0] * ICON_BAND
+    numbers = [ln for ln in lines if _center_y(ln) >= band]
+    centers = [(a + b) / 2 for a, b in find_icons(row)]
+    if not centers:
+        return row, lines
+    top, bottom = CELL_TOP, CELL_BOTTOM
+    if numbers:
+        top = round(float(np.median([ln.box.top for ln in numbers]))) - 1
+        bottom = round(float(np.median([ln.box.top + ln.box.height for ln in numbers]))) + 1
+    result = [ln for ln in lines if _center_y(ln) < band]
+    used: set[int] = set()  # linhas da fileira já trocadas ou aproveitadas
+    for i, center in enumerate(centers):
+        left = max(center - CELL_HALF, (centers[i - 1] + center) / 2 if i else 0)
+        right = min(center + CELL_HALF, (center + centers[i + 1]) / 2 if i + 1 < len(centers) else row.shape[1])
+        own = [
+            (n, ln) for n, ln in enumerate(numbers)
+            if left - 4 <= ln.box.left and ln.box.left + ln.box.width <= right + 4
+        ]
+        if len(own) == 1 and _TOKEN.fullmatch(own[0][1].text.replace("X", "x")):
+            used.add(own[0][0])
+            result.append(own[0][1])
+            continue
+        cell = image[
+            max(0, round((top - cut) * scale)) : max(0, round((bottom - cut) * scale)),
+            max(0, round(left * scale)) : round(right * scale),
+        ]
+        if min(cell.shape[:2]) < 4:
+            continue
+        text, score = engine.read_line(cell)
+        text = text.replace(" ", "").replace("X", "x")
+        if score < CELL_SCORE or not _TOKEN.fullmatch(text):
+            continue
+        # Linha com o número deste ícone: a leitura sozinha vale no lugar dela.
+        used.update(
+            n for n, ln in enumerate(numbers)
+            if ln.box.left < center < ln.box.left + ln.box.width
+        )
+        result.append(TextLine(text, score, Rect(round(left), top, round(right - left), bottom - top)))
+    for n, ln in enumerate(numbers):
+        if n not in used:
+            result.append(ln)
+            continue
+        # Ícone que a cor não acha (debuff, cenário azul) fica com o que a linha dizia dele.
+        for x, text in value_tokens([ln], row.shape[0]):
+            if all(abs(x - center) > LEFTOVER_GAP for center in centers):
+                result.append(TextLine(text, ln.score, Rect(round(x) - 8, ln.box.top, 16, ln.box.height)))
+    return row, sorted(result, key=lambda ln: (ln.box.top, ln.box.left))
+
+
 # --- ícones ---
 
 
@@ -183,7 +248,8 @@ def value_tokens(lines: list[TextLine], height: int) -> list[tuple[float, str]]:
         if _center_y(line) < height * ICON_BAND or not line.text:
             continue
         size = len(line.text)
-        for match in _TOKEN.finditer(line.text):
+        # O OCR às vezes devolve o "x" das stacks maiúsculo.
+        for match in _TOKEN.finditer(line.text.replace("X", "x")):
             middle = (match.start() + match.end()) / 2
             tokens.append((line.box.left + line.box.width * middle / size, match.group()))
     return sorted(tokens)
@@ -635,7 +701,7 @@ class BuffReader:
         # A versão no tamanho de referência só é feita quando a imagem muda.
         row = None
         if self._detector.changed("buffs", image):
-            row, lines = normalize_row(image, self._engine.read_preprocessed(image), layout, game)
+            row, lines = read_row(self._engine, image, layout, game)
             self._read_row(row, lines, now)
         self._read_name(image if row is None else row, game, now)
         self._publish(self._views(now))
@@ -952,7 +1018,7 @@ def save_diagnostic(
     out.mkdir(parents=True, exist_ok=True)
     hud = grabber.capture_region(DIAGNOSTIC_REGION, game)
     row = grabber.capture_region(layout.row, game)
-    row, lines = normalize_row(row, engine.read_preprocessed(row), layout, game)
+    row, lines = read_row(engine, row, layout, game)
     name = grabber.capture_region(layout.name, game)
     scale = reference_scale(layout, game)
     mask = icon_mask(row).astype(np.uint8) * 255

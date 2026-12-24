@@ -112,6 +112,9 @@ class Engine:
     def read_preprocessed(self, image) -> list[TextLine]:
         return self.name if image.shape[:2] == self.name_shape else self.row
 
+    def read_line(self, image) -> tuple[str, float]:
+        return "", 0.0
+
     def read_text(self, image) -> str:
         return self.text
 

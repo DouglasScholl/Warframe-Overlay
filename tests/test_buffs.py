@@ -95,6 +95,9 @@ class FakeEngine:
         self.lines: list[TextLine] = []
         self.reads = 0
 
+    def read_line(self, image) -> tuple[str, float]:
+        return "", 0.0
+
     def read_text(self, image) -> str:
         return self.name_text
 
