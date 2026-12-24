@@ -26,9 +26,11 @@ Os painéis somem durante o combate e voltam após alguns segundos de calma. **C
 2. Instale. Não precisa de Python nem de administrador.
 3. Abra o **WF Overlay** pelo menu Iniciar. O ícone "WF" aparece na bandeja do sistema (talvez escondido na setinha **^**). Pelo botão direito do mouse no ícone você acessa Configurações, Buffs, a escolha de missão e a saída.
 
-**Atualizações:** ao abrir, o overlay verifica no GitHub, no máximo uma vez por dia, se saiu versão nova. Se houver, ele avisa na bandeja e mostra no menu do ícone a opção **Atualizar para vX**. Com um clique, ele baixa o instalador do Release, confere o SHA-256 publicado pelo GitHub, instala e abre de novo. Dá para desligar em **Configurações → Atualizações**.
+**Atualizações:** clique com o botão direito no ícone "WF" da bandeja e escolha **Procurar atualizações…**. Se houver versão nova, o overlay pergunta se você quer atualizar. Ao aceitar, ele baixa o instalador, instala e abre de novo sozinho, com suas preferências mantidas.
 
-Também há um `.zip` portátil: extraia e abra `WFOverlay.exe`. Preferências, cadastro de buffs e log ficam em `%LOCALAPPDATA%\wf-overlay`.
+Ele também procura sozinho ao abrir, no máximo uma vez por dia, e avisa na bandeja: clique no aviso para atualizar. Dá para desligar essa busca automática em **Configurações → Atualizações**. O instalador só roda se o SHA-256 conferir com o publicado pelo GitHub.
+
+Também há um `.zip` portátil: extraia e abra `WFOverlay.exe`. Ele avisa quando há versão nova, mas a troca é manual. Preferências, cadastro de buffs e log ficam em `%LOCALAPPDATA%\wf-overlay`.
 
 **Requisitos:** Windows, jogo **em inglês** e janela **borderless** ou **windowed**. As regiões de tela foram calibradas em 1440x900 (16:10); outras resoluções ainda não foram verificadas.
 
@@ -88,7 +90,7 @@ pytest
 
 ### Publicar uma versão
 
-Em **Actions → build-windows → Run workflow**, informe a versão (ex.: `0.2.0`). O workflow testa, gera o executável e o instalador, cria a tag e publica o Release. Em pull requests, o mesmo build roda e deixa os arquivos em "Artifacts".
+Em **Actions → build-windows → Run workflow**, informe a versão (ex.: `0.2.0`). A versão precisa ter o formato `X.Y.Z`. O workflow testa, gera o executável e o instalador, atualiza a última versão publicada para a nova num Windows de verdade, cria a tag e publica o Release. Quem já tem o overlay instalado passa a receber a oferta de atualização. Em pull requests, o mesmo build roda e deixa os arquivos em "Artifacts".
 
 ## Contribuindo
 

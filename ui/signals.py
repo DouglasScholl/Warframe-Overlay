@@ -22,8 +22,6 @@ class OverlaySignals(QObject):
     trade_offers_changed = Signal(object)  # OffersResult
     buffs_changed = Signal(list)  # list[BuffView]: vazio esconde o painel
     message = Signal(str)  # aviso para mostrar na bandeja (ex.: diagnóstico salvo)
-    update_found = Signal(object)  # core.updater.Update: versão nova no GitHub
-    update_ready = Signal(object)  # Path do instalador baixado e conferido
     combat_changed = Signal(bool)  # EE.log: entrou (True) ou saiu (False) de combate
     codex_index_changed = Signal(object, str)  # CodexIndex | None, aviso curto
     codex_card_changed = Signal(object)  # CardResult
