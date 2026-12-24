@@ -75,3 +75,13 @@ def test_uppercase_x_is_a_stack() -> None:
 def test_no_numbers_and_no_icons() -> None:
     assert values(Engine([], {}), blank(494, 63)) == []
     assert values(Engine([], {100: ("3,5", 0.99)}), scene(1)) == ["3,5"]
+
+
+def test_failed_cell_keeps_its_number_when_the_row_had_one_per_icon() -> None:
+    engine = Engine([line("19,3 7,8", 98, 40, 68)], {100: ("19,3", 0.99), 101: ("", 0.0)})
+    assert values(engine, scene(2)) == ["19,3", "7,8"]
+
+
+def test_failed_cell_does_not_get_a_piece_of_merged_numbers() -> None:
+    engine = Engine([line("x227,8", 98, 40, 68)], {100: ("x22", 0.99), 101: ("", 0.0)})
+    assert values(engine, scene(2)) == ["x22", ""]

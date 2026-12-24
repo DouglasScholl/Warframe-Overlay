@@ -147,6 +147,7 @@ def read_row(
         bottom = round(float(np.median([ln.box.top + ln.box.height for ln in numbers]))) + 1
     result = [ln for ln in lines if _center_y(ln) < band]
     used: set[int] = set()  # linhas da fileira já trocadas ou aproveitadas
+    solved: set[float] = set()  # ícones que já têm o seu número
     for i, center in enumerate(centers):
         left = max(center - CELL_HALF, (centers[i - 1] + center) / 2 if i else 0)
         right = min(center + CELL_HALF, (center + centers[i + 1]) / 2 if i + 1 < len(centers) else row.shape[1])
@@ -156,6 +157,7 @@ def read_row(
         ]
         if len(own) == 1 and _TOKEN.fullmatch(own[0][1].text.replace("X", "x")):
             used.add(own[0][0])
+            solved.add(center)
             result.append(own[0][1])
             continue
         cell = image[
@@ -173,15 +175,23 @@ def read_row(
             n for n, ln in enumerate(numbers)
             if ln.box.left < center < ln.box.left + ln.box.width
         )
+        solved.add(center)
         result.append(TextLine(text, score, Rect(round(left), top, round(right - left), bottom - top)))
     for n, ln in enumerate(numbers):
         if n not in used:
             result.append(ln)
             continue
-        # Ícone que a cor não acha (debuff, cenário azul) fica com o que a linha dizia dele.
-        for x, text in value_tokens([ln], row.shape[0]):
-            if all(abs(x - center) > LEFTOVER_GAP for center in centers):
-                result.append(TextLine(text, ln.score, Rect(round(x) - 8, ln.box.top, 16, ln.box.height)))
+        tokens = value_tokens([ln], row.shape[0])
+        under = [c for c in centers if ln.box.left < c < ln.box.left + ln.box.width]
+        if len(tokens) == len(under) and all(abs(x - c) <= SLOT_HALF for c, (x, _) in zip(under, tokens)):
+            # Um número por ícone: o que não foi lido sozinho fica com o da linha. Sem
+            # essa correspondência há números grudados, e um pedaço deles seria um erro.
+            tokens = [(c, text) for c, (_, text) in zip(under, tokens) if c not in solved]
+        else:  # ícone que a cor não acha (debuff, cenário azul): fica com o que a linha dizia
+            tokens = [(x, text) for x, text in tokens if all(abs(x - c) > LEFTOVER_GAP for c in centers)]
+        result += [
+            TextLine(text, ln.score, Rect(round(x) - 8, ln.box.top, 16, ln.box.height)) for x, text in tokens
+        ]
     return row, sorted(result, key=lambda ln: (ln.box.top, ln.box.left))
 
 
