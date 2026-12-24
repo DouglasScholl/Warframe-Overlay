@@ -15,7 +15,7 @@ import numpy as np
 
 from config import FULL_SCREEN, Region
 from core.buff_icons import hud_print, load_bank
-from core.buffs import AUTO_MARGIN, AUTO_SCORE, find_slots, normalize_row, read_name, reference_scale
+from core.buffs import AUTO_MARGIN, AUTO_SCORE, find_slots, read_name, read_row, reference_scale
 from core.calibration import Profile
 from core.game_window import Rect
 from core.market import MarketItems
@@ -120,8 +120,7 @@ def _marks(frame: CalibrationFrame, region: Region, boxes: list[Rect]) -> tuple[
 def _buffs(frame: CalibrationFrame, profile: Profile, engine: LineReader) -> Preview:
     layout = profile.buffs
     scale = reference_scale(layout, frame.rect)
-    crop = frame.crop(layout.row)
-    row, lines = normalize_row(crop, engine.read_preprocessed(crop), layout, frame.rect)
+    row, lines = read_row(engine, frame.crop(layout.row), layout, frame.rect)
     slots = find_slots(row, lines)
     if not slots:
         return Preview("buffs", False, "Nenhum buff encontrado. Contorne os ícones e os números, bem justo na altura.")

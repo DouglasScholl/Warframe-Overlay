@@ -156,8 +156,12 @@ class OcrEngine:
         Muito mais barato que read_lines; serve para faixas com um texto só,
         como o cabeçalho da tela.
         """
+        return self.read_line(image)[0]
+
+    def read_line(self, image: Image) -> tuple[str, float]:
+        """Como read_text, com a confiança da leitura (0 a 1)."""
         raw, _ = self._engine(preprocess(image, self.settings), use_det=False, use_cls=False)
-        return " ".join(str(item[0]) for item in raw or [])
+        return (str(raw[0][0]), float(raw[0][1])) if raw else ("", 0.0)
 
     def read_lines(self, image: Image) -> list[TextLine]:
         """Pré-processa a imagem e devolve as linhas de texto com posição."""
@@ -175,6 +179,8 @@ class LineReader(Protocol):
     def read_preprocessed(self, image: Image) -> list[TextLine]: ...
 
     def read_text(self, image: Image) -> str: ...
+
+    def read_line(self, image: Image) -> tuple[str, float]: ...
 
 
 class RegionGrabber(Protocol):
