@@ -10,7 +10,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from config import DEFAULT_CONFIG
+from config import DEFAULT_CONFIG, Region
+from core.calibration import Profile
 from core.game_window import Rect
 from core.market import ItemPrice, MarketItem, parse_items
 from core.ocr import Preprocess, TextLine
@@ -269,6 +270,20 @@ def test_reward_prices_stay_until_the_screen_leaves() -> None:
     h.tick()
     h.tick()
     assert h.rewards[-1] == []
+
+
+def test_recalibrating_moves_the_prices_already_shown() -> None:
+    h = Harness()
+    profiles = [Profile()]
+    h.reader._profile = lambda game: profiles[0]
+    h.engine.header = "VOID FISSURE/REWARDS"
+    h.engine.lines = ocr("ocr_rewards_print9.json")
+    h.tick()
+    before = h.rewards[-1][0]
+    profiles[0] = Profile({"rewards": Region(0.1, 0.5, 0.6, 0.055)})
+    h.tick(new_frame=False)
+    after = h.rewards[-1][0]
+    assert after.name == before.name and after.y > before.y and after.x < before.x
 
 
 def test_no_game_window_reads_nothing() -> None:

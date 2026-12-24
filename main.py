@@ -28,6 +28,7 @@ from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from config import DEFAULT_CONFIG, Config
 from core.buffs import BuffView
+from core.calibration import CALIBRATION_FILE, CalibrationStore
 from core.codex import CodexClient, CodexContext, CodexLookup
 from core.drops import DropTableLoader, default_cache_dir
 from core.eelog import EELogTail, MissionMatcher, MissionWatcher, ToggleMatcher, default_log_path
@@ -51,6 +52,7 @@ from core.worldstate import (
     WorldStatePoller,
 )
 from ui.buff_editor import BuffEditorWindow
+from ui.calibration import CalibrationController, CalibrationWindow
 from ui.codex import CodexWindow
 from ui.cursor import CursorTracker
 from ui.hotkey import GlobalHotkey
@@ -180,7 +182,11 @@ def start_mission_tracking(
 
 
 def start_screen_reading(
-    config: Config, signals: OverlaySignals, app: QApplication, client: MarketClient
+    config: Config,
+    signals: OverlaySignals,
+    app: QApplication,
+    client: MarketClient,
+    calibration: CalibrationStore,
 ) -> ScreenWorker:
     """Liga a leitura de tela: uma thread só, que lê conforme a tela do jogo."""
     cursor = CursorState()
@@ -212,6 +218,7 @@ def start_screen_reading(
         lambda note: signals.riven_note_changed.emit(f"⚠ {note}" if note else ""),
         on_buffs=signals.buffs_changed.emit if config.read_buffs else None,
         buff_folder=buff_folder(),
+        profile=calibration.profile,
     )
     app.aboutToQuit.connect(worker.stop)
     tracker.start()
@@ -327,7 +334,7 @@ def selftest() -> int:
 
     app = QApplication.instance() or QApplication(sys.argv[:1])
     app.setWindowIcon(make_icon())
-    windows = [OverlayWindow(), CodexWindow(), TradeWindow("{user} {item} {platinum}"), UpdateWindow()]
+    windows = [OverlayWindow(), CodexWindow(), TradeWindow("{user} {item} {platinum}"), UpdateWindow(), CalibrationWindow()]
     engine = OcrEngine()
     engine.read_preprocessed(np.zeros((32, 96, 3), np.uint8))
     for window in windows:
@@ -423,7 +430,10 @@ def main(argv: list[str] | None = None) -> int:
         app.aboutToQuit.connect(poller.stop)
         poller.start()
         market = MarketClient(default_cache_dir())  # um cliente só: limite de 3 req/s no total
-        screen = start_screen_reading(config, signals, app, market)
+        calibration = CalibrationStore(default_settings_path().parent / CALIBRATION_FILE)
+        screen = start_screen_reading(config, signals, app, market, calibration)
+        calibrator = CalibrationController(screen, calibration, signals.message.emit, parent=app)
+        tray.calibration_requested.connect(calibrator.start)
         buff_editor.set_on_saved(screen.reload_buffs)
         def diagnostic() -> None:
             signals.message.emit("Volte para o jogo: o HUD será capturado em 5 segundos.")
