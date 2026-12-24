@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from core.http import USER_AGENT, HttpError, http_get
+from core.http import USER_AGENT, HttpError, failure_text, http_get, tls_context
 
 log = logging.getLogger(__name__)
 
@@ -196,7 +196,7 @@ def check(repo: str, current: str, fetch: Callable[[str, float], bytes] = http_g
 
 def _stream(url: str, timeout: float = 60.0):
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    return urllib.request.urlopen(request, timeout=timeout)
+    return urllib.request.urlopen(request, timeout=timeout, context=tls_context())
 
 
 def clean_downloads(folder: Path) -> None:
@@ -242,7 +242,8 @@ def download(
         partial.replace(target)
     except (OSError, http.client.HTTPException) as exc:
         partial.unlink(missing_ok=True)
-        raise UpdateError("falha no download") from exc
+        log.warning("falha no download: %r", exc)
+        raise UpdateError(f"falha no download: {failure_text(exc)}") from exc
     except UpdateError:
         partial.unlink(missing_ok=True)
         raise

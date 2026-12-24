@@ -345,6 +345,11 @@ def selftest() -> int:
     if not len(load_bank()):
         print("selftest: ícones dos buffs não foram empacotados")
         return 1
+    from core.http import tls_context
+
+    if len(tls_context().get_ca_certs()) < 50:
+        print("selftest: certificados não foram empacotados")
+        return 1
     print(f"selftest ok (v{VERSION})")
     return 0
 
