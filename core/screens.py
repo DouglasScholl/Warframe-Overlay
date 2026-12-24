@@ -108,6 +108,7 @@ class ScreenReader:
         self._cards: tuple[RivenCard, ...] = ()
         self._shown: set[str] = set()  # rivens cuja nota está no painel
         self._reward_names: tuple[str, ...] = ()
+        self._reward_region: Region | None = None
         # Aviso do EE.log: True = tela de recompensa aberta, False = fechou,
         # None = sem aviso (vale o cabeçalho lido na tela).
         self.log_rewards: bool | None = None
@@ -226,6 +227,9 @@ class ScreenReader:
         self._rewards_at = now
         profile = self._profile(game)
         region = profile.box("rewards")
+        if region != self._reward_region:  # recalibrado: refaz as etiquetas no lugar novo
+            self._reward_region, self._reward_names = region, ()
+            self._detector.forget("rewards")
         lines = self._lines("rewards", region, game)
         if lines is None:
             return
