@@ -147,7 +147,7 @@ class CalibrationStore:
         if boxes:
             profiles[(width, height)] = Profile(boxes)
         data = {
-            f"{w}x{h}": {key: [round(v, 6) for v in (b.x, b.y, b.w, b.h)] for key, b in p.boxes.items()}
+            f"{w}x{h}": {key: [b.x, b.y, b.w, b.h] for key, b in p.boxes.items()}  # sem arredondar: x + w não pode passar de 1
             for (w, h), p in profiles.items()
         }
         self._path.parent.mkdir(parents=True, exist_ok=True)

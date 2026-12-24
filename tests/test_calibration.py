@@ -273,3 +273,11 @@ def test_cancel_and_default_change_nothing_on_disk(qapp, tmp_path: Path) -> None
     assert window.profile() == Profile()
     window.close()
     assert not worker.paused and "header" in store.profile(FULL_HD).boxes
+
+
+def test_box_touching_the_screen_edge_survives_a_restart(tmp_path: Path) -> None:
+    path = tmp_path / "calibration.json"
+    x = 27 / 1920
+    box = Region(x, 0.5, min(1893 / 1920, 1 - x), 0.5)
+    CalibrationStore(path).save(1920, 1080, Profile({"rewards": box}))
+    assert CalibrationStore(path).profile(FULL_HD).box("rewards") == box
