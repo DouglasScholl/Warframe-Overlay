@@ -1,6 +1,9 @@
 ; Instalador do WF Overlay (Inno Setup 6). Gerado pelo GitHub Actions.
 ; Instala na pasta do usuário, sem pedir administrador.
 ; Uso: ISCC /DAppVersion=1.2.3 packaging\installer.iss
+;
+; O atualizador das versões já instaladas depende deste arquivo (ver core/updater.py):
+; não mude o AppId, o OutputBaseFilename nem a reabertura no modo silencioso.
 
 #ifndef AppVersion
   #define AppVersion "0.0.0-dev"
@@ -31,6 +34,11 @@ Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; Flags: unchecked
 Name: "startup"; Description: "Abrir junto com o Windows"; Flags: unchecked
 
+[InstallDelete]
+; Bibliotecas da versão anterior: sem isto, as que saíram do pacote ficariam misturadas
+; com as novas. As preferências ficam em outra pasta (%LOCALAPPDATA%\wf-overlay).
+Type: filesandordirs; Name: "{app}\_internal"
+
 [Files]
 Source: "..\dist\WFOverlay\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
@@ -45,3 +53,15 @@ Name: "{userstartup}\WF Overlay"; Filename: "{app}\WFOverlay.exe"; Tasks: startu
 Filename: "{app}\WFOverlay.exe"; Description: "Abrir o WF Overlay agora"; Flags: nowait postinstall skipifsilent
 ; Atualização pelo próprio overlay (instalação silenciosa): reabre o programa no fim.
 Filename: "{app}\WFOverlay.exe"; Flags: nowait; Check: WizardSilent
+
+[Code]
+function SetEnvironmentVariable(Name, Value: String): Boolean;
+  external 'SetEnvironmentVariableW@kernel32.dll stdcall';
+
+{ Aberto pelo próprio overlay, o instalador herda as variáveis do PyInstaller da versão
+  antiga. Isto faz o overlay reaberto começar do zero, sem reaproveitar nada dela. }
+function InitializeSetup(): Boolean;
+begin
+  SetEnvironmentVariable('PYINSTALLER_RESET_ENVIRONMENT', '1');
+  Result := True;
+end;

@@ -35,6 +35,8 @@ from core.game_window import Rect, find_game_rect, to_logical
 from core.hover import CursorState
 from core.market import ItemPrice, MarketClient
 from core.trade import TradeLookup
+from core.updater import install_kind
+from core.version import VERSION
 from core.process import lower_priority
 from core.resources import ResourcesLoader
 from core.riven import RivenGrade, StatGrade
@@ -60,6 +62,7 @@ from ui.signals import OverlaySignals
 from ui.tracker import GameWindowTracker, qt_screens
 from ui.trade import TradeWindow
 from ui.tray import TrayIcon, make_icon
+from ui.update import UpdateController, UpdateWindow
 
 
 def locate_game(config: Config) -> Rect | None:
@@ -303,48 +306,14 @@ def setup_logging() -> None:
         logging.basicConfig(level=logging.INFO, format=fmt)
 
 
-def start_updates(config: Config, signals: OverlaySignals, tray: TrayIcon, app: QApplication) -> None:
-    """Procura versão nova (uma vez por dia) e instala quando o jogador pede pelo menu."""
-    from core import updater
-    from core.version import VERSION
-
-    folder = Path(default_settings_path()).parent
-    found: list = []
-
-    def on_found(update) -> None:
-        found[:] = [update]
-        tray.offer_update(update.version)
-        tray.showMessage(
-            "WF Overlay: versão nova",
-            f"A v{update.version} está disponível (você usa a v{VERSION}). "
-            "Clique com o botão direito no ícone WF e escolha \"Atualizar\".",
-            make_icon(),
-            10000,
-        )
-
-    def on_requested() -> None:
-        if not found:
-            return
-        tray.update_in_progress()
-        signals.message.emit(f"Baixando a v{found[0].version}… o overlay fecha sozinho para instalar.")
-        updater.UpdateDownloader(
-            found[0], folder / "updates", signals.update_ready.emit,
-            lambda error: (signals.message.emit(f"Atualização falhou: {error}"), signals.update_found.emit(found[0])),
-        ).start()
-
-    def on_ready(path) -> None:
-        try:
-            updater.run_installer(path)
-        except OSError as exc:
-            signals.message.emit(f"Atualização falhou: não abriu o instalador ({exc})")
-            tray.offer_update(found[0].version if found else "")
-            return
-        app.quit()
-
-    signals.update_found.connect(on_found)
-    signals.update_ready.connect(on_ready)
-    tray.update_requested.connect(on_requested)
-    updater.UpdateChecker(config.update_repo, VERSION, folder / updater.STATE_FILE, signals.update_found.emit).start()
+def start_updates(config: Config, tray: TrayIcon, app: QApplication, automatic: bool) -> UpdateController:
+    """Liga "Procurar atualizações…" ao menu; automatic = também consulta sozinho, 1x por dia."""
+    controller = UpdateController(
+        config.update_repo, VERSION, install_kind(), default_settings_path().parent, tray, app.quit, parent=app
+    )
+    tray.update_requested.connect(controller.check_now)
+    controller.start(automatic)
+    return controller
 
 
 def selftest() -> int:
@@ -358,14 +327,13 @@ def selftest() -> int:
 
     app = QApplication.instance() or QApplication(sys.argv[:1])
     app.setWindowIcon(make_icon())
-    windows = [OverlayWindow(), CodexWindow(), TradeWindow("{user} {item} {platinum}")]
+    windows = [OverlayWindow(), CodexWindow(), TradeWindow("{user} {item} {platinum}"), UpdateWindow()]
     engine = OcrEngine()
     engine.read_preprocessed(np.zeros((32, 96, 3), np.uint8))
     for window in windows:
         window.deleteLater()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     from core.buff_icons import load_bank
-    from core.version import VERSION
 
     if not len(load_bank()):
         print("selftest: ícones dos buffs não foram empacotados")
@@ -429,16 +397,14 @@ def main(argv: list[str] | None = None) -> int:
     tray.settings_requested.connect(settings_window.open)
     buff_editor = BuffEditorWindow(buff_folder(), lambda: None)
     tray.buffs_requested.connect(buff_editor.open)
-    signals.message.connect(lambda text: tray.showMessage("WF Overlay", text, make_icon(), 10000))
+    signals.message.connect(tray.notify)
     if QSystemTrayIcon.isSystemTrayAvailable():
         tray.show()
         if first_run and not demo:
-            tray.showMessage(
-                "WF Overlay rodando",
+            tray.notify(
                 "O ícone WF fica aqui na bandeja (talvez escondido na setinha ^). "
                 "Clique com o botão direito para configurações.",
-                make_icon(),
-                8000,
+                "WF Overlay rodando",
             )
     else:
         print("Bandeja do sistema indisponível: feche com Ctrl+C no terminal.")
@@ -471,10 +437,7 @@ def main(argv: list[str] | None = None) -> int:
             capture_windows.append(start_trade(config, signals, app, market))
         if config.codex_hotkey:
             capture_windows.append(start_codex(config, signals, app, market))
-    from core.updater import can_self_update
-
-    if not demo and settings.check_updates and can_self_update():
-        start_updates(config, signals, tray, app)
+    start_updates(config, tray, app, automatic=settings.check_updates and not demo)
     tracker.start()
     code = app.exec()
     # Fecha as janelas antes do QApplication sumir; se o coletor do Python as

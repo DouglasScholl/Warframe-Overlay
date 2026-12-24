@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import QObject, QRectF, Qt, Signal
 from PySide6.QtGui import (
     QAction,
@@ -86,9 +88,9 @@ class TrayIcon(QSystemTrayIcon):
         self.diagnostic_action = QAction("Salvar diagnóstico do HUD", self._menu)
         self.diagnostic_action.triggered.connect(self.diagnostic_requested)
         self._menu.addAction(self.diagnostic_action)
-        self.update_action = QAction("", self._menu)
+        self.update_action = QAction(self._menu)
         self.update_action.triggered.connect(self.update_requested)
-        self.update_action.setVisible(False)
+        self.offer_update("")
         self._menu.addAction(self.update_action)
         self._menu.addSeparator()
         self.quit_action = QAction("Sair", self._menu)
@@ -96,19 +98,31 @@ class TrayIcon(QSystemTrayIcon):
         self._menu.addAction(self.quit_action)
         self.setContextMenu(self._menu)
 
+        self._on_message_click: Callable[[], None] | None = None
+        self.messageClicked.connect(self._message_clicked)
         self.activated.connect(self._on_activated)
         overlay.user_visible_changed.connect(self._update_label)
         self._update_label(overlay.user_visible())
 
     def offer_update(self, version: str) -> None:
-        """Mostra "Atualizar para vX" no menu (some de novo com version vazio)."""
-        self.update_action.setText(f"Atualizar para v{version}" if version else "")
-        self.update_action.setVisible(bool(version))
-        self.update_action.setEnabled(bool(version))
+        """Com uma versão, o item do menu a anuncia; com "", volta a ser a busca."""
+        self.update_action.setText(
+            f"Atualizar para v{version}…" if version else "Procurar atualizações…"
+        )
 
-    def update_in_progress(self) -> None:
-        self.update_action.setText("Baixando atualização…")
-        self.update_action.setEnabled(False)
+    def notify(
+        self,
+        text: str,
+        title: str = "WF Overlay",
+        on_click: Callable[[], None] | None = None,
+    ) -> None:
+        """Aviso na bandeja. on_click vale só para este aviso."""
+        self._on_message_click = on_click
+        self.showMessage(title, text, make_icon(), 10000)
+
+    def _message_clicked(self) -> None:
+        if self._on_message_click is not None:
+            self._on_message_click()
 
     def _on_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
         if reason == QSystemTrayIcon.ActivationReason.Trigger:
