@@ -40,6 +40,19 @@ jobs:
       - name: Testes
         run: python -m pytest -q -p no:cacheprovider
 
+      - name: Certificados embutidos bastam para o atualizador?
+        shell: python
+        run: |
+          # Sem os certificados do Windows, como numa instalação nova que ainda não os baixou.
+          import ssl, urllib.request, certifi
+          context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+          context.load_verify_locations(certifi.where())
+          release = "https://github.com/DouglasScholl/Warframe-Overlay/releases/download/v0.1.14/WFOverlay-Setup-0.1.14.exe"
+          for url in ("https://api.github.com/", release):  # o segundo passa pelo servidor de arquivos
+              request = urllib.request.Request(url, headers={"User-Agent": "wf-overlay"})
+              with urllib.request.urlopen(request, timeout=30, context=context) as response:
+                  print(response.status, response.url.split("?")[0])
+
       - name: Versão
         id: version
         shell: bash
