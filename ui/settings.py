@@ -28,6 +28,7 @@ BEHAVIOR = (
     ("read_buffs", "Ler buffs"),
     ("hide_from_capture", "Esconder de prints e vídeos"),
 )
+DUCAT_LIMITS = (0, 5, 8, 10, 12, 15, 20)
 
 
 class SettingsWindow(CardWindow):
@@ -54,6 +55,15 @@ class SettingsWindow(CardWindow):
             box.toggled.connect(lambda checked, k=key: self._on_panel_toggled(k, checked))
             self.panel_boxes[key] = box
             left.addWidget(box)
+        left.addSpacing(self.px(18))
+        left.addWidget(self._section("Vender ou trocar com o Baro"))
+        self.ducats = Pick(self.k)
+        for limit in sorted({*DUCAT_LIMITS, settings.ducat_limit}):
+            self.ducats.addItem(f"100 ducats valem {limit} platinas" if limit else "Não comparar", limit)
+        self.ducats.setCurrentIndex(self.ducats.findData(settings.ducat_limit))
+        left.addWidget(self.ducats)
+        left.addSpacing(self.px(6))
+        left.addWidget(self.label("Na relíquia, avisa quando a peça rende mais em ducats.", "hint", wrap=True))
         left.addStretch(1)
 
         right = QVBoxLayout()
@@ -121,7 +131,7 @@ class SettingsWindow(CardWindow):
         footer = QHBoxLayout()
         footer.setSpacing(self.px(18))
         footer.addWidget(self.label(
-            "Painéis, avisos, resolução e prints mudam na hora. O resto vale ao abrir o overlay de novo.", "hint", wrap=True
+            "Painéis, avisos, ducats, resolução e prints mudam na hora. O resto vale ao abrir o overlay de novo.", "hint", wrap=True
         ), 1)
         footer.addWidget(self.button("Salvar", self.save, main=True))
         self.body.addLayout(footer)
@@ -144,6 +154,7 @@ class SettingsWindow(CardWindow):
             notices={key: box.isChecked() for key, box in self.notice_boxes.items()},
             **{name: box.isChecked() for name, box in self.behavior_boxes.items()},
             check_updates=self.updates_box.isChecked(),
+            ducat_limit=self.ducats.currentData(),
             resolution=self.resolution.currentData(),
             **{name: (edit.text().strip() or None) for name, edit in self.hotkey_edits.items()},
         )

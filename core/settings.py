@@ -29,6 +29,7 @@ PANELS: dict[str, str] = {
     "buffs": "Buffs ativos",
 }
 SETTINGS_FILE = "settings.json"
+DUCAT_LIMIT, MAX_DUCAT_LIMIT = 10, 100  # platinas por 100 ducats
 
 
 def default_settings_path() -> Path:
@@ -46,6 +47,7 @@ class UserSettings:
     read_buffs: bool = True
     hide_from_capture: bool = True
     check_updates: bool = True  # consulta o GitHub uma vez por dia ao abrir
+    ducat_limit: int = DUCAT_LIMIT  # platinas que 100 ducats valem; 0 = não comparar
     resolution: str = ""  # resolução do jogo ("1920x1080"); "" = o tamanho da janela
     toggle_hotkey: str | None = "Ctrl+Shift+O"
     trade_hotkey: str | None = "Ctrl+Shift+M"
@@ -108,6 +110,9 @@ def load_settings(path: Path) -> UserSettings:
     for name in ("toggle_hotkey", "trade_hotkey", "codex_hotkey"):
         if name in raw:
             setattr(settings, name, _hotkey(raw[name], getattr(settings, name)))
+    limit = raw.get("ducat_limit")
+    if isinstance(limit, int) and not isinstance(limit, bool) and 0 <= limit <= MAX_DUCAT_LIMIT:
+        settings.ducat_limit = limit
     if raw.get("resolution") in RESOLUTIONS:
         settings.resolution = raw["resolution"]
     if settings.validate() is not None:

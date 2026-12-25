@@ -55,8 +55,8 @@ def test_platinum_has_no_cents() -> None:
 @pytest.mark.parametrize(
     ("sales", "text"),
     [
-        (Sales(11, 231), "costuma sair por 11, 33 por dia"),
-        (Sales(40, 3), "costuma sair por 40, 3 na semana"),
+        (Sales(11, 231), "costuma sair por 11 (33 por dia)"),
+        (Sales(40, 3), "costuma sair por 40 (3 na semana)"),
         (Sales(None, 0), "ninguém comprou na semana"),
     ],
 )

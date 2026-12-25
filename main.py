@@ -486,6 +486,7 @@ def main(argv: list[str] | None = None) -> int:
     preferences = Preferences(settings, settings_path)
     watcher = NoticeWatcher(settings.notices, settings.fissures)
     overlay.fissures.set_filter(settings.fissures)
+    overlay.rewards.set_ducat_limit(settings.ducat_limit)
     fissures_window = FissuresWindow(settings.fissures)
     signals.fissures_changed.connect(lambda found: fissures_window.set_fissures(found, datetime.now(UTC)))
 
@@ -500,6 +501,7 @@ def main(argv: list[str] | None = None) -> int:
         locator.resolution = new.resolution
         shield.set_hide(new.hide_from_capture and not demo)
         watcher.enabled = new.notices
+        overlay.rewards.set_ducat_limit(new.ducat_limit)
         preferences.save(new)
 
     settings_window.saved.connect(on_saved)

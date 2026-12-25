@@ -43,7 +43,7 @@ class Sales:
     def text(self) -> str:
         if self.median is None:
             return "ninguém comprou na semana"
-        return f"costuma sair por {self.median}, {self.pace}"
+        return f"costuma sair por {self.median} ({self.pace})"  # com vírgula pareceria centavos
 
 
 def parse_statistics(body: bytes) -> list[DaySales]:

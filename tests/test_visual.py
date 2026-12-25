@@ -17,7 +17,6 @@ from ui import hud, theme
 from ui.images import ImageStore
 from ui.overlay import READ_BOTTOM, OverlayWindow
 from ui.panels import buff_icon, buff_row, seconds_of
-from ui.rewards import best_price
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -119,14 +118,6 @@ def test_ring_is_full_at_the_longest_time_seen(qapp) -> None:
     assert fractions == [1.0, 0.5, 1.0]
 
 
-def test_best_reward_stands_out_only_when_there_is_one() -> None:
-    def tags(*prices: int | None) -> list[RewardTag]:
-        return [RewardTag("x", ItemPrice("x", price), 15, 0.5, 0.5) for price in prices]
-
-    assert best_price(tags(3, 12, None)) == 12
-    assert best_price(tags(3, 3)) is None and best_price(tags(3)) is None and best_price(tags(None, None)) is None
-
-
 def test_image_store_asks_once_and_tells_when_it_arrives(qapp, tmp_path: Path) -> None:
     store, asked, changed = ImageStore(), [], []
     store.wanted.connect(asked.append)
@@ -169,6 +160,6 @@ def test_price_panel_says_the_lowest_offer_and_what_people_pay(qapp) -> None:
     panel.update_price(ItemPrice("Ash Prime Systems Blueprint", 14))
     assert panel.text().endswith("Ash Prime Systems Blueprint · 14p")
     panel.update_price(ItemPrice("Ash Prime Systems Blueprint", 14, sales=Sales(11, 231)))
-    assert "14p · costuma sair por 11, 33 por dia" in panel.text()
+    assert "14p · costuma sair por 11 (33 por dia)" in panel.text()
     panel.update_price(ItemPrice("Ash Prime Systems Blueprint", None, sales=Sales(11, 231)))
     assert "sem vendedor online" in panel.text() and "costuma sair por 11" in panel.text()

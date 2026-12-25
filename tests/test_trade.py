@@ -105,7 +105,7 @@ def test_window_flow_search_choose_and_copy(qapp) -> None:
 
     offers = (SellOffer("Player0", 70, 2, 10, True), SellOffer("Player1", 75, 1, 10, False))
     window.show_offers(OffersResult(FLOW, 10, offers, tax=1000000, sales=Sales(85, 349)))
-    assert window.sales_text() == "Costuma sair por 85, 50 por dia"
+    assert window.sales_text() == "Costuma sair por 85 (50 por dia)"
     assert window.tax_text() == "Taxa de troca: 1.000.000 créditos"
     assert window.offer_texts() == [
         "70p · Player0 · x2 · R10",
