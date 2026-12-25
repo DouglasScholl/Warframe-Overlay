@@ -16,6 +16,7 @@ from core.sales import Sales
 from core.screens import RewardTag
 from ui import hud, theme
 from ui.images import ImageStore
+from ui.signals import OverlaySignals
 from ui.overlay import READ_BOTTOM, OverlayWindow
 from ui.panels import buff_icon, buff_row, seconds_of
 
@@ -199,6 +200,19 @@ def test_ring_is_full_at_the_longest_time_seen(qapp) -> None:
         panel.update_buffs([BuffView("A", duration=time)])
         fractions.append(panel._blocks[0].fraction)
     assert fractions == [1.0, 0.5, 1.0]
+
+
+def test_buffs_on_screen_without_a_name_do_not_leave_the_panel_empty(qapp) -> None:
+    signals, overlay = OverlaySignals(), OverlayWindow()
+    overlay.connect_signals(signals)
+    assert overlay.buffs.isHidden()
+    signals.buffs_unnamed_changed.emit(4)
+    assert overlay.buffs.text() == "4 buffs na tela, ainda sem nome" and not overlay.buffs.isHidden()
+    signals.buffs_changed.emit([BuffView("Arcane Battery", amount="244")])
+    assert "Arcane Battery" in overlay.buffs.text() and "sem nome" not in overlay.buffs.text()
+    signals.buffs_changed.emit([])
+    signals.buffs_unnamed_changed.emit(0)
+    assert overlay.buffs.isHidden()
 
 
 def test_image_store_asks_once_and_tells_when_it_arrives(qapp, tmp_path: Path) -> None:

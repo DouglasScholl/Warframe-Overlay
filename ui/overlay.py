@@ -224,6 +224,7 @@ class OverlayWindow(QWidget):
         signals.world_note_changed.connect(self.cycles.set_note)
         signals.combat_changed.connect(self.set_combat)
         signals.buffs_changed.connect(self.buffs.update_buffs)
+        signals.buffs_unnamed_changed.connect(self.buffs.set_unnamed)
 
     @Slot(object)
     def set_game_rect(self, rect: Rect | None) -> None:

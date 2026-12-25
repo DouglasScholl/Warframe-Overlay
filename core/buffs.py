@@ -26,7 +26,9 @@ from pathlib import Path
 
 import numpy as np
 
-from core.buff_hud import INFINITE, HudReading, HudSlot, icon_cell, is_buff_value, name_strip, read_hud
+from config import Region
+from core.buff_hud import INFINITE, HudReading, HudSlot, icon_cell, is_buff_value, name_strip
+from core.buff_search import Sight, look, search
 from core.calibration import BuffLayout
 from core.game_window import Rect
 from core.hud_color import ColorLearner, drawing_color
@@ -50,6 +52,8 @@ AUTO_SCORE = 0.85  # buff entra sozinho, sem nome, só com essa semelhança...
 AUTO_MARGIN = 0.12  # ...e essa folga para o 2º buff do banco (falsos nos prints: até 0,83 / 0,11)
 TIME_SLACK = 1.5  # s: duas leituras fora do previsto que diferem até isso contam a mesma história
 READ_INTERVAL = 0.5  # s entre leituras; o tempo mostrado é contado pelo relógio
+SEARCH_INTERVAL = 3.0  # s entre procuras da fileira, enquanto o tamanho do HUD não estiver confirmado
+UNNAMED_AFTER = 4.0  # s com ícones e nenhum nome até avisar (o jogo escreve o nome no começo)
 JITTER = 0.3  # s: diferença de tempo que é só atraso da leitura
 BLANKS_TO_CLEAR = 6  # leituras sem número até a linha perder stacks/duração
 MISSES_TO_END = 6  # leituras seguidas sem o ícone até o buff contar como acabado
@@ -445,6 +449,8 @@ class BuffReader:
 
     on_buffs recebe a lista quando ela muda; lista vazia = nenhum buff lido.
     save_sample(nome, imagem da fileira, imagem do nome) guarda amostras para calibrar.
+    on_unnamed recebe quantos buffs estão na tela sem que nenhum tenha sido reconhecido;
+    0 = nenhum, ou já há algum com nome.
     """
 
     def __init__(
@@ -458,9 +464,15 @@ class BuffReader:
         save_sample: Callable[[str, Image, Image], None] | None = None,
         icons: IconBank | None = None,
         layout: Callable[[Rect], BuffLayout] = lambda game: BuffLayout(),
+        on_unnamed: Callable[[int], None] = lambda count: None,
     ) -> None:
         self._layout_for = layout
-        self._layout: BuffLayout | None = None
+        self._place: tuple[BuffLayout, int, int] | None = None  # caixa e tamanho da janela em uso
+        self._found: BuffLayout | None = None  # onde a fileira foi achada, com o tamanho medido
+        self._searched_at = float("-inf")
+        self._on_unnamed = on_unnamed
+        self._told_unnamed = 0  # o que on_unnamed recebeu por último
+        self._unnamed: tuple[float, float] | None = None  # desde quando, e até quando, só há buffs sem nome
         self._grabber = grabber
         # Impressões dos ícones do WFCD (arcanos e habilidades); None = as do programa.
         self._bank = load_bank() if icons is None else icons
@@ -505,7 +517,9 @@ class BuffReader:
         self._last_name = None
         self._detector.forget("buffs")
         self._name_at = float("-inf")
+        self._unnamed = None
         self._publish([])
+        self._tell_unnamed(0)
 
     def reset(self) -> None:
         self.clear()
@@ -532,17 +546,60 @@ class BuffReader:
             return
         self._at = now
         layout = self._layout_for(game)
-        if self._layout is not None and layout != self._layout:
-            self.clear()  # recalibrado: as posições guardadas não valem mais
-        self._layout = layout
+        place = (layout, game.width, game.height)
+        if self._place is not None and place != self._place:
+            self.clear()  # recalibrado, ou janela de outro tamanho: as posições guardadas não valem mais
+            self._found, self._searched_at = None, float("-inf")
+        self._place = place
+        layout = self._found or layout
         image = self._grabber.capture_region(layout.region(game), game)
+        sight = None
         if self._detector.changed("buffs", image):
-            scale = layout.scale(game)
-            reading = read_hud(self._engine, image, scale, self._hud.color)
-            self._learn_color(image, scale, reading)
-            self._read_row(reading.slots, now)
-            self._read_name(image, scale, reading, now)
+            sight = self._look(game, layout, image, now)
+            self._learn_color(sight.image, sight.scale, sight.reading)
+            self._read_row(sight.reading.slots, now)
+            self._read_name(sight.image, sight.scale, sight.reading, now)
         self._publish(self._views(now))
+        if sight is not None:
+            self._watch_unnamed(sight.read, now)
+
+    def _look(self, game: Rect, layout: BuffLayout, image: Image, now: float) -> Sight:
+        """Lê a fileira; se o tamanho do HUD não estiver confirmado, procura de tempos em tempos."""
+
+        def capture(region: Region) -> Image:
+            return self._grabber.capture_region(region, game)
+
+        sight = look(lambda region: image, self._engine, game, layout, self._hud.color)
+        if sight.sure or now - self._searched_at < SEARCH_INTERVAL:
+            return sight
+        self._searched_at = now
+        found = search(capture, self._engine, game, sight, self._hud.color)
+        if found is not sight and found.layout != self._found:
+            self._found = found.layout
+            self._row = []  # as posições guardadas eram de outra escala
+            log.info(
+                "buffs: fileira achada com %d ícones, HUD em %.2f%s", found.read, found.scale,
+                "" if found.layout.box == layout.box else ", fora da caixa calibrada",
+            )
+        return found
+
+    def _watch_unnamed(self, read: int, now: float) -> None:
+        """Conta quantos buffs são lidos sem nenhum nome: o painel vazio não pode parecer defeito."""
+        if any(item.active for item in self._tracked):
+            self._unnamed = None
+        elif read:
+            self._unnamed = (self._unnamed[0] if self._unnamed else now, now)
+        elif self._unnamed and now - self._unnamed[1] > UNNAMED_AFTER:
+            self._unnamed = None
+        if self._unnamed is None:
+            self._tell_unnamed(0)
+        elif read and now - self._unnamed[0] >= UNNAMED_AFTER:
+            self._tell_unnamed(read)
+
+    def _tell_unnamed(self, count: int) -> None:
+        if count != self._told_unnamed:
+            self._told_unnamed = count
+            self._on_unnamed(count)
 
     def _learn_color(self, image: Image, scale: float, reading: HudReading) -> None:
         """Números de buff sem nenhum ícone na cor conhecida: aprende a cor do que está acima deles.
@@ -854,9 +911,14 @@ def save_diagnostic(
 
     out = folder / time.strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
-    region, scale = layout.region(game), layout.scale(game)
-    hud = grabber.capture_region(region, game)
-    reading = read_hud(engine, hud, scale)
+
+    def capture(region: Region) -> Image:
+        return grabber.capture_region(region, game)
+
+    sight = look(capture, engine, game, layout)
+    if not sight.sure:
+        sight = search(capture, engine, game, sight)
+    region, scale, hud, reading = sight.layout.region(game), sight.scale, sight.image, sight.reading
     name = name_strip(hud, scale, reading)
     for file, image in (("hud.png", hud), ("name.png", name[0] if name else None)):
         if image is not None and not cv2.imwrite(str(out / file), image):
@@ -866,6 +928,7 @@ def save_diagnostic(
         "game": [game.left, game.top, game.width, game.height],
         "region": [region.x, region.y, region.w, region.h],
         "scale": round(scale, 3),
+        "calibrated_box": [layout.box.x, layout.box.y, layout.box.w, layout.box.h],
         "buffs": [
             {"row": s.row, "x": round(s.x), "y": round(s.y), "value": s.value, "badge": s.badge,
              "color": drawing_color(icon_cell(hud, scale, s)), "guesses": _icon_guesses(bank, s)}

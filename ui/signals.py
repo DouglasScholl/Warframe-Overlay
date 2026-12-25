@@ -23,6 +23,7 @@ class OverlaySignals(QObject):
     trade_items_changed = Signal(object, str)  # MarketItems | None, aviso curto
     trade_offers_changed = Signal(object)  # OffersResult
     buffs_changed = Signal(list)  # list[BuffView]: vazio esconde o painel
+    buffs_unnamed_changed = Signal(int)  # buffs na tela sem nenhum reconhecido; 0 = nada a avisar
     message = Signal(str)  # aviso para mostrar na bandeja (ex.: diagnóstico salvo)
     combat_changed = Signal(bool)  # EE.log: entrou (True) ou saiu (False) de combate
     codex_index_changed = Signal(object, str)  # CodexIndex | None, aviso curto

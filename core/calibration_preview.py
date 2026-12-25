@@ -14,8 +14,9 @@ from pathlib import Path
 import numpy as np
 
 from config import FULL_SCREEN, Region
-from core.buff_hud import name_strip, read_hud
+from core.buff_hud import name_strip
 from core.buff_icons import hud_print, load_bank
+from core.buff_search import look, search
 from core.buffs import AUTO_MARGIN, AUTO_SCORE, read_name
 from core.calibration import BUFF_BOX_PX, Profile
 from core.game_window import Rect
@@ -119,20 +120,22 @@ def _marks(frame: CalibrationFrame, region: Region, boxes: list[Rect]) -> tuple[
 
 
 def _buffs(frame: CalibrationFrame, profile: Profile, engine: LineReader) -> Preview:
-    layout = profile.buffs
-    region, scale = layout.region(frame.rect), layout.scale(frame.rect)
-    image = frame.crop(region)
-    reading = read_hud(engine, image, scale)
+    sight = look(frame.crop, engine, frame.rect, profile.buffs)
+    if not sight.sure:
+        sight = search(frame.crop, engine, frame.rect, sight)
+    region, scale, image, reading = sight.layout.region(frame.rect), sight.scale, sight.image, sight.reading
     slots = reading.slots
     if not slots:
-        return Preview("buffs", False, "Nenhum buff encontrado. Contorne um ícone e o número dele, bem justo na altura.")
+        return Preview("buffs", False, "Nenhum buff neste print. Capture de novo em missão, com alguns ativos.")
     bank = load_bank()
     known = []
     for slot in slots:
         guess = bank.guess(hud_print(slot.drawing)) if slot.drawing is not None else None
         if guess and guess.score >= AUTO_SCORE and guess.margin >= AUTO_MARGIN:
             known.append(guess.name)
-    parts = [f"{len(slots)} ícone{'s' if len(slots) > 1 else ''}"]
+    outside = sight.layout.box != profile.box("buffs")
+    parts = ["Fora da caixa, na área padrão"] if outside else []
+    parts += [f"{len(slots)} ícone{'s' if len(slots) > 1 else ''}"]
     parts.append("números: " + "  ".join(slot.value for slot in slots if slot.value))
     if known:
         parts.append("reconhecidos: " + ", ".join(known))

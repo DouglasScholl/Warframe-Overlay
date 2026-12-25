@@ -288,6 +288,7 @@ class ScreenWorker(threading.Thread):
         on_note: Callable[[str], None],
         tick_seconds: float = 0.5,
         on_buffs: Callable[[list[BuffView]], None] | None = None,
+        on_unnamed: Callable[[int], None] = lambda count: None,
         buff_folder: Path | None = None,
         engine_factory: Callable[[], LineReader] = OcrEngine,
         grabber_factory: Callable[[], RegionGrabber] = ScreenGrabber,
@@ -311,6 +312,7 @@ class ScreenWorker(threading.Thread):
         self._stop_event = threading.Event()
         self._log_rewards: bool | None = None
         self._on_buffs = on_buffs
+        self._on_unnamed = on_unnamed
         self._buff_folder = buff_folder
         self._diagnostic: tuple[float, Callable[[str], None]] | None = None
         self._reset_buffs = False
@@ -415,7 +417,7 @@ class ScreenWorker(threading.Thread):
             buffs = BuffReader(
                 grabber, engine, Registry(with_limits(read_effects_table(self._buff_folder / EFFECTS_FILE))),
                 self._on_buffs, save_sample=sample_saver(self._buff_folder / "samples"),
-                layout=lambda game: self._profile(game).buffs,
+                layout=lambda game: self._profile(game).buffs, on_unnamed=self._on_unnamed,
             )
         reader = ScreenReader(
             self._config, grabber, engine, self._locate, self._cursor,

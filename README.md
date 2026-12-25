@@ -35,6 +35,8 @@ O anel mostra quanto falta, e o número grande, quanto o buff está dando. Nos �
 
 - Arcanos e habilidades são reconhecidos pelo desenho do ícone. Mods e focus, pelo nome que o jogo escreve quando o buff entra.
 - Se você trocou a cor do HUD no jogo, o overlay aprende a cor sozinho em um ou dois segundos de buffs com tempo ou stacks na tela.
+- O tamanho do HUD é medido pelos próprios ícones, a partir de dois buffs na tela.
+- Se há buffs na tela e nenhum foi reconhecido, o painel avisa quantos são, em vez de ficar vazio.
 - Pode abrir o overlay no meio da missão: ele acha a missão em andamento no `EE.log`.
 - O tempo é contado pelo próprio overlay, e buff sem prazo aparece com ∞. O anel mede pelo maior tempo já visto.
 - Cada buff fica sempre na mesma linha, e quando acaba a linha se apaga. A cor de alerta marca só debuffs e o que está nos últimos 3 segundos.
@@ -178,14 +180,14 @@ Se ele não acertar (por exemplo, com faixas pretas em volta da imagem), escolha
 <details>
 <summary><b>Calibrar a leitura da tela</b></summary>
 
-Só é preciso se, mesmo com a resolução certa, buffs, rivens ou preços não aparecem (ultrawide ou escala de HUD diferente):
+Só é preciso se, mesmo com a resolução certa, buffs, rivens ou preços não aparecem:
 
 1. No jogo, deixe na tela o que quer ajustar. Para buffs, esteja em missão com alguns ativos.
 2. No menu da bandeja, escolha **Calibrar leitura** e volte ao jogo. A captura acontece em 5 segundos. Também dá para usar um print salvo da tela inteira, no botão **Abrir print…**.
 3. Escolha a área e ajuste a caixa branca com o mouse ou com as setas. O overlay mostra na hora o que conseguiu ler.
 4. Clique em **Salvar**. Vale na hora, e cada resolução guarda o seu ajuste.
 
-Nos buffs, a altura da caixa deve ser a de **um** ícone com o número dele, bem justa: dela sai a escala da leitura. A fileira é inclinada, então os outros ícones podem passar da caixa. A calibração trabalha sobre a imagem parada e não interage com o jogo.
+Nos buffs, a caixa só diz onde olhar, e não precisa ser justa: o overlay mede o tamanho do HUD pela distância entre os ícones. Se a caixa não pegar nenhum buff, ele procura na área padrão. A calibração trabalha sobre a imagem parada e não interage com o jogo.
 
 </details>
 

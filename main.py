@@ -222,6 +222,7 @@ def start_mission_tracking(
             on_reward_screen(is_open)
 
     def on_mission(mission: str) -> None:
+        logging.getLogger(__name__).info("EE.log: %s", "missão começou" if mission else "fora de missão")
         if not mission:
             signals.combat_changed.emit(False)  # voltou para a nave
         if on_new_mission is not None:
@@ -300,6 +301,7 @@ def start_screen_reading(
         signals.price_changed.emit,
         lambda note: signals.riven_note_changed.emit(note or ""),
         on_buffs=signals.buffs_changed.emit if config.read_buffs else None,
+        on_unnamed=signals.buffs_unnamed_changed.emit,
         buff_folder=buff_folder(),
         profile=calibration.profile,
     )
