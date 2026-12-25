@@ -35,6 +35,8 @@ Se algo pedir mudança, avise e espere a decisão.
 
 Avaliador de riven, preço no warframe.market, drops do mapa atual, ciclos do mundo e Baro Ki'Teer. O resto fica para depois.
 
+Depois do MVP entraram, a pedido do dono do projeto: fendas do Void e avisos no canto da tela (2026-12-25).
+
 ## Arquitetura
 
 Três fontes de leitura (tela, EE.log, APIs públicas) alimentam os módulos do core; cada módulo vira um painel na interface. A interface só exibe: não faz OCR nem chamadas de rede. Nenhum dado volta para o jogo.

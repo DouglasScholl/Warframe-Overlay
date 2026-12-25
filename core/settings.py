@@ -1,7 +1,7 @@
 """Preferências do jogador, num settings.json na pasta do overlay.
 
-Ficam aqui só as escolhas feitas na tela de configurações: quais painéis
-aparecem, comportamento em missão e atalhos. O resto continua em config.py.
+Ficam aqui só as escolhas feitas nas janelas: quais painéis e avisos aparecem,
+o filtro das fendas, comportamento em missão e atalhos. O resto continua em config.py.
 Arquivo ausente ou inválido = valores padrão; nunca derruba o programa.
 """
 
@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass, field, fields, replace
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 from config import Config
+from core.fissures import FissureFilter, filter_from
 from core.game_window import RESOLUTIONS
+from core.notices import NOTICES
 
 # Painéis que o jogador pode ligar ou desligar: chave -> nome na tela.
 PANELS: dict[str, str] = {
@@ -21,6 +23,7 @@ PANELS: dict[str, str] = {
     "market": "Preço sob o cursor",
     "rewards": "Preços das relíquias",
     "drops": "Recursos do mapa",
+    "fissures": "Fendas do Void",
     "cycles": "Ciclos do mundo",
     "baro": "Baro Ki'Teer",
     "buffs": "Buffs ativos",
@@ -37,6 +40,8 @@ def default_settings_path() -> Path:
 @dataclass
 class UserSettings:
     panels: dict[str, bool] = field(default_factory=lambda: {key: True for key in PANELS})
+    notices: dict[str, bool] = field(default_factory=lambda: {key: True for key in NOTICES})
+    fissures: FissureFilter = FissureFilter()
     hide_in_combat: bool = True
     read_buffs: bool = True
     hide_from_capture: bool = True
@@ -92,11 +97,11 @@ def load_settings(path: Path) -> UserSettings:
         return settings
     if not isinstance(raw, dict):
         return settings
-    panels = raw.get("panels")
-    if isinstance(panels, dict):
-        for key in PANELS:
-            if isinstance(panels.get(key), bool):
-                settings.panels[key] = panels[key]
+    for name in ("panels", "notices"):
+        saved, current = raw.get(name), getattr(settings, name)
+        if isinstance(saved, dict):
+            current.update({key: saved[key] for key in current if isinstance(saved.get(key), bool)})
+    settings.fissures = filter_from(raw.get("fissures"))
     for name in ("hide_in_combat", "read_buffs", "hide_from_capture", "check_updates"):
         if isinstance(raw.get(name), bool):
             setattr(settings, name, raw[name])
@@ -114,8 +119,7 @@ def load_settings(path: Path) -> UserSettings:
 
 def save_settings(settings: UserSettings, path: Path) -> None:
     """Grava de forma atômica. Levanta OSError se não conseguir."""
-    data = {f.name: getattr(settings, f.name) for f in fields(settings)}
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".tmp")
-    temp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    temp.write_text(json.dumps(asdict(settings), indent=2, ensure_ascii=False), encoding="utf-8")
     temp.replace(path)

@@ -59,6 +59,20 @@ class ScreenInfo:
     scale: float
 
 
+def is_game_running(title: str) -> bool:
+    """A janela do jogo existe, mesmo minimizada (quando find_game_rect não acha nada)."""
+    if sys.platform != "win32":
+        return False
+
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+    user32.FindWindowW.restype = wintypes.HWND
+    return bool(user32.FindWindowW(None, title))
+
+
 def find_game_rect(title: str) -> Rect | None:
     """Área cliente da janela do jogo em pixels nativos da tela.
 

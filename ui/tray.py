@@ -60,6 +60,7 @@ class TrayIcon(QSystemTrayIcon):
     diagnostic_requested = Signal()
     calibration_requested = Signal()
     buffs_requested = Signal()
+    fissures_requested = Signal()
     update_requested = Signal()
 
     def __init__(self, overlay: OverlayWindow, parent: QObject | None = None) -> None:
@@ -85,6 +86,7 @@ class TrayIcon(QSystemTrayIcon):
 
         self.toggle_action = add("eye", "", overlay.toggle)
         self.pick_mission_action = add("pin", "Escolher missão", self.pick_mission_requested.emit)
+        self.fissures_action = add("fissure", "Fendas do Void", self.fissures_requested.emit)
         self.settings_action = add("gear", "Configurações", self.settings_requested.emit)
         self.buffs_action = add("buff", "Meus buffs", self.buffs_requested.emit)
         self.calibration_action = add("calibrate", "Calibrar leitura", self.calibration_requested.emit)

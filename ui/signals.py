@@ -17,7 +17,9 @@ class OverlaySignals(QObject):
     drops_note_changed = Signal(str)  # aviso curto de mapa/drops; "" limpa
     cycles_changed = Signal(list)  # list[WorldCycle]
     baro_changed = Signal(object)  # BaroStatus | None
-    world_note_changed = Signal(str)  # aviso curto de ciclos/Baro; "" limpa
+    fissures_changed = Signal(list)  # list[Fissure]: todas; o painel aplica o filtro
+    notice = Signal(object)  # Notice: aparece no canto por alguns segundos
+    world_note_changed = Signal(str)  # aviso curto de ciclos/Baro/fendas; "" limpa
     trade_items_changed = Signal(object, str)  # MarketItems | None, aviso curto
     trade_offers_changed = Signal(object)  # OffersResult
     buffs_changed = Signal(list)  # list[BuffView]: vazio esconde o painel

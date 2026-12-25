@@ -8,6 +8,8 @@ Overlay passivo para **Warframe** no Windows. Ele lê a tela, o `EE.log` e dados
 
 - **Buffs em missão**: os buffs ativos, com nome, o que aumentam, stacks, tempo e o bônus em destaque. Um anel em volta do ícone mostra quanto falta, medido pelo maior tempo já visto.
   - Arcanos e habilidades são reconhecidos pelo desenho do ícone.
+  - Se você trocou a cor do HUD no jogo, o overlay aprende a cor sozinho em um ou dois segundos de buffs na tela.
+  - Pode abrir o overlay no meio da missão: ele acha a missão em andamento no `EE.log`.
   - Mods e focus são reconhecidos pelo nome que o jogo escreve quando o buff entra.
   - O tempo é contado pelo próprio overlay, e buff sem prazo aparece com ∞.
   - Só entram os seus: os do companheiro e do esquadrão, menores e logo abaixo, são ignorados.
@@ -16,6 +18,8 @@ Overlay passivo para **Warframe** no Windows. Ele lê a tela, o `EE.log` e dados
 - **Recompensas de relíquia**: preço no warframe.market e ducats embaixo de cada item; o mais valioso vem num círculo branco.
 - **Mapa atual**: recursos do planeta e do nó, lidos do `EE.log`. Também dá para escolher a missão à mão, numa busca.
 - **Ciclos do mundo** (Cetus, Vallis, Cambion, Zariman, Duviri) e **Baro Ki'Teer** (local, horário e itens à venda).
+- **Fendas do Void**: fora de missão, as quatro que duram mais. Em **Fendas do Void**, no menu da bandeja, você vê todas e filtra por relíquia, missão, Steel Path e tempestade.
+- **Avisos**: no canto superior direito, por 8 segundos, quando o Baro chega, quando anoitece em Cetus e, se você marcar na janela das fendas, quando abre uma do seu filtro. Em combate eles esperam a calma. Dá para desligar em **Configurações**.
 - **Consulta de compra** (Ctrl+Shift+M): vendedores online mais baratos no warframe.market e a taxa de troca. Clique num vendedor para copiar a mensagem e cole no chat do jogo. Só consulta: nada é anunciado nem comprado pelo programa.
 - **Codex** (Ctrl+Shift+I): ficha de armas, warframes, mods, arcanos, relíquias, recursos, inimigos e missões, com foto, peças, onde conseguir e preço.
 

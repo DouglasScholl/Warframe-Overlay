@@ -12,6 +12,8 @@ O WF Overlay é um overlay passivo para Warframe: lê a tela e dados públicos, 
 
 O que não está nessa lista fica para depois do MVP.
 
+Depois do MVP entraram, a pedido do dono do projeto: fendas do Void e avisos no canto da tela (2026-12-25).
+
 ## Regras inegociáveis
 
 O overlay só olha e nunca toca no jogo. Se uma tarefa exigir quebrar qualquer regra abaixo, pare e avise, não implemente.
@@ -42,6 +44,7 @@ As decisões abaixo valem para todo o projeto. Não mude nenhuma por conta próp
 | Mapa atual | EE.log somente leitura; plano B: OCR do nome da missão ou escolha manual |
 | Tabela de drops | JSON do WFCD em drops.warframestat.us (a tabela da DE já convertida), decidido em 2026-11-12 |
 | Imagens dos itens | Do WFCD (cdn.warframestat.us), baixadas uma vez e guardadas em disco; nunca no repositório nem no instalador, decidido em 2026-12-25 |
+| Fendas e avisos | Fazem parte do overlay. Usam a mesma consulta dos ciclos, sem pedido novo à API. O aviso aparece no canto superior direito por alguns segundos, decidido em 2026-12-25 |
 | Visual | Órbita: as regras estão em [VISUAL.md](VISUAL.md), decidido em 2026-12-25 |
 | Ambiente de teste | Conta de teste, nunca a conta principal |
 
@@ -53,7 +56,7 @@ O overlay só exibe: três fontes de leitura (tela, EE.log e APIs públicas) ali
 | --- | --- | --- |
 | Avaliador de riven | Tela do jogo (captura por região e OCR) | Nota do roll contra os ranges |
 | Preço no market | Tela (item sob o cursor) e warframe.market | Menor preço de venda |
-| Ciclos e Baro | warframestat.us | Ciclos do mundo e Baro |
+| Ciclos, Baro, fendas e avisos | warframestat.us | Ciclos do mundo, Baro, fendas do filtro e avisos com hora |
 | Mapa atual e drops | EE.log (somente leitura) e tabela de drops da DE, via JSON do WFCD | Drops do mapa atual |
 
 ## Riscos e zona cinza

@@ -2,7 +2,8 @@
 
 O arquivo é aberto, lido e fechado a cada consulta, com compartilhamento total
 (leitura, escrita e exclusão) para nunca atrapalhar o jogo. A leitura começa do
-fim do arquivo: o que já estava no log antes de o overlay abrir é ignorado.
+fim do arquivo. Só com o jogo já aberto o final do log é lido uma vez para trás,
+para achar a missão em andamento.
 
 As regex que identificam a missão e a volta para a nave vêm da config; os
 valores padrão foram calibrados com um EE.log real (build 2026.10.28).
@@ -22,6 +23,7 @@ from typing import BinaryIO
 MISSION_GROUP = "mission"
 NO_MISSION = ""  # evento "saiu da missão"
 MAX_READ_BYTES = 4 * 1024 * 1024
+LOOK_BACK_BYTES = (1 << 20, 4 << 20, 16 << 20)  # quanto do final do log procurar, por tentativa
 
 
 def default_log_path() -> Path | None:
@@ -104,6 +106,30 @@ class EELogTail:
         self._max_read = max_read_bytes
         self._offset: int | None = None  # None = ainda não vimos o arquivo
         self._seen_missing = False
+        self.restarted = False  # a última consulta achou um log novo (o jogo foi reaberto)
+
+    def read_back(self, enough: Callable[[list[str]], bool]) -> list[str]:
+        """Linhas do final do log, até `enough(linhas)` aceitar ou o limite de busca.
+
+        A próxima consulta continua de onde esta parou. Nunca levanta OSError.
+        """
+        lines: list[str] = []
+        try:
+            with self._opener(self.path) as handle:
+                size = os.fstat(handle.fileno()).st_size
+                for back in LOOK_BACK_BYTES:
+                    start = max(0, size - back)
+                    handle.seek(start)
+                    chunk = handle.read(size - start)
+                    first = chunk.find(b"\n") + 1 if start else 0  # a primeira pode vir cortada
+                    end = chunk.rfind(b"\n") + 1
+                    lines = _decode(chunk[first : end - 1]) if end > first else []
+                    self._offset = start + end if end else size
+                    if not start or enough(lines):
+                        break
+        except OSError:
+            return []
+        return lines
 
     def read_new_lines(self) -> list[str]:
         """Linhas completas adicionadas desde a última chamada. Nunca levanta OSError."""
@@ -134,15 +160,21 @@ class EELogTail:
             self._offset = start + len(chunk) if len(chunk) >= self._max_read else start
             return []
         self._offset = start + end + 1
-        text = chunk[:end].decode("utf-8", errors="replace")
-        return [line.rstrip("\r") for line in text.split("\n")]
+        return _decode(chunk[:end])
 
     def _start_offset(self, size: int) -> int:
+        self.restarted = False
         if self._offset is None:
+            self.restarted = self._seen_missing
             return 0 if self._seen_missing else size
         if size < self._offset:
+            self.restarted = True
             return 0  # rotacionado, truncado ou recriado
         return self._offset
+
+
+def _decode(data: bytes) -> list[str]:
+    return [line.rstrip("\r") for line in data.decode("utf-8", errors="replace").split("\n")]
 
 
 class MissionMatcher:
@@ -226,6 +258,9 @@ class MissionWatcher(threading.Thread):
     on_mission(nome) é chamado quando a regex encontra uma missão nova, e com
     "" quando o jogador sai da missão; on_status(status) quando a situação do arquivo muda. Ambos rodam NA
     THREAD DO WATCHER: para a interface, emita sinais Qt.
+
+    game_open: o jogo já está aberto? Se estiver ao começar, a missão em andamento é
+    procurada no que já foi escrito. Com o jogo fechado, o log é da sessão passada.
     """
 
     def __init__(
@@ -236,8 +271,10 @@ class MissionWatcher(threading.Thread):
         on_status: Callable[[LogStatus], None],
         interval_seconds: float = 0.5,
         toggles: tuple[tuple[ToggleMatcher, Callable[[bool], None]], ...] = (),
+        game_open: Callable[[], bool] = lambda: False,
     ) -> None:
         super().__init__(name="wf-overlay-eelog", daemon=True)
+        self._game_open = game_open
         self._tail = tail
         self._matcher = matcher
         self._on_mission = on_mission
@@ -252,13 +289,28 @@ class MissionWatcher(threading.Thread):
     def stop(self) -> None:
         self._stop_event.set()
 
+    def resume(self) -> None:
+        """Procura no log já escrito a missão em andamento e o que mudou desde o começo dela."""
+        lines = self._tail.read_back(lambda found: self._matcher.find(found) is not None)
+        for index in range(len(lines) - 1, -1, -1):
+            if self._matcher.find([lines[index]]) is not None:
+                self._report(lines[index:])
+                return
+
     def poll(self) -> None:
         """Uma consulta ao log (usada pelo laço e pelos testes)."""
         lines = self._tail.read_new_lines()
-        mission = self._matcher.find(lines)
         if self._tail.status != self._last_status:
             self._last_status = self._tail.status
             self._on_status(self._tail.status)
+        if self._last_mission and self._tail.restarted:  # o jogo foi reaberto: a missão ficou para trás
+            self._last_mission = NO_MISSION
+            self._toggle_state = [None] * len(self._toggles)
+            self._on_mission(NO_MISSION)
+        self._report(lines)
+
+    def _report(self, lines: list[str]) -> None:
+        mission = self._matcher.find(lines)
         if mission is not None and mission != self._last_mission:
             self._last_mission = mission
             self._on_mission(mission)
@@ -269,6 +321,8 @@ class MissionWatcher(threading.Thread):
                 callback(state)
 
     def run(self) -> None:
+        if self._game_open():
+            self.resume()
         while not self._stop_event.is_set():
             self.poll()
             self._stop_event.wait(self._interval)

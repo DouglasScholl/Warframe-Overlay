@@ -20,6 +20,7 @@ import signal
 import sys
 import threading
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -32,10 +33,12 @@ from core.calibration import CALIBRATION_FILE, CalibrationStore
 from core.codex import CodexClient, CodexContext, CodexLookup
 from core.drops import DropTableLoader, default_cache_dir
 from core.eelog import EELogTail, MissionMatcher, MissionWatcher, ToggleMatcher, default_log_path
-from core.game_window import Rect, find_game_rect, game_area, to_logical
+from core.fissures import Fissure, FissureFilter
+from core.game_window import Rect, find_game_rect, game_area, is_game_running, to_logical
 from core.hover import CursorState
 from core.item_images import ItemImages
 from core.market import ItemPrice, MarketClient
+from core.notices import Notice, NoticeWatcher
 from core.trade import TradeLookup
 from core.updater import install_kind
 from core.version import VERSION
@@ -56,6 +59,7 @@ from ui.buff_editor import BuffEditorWindow
 from ui.calibration import CalibrationController, CalibrationWindow
 from ui.codex import CodexWindow
 from ui.cursor import CursorTracker
+from ui.fissures import FissuresWindow
 from ui.hotkey import GlobalHotkey
 from ui.images import ImageStore
 from ui.mission import MissionController
@@ -93,6 +97,28 @@ class GameLocator:
         """Em coordenadas do Qt, para posicionar os painéis."""
         area = self.native()
         return to_logical(area, qt_screens()) if area else None
+
+
+class Preferences:
+    """As preferências salvas. Cada janela grava só o que é dela."""
+
+    def __init__(self, settings: UserSettings, path: Path) -> None:
+        self.current = settings
+        self._path = path
+
+    def save(self, new: UserSettings) -> None:
+        """Da janela de configurações, que não conhece o filtro das fendas."""
+        self._write(replace(new, fissures=self.current.fissures))
+
+    def save_fissures(self, wanted: FissureFilter) -> None:
+        self._write(replace(self.current, fissures=wanted))
+
+    def _write(self, settings: UserSettings) -> None:
+        self.current = settings
+        try:
+            save_settings(settings, self._path)
+        except OSError:
+            logging.getLogger(__name__).exception("não foi possível salvar %s", self._path)
 
 
 def locate_primary_screen() -> Rect:
@@ -136,14 +162,21 @@ def emit_demo_data(signals: OverlaySignals) -> None:
             ("Primed (demo) Mod A", "Primed (demo) Mod B"),
         )
     )
+    signals.fissures_changed.emit(
+        [Fissure("(demo)", "Axi", "(demo) Missão", "(demo) Nó", now - timedelta(minutes=20), now + timedelta(minutes=70))]
+    )
+    signals.notice.emit(Notice("baro", "(demo) Baro chegou", "(demo) Relay", now, now + timedelta(days=2)))
 
 
-def publish_world(signals: OverlaySignals, state: WorldState) -> None:
+def publish_world(signals: OverlaySignals, state: WorldState, watcher: NoticeWatcher, now: datetime) -> None:
     """Repassa o estado do mundo à UI. Roda na thread do poller; os sinais Qt
     entregam na thread da interface."""
     signals.cycles_changed.emit(list(state.cycles))
     signals.baro_changed.emit(state.baro)
+    signals.fissures_changed.emit(list(state.fissures))
     signals.world_note_changed.emit(state.error or "")
+    for notice in watcher.update(state, now):
+        signals.notice.emit(notice)
 
 
 def start_mission_tracking(
@@ -154,6 +187,7 @@ def start_mission_tracking(
     mission_window: MissionWindow,
     on_reward_screen: Callable[[bool], None] | None = None,
     on_new_mission: Callable[[bool], None] | None = None,
+    game_open: Callable[[], bool] = lambda: False,
 ) -> MissionController:
     """Liga mapa atual e recursos: dados em segundo plano, EE.log se calibrado."""
     matcher = MissionMatcher(config.eelog_mission_pattern, config.eelog_mission_end_pattern)
@@ -203,13 +237,14 @@ def start_mission_tracking(
             on_mission,
             controller.log_status_changed.emit,
             toggles=toggles,
+            game_open=game_open,
         )
         app.aboutToQuit.connect(watcher.stop)
-        watcher.start()
         if on_new_mission is not None:
             # Com o EE.log, começa "fora de missão": o painel de buffs só liga quando
-            # o log mostrar uma missão (o overlay costuma abrir com o jogador na nave).
+            # o log mostrar uma missão, nova ou já em andamento (por isso antes do start).
             on_new_mission(False)
+        watcher.start()
     return controller
 
 
@@ -447,16 +482,27 @@ def main(argv: list[str] | None = None) -> int:
         overlay.set_panel_enabled(key, settings.panel_enabled(key))
     settings_window = SettingsWindow(settings, overlay.set_panel_enabled)
 
+    preferences = Preferences(settings, settings_path)
+    watcher = NoticeWatcher(settings.notices, settings.fissures)
+    overlay.fissures.set_filter(settings.fissures)
+    fissures_window = FissuresWindow(settings.fissures)
+    signals.fissures_changed.connect(lambda found: fissures_window.set_fissures(found, datetime.now(UTC)))
+
+    def on_fissures(wanted: FissureFilter) -> None:
+        overlay.fissures.set_filter(wanted)
+        watcher.fissures = wanted
+        preferences.save_fissures(wanted)
+
+    fissures_window.changed.connect(on_fissures)
+
     capture_windows: list = [overlay]  # janelas que seguem a opção "esconder dos prints"
 
     def on_saved(new: UserSettings) -> None:
         locator.resolution = new.resolution
         for window in capture_windows:
             window.set_hide_from_capture(new.hide_from_capture and not demo)
-        try:
-            save_settings(new, settings_path)
-        except OSError:
-            logging.getLogger(__name__).exception("não foi possível salvar %s", settings_path)
+        watcher.enabled = new.notices
+        preferences.save(new)
 
     settings_window.saved.connect(on_saved)
 
@@ -465,6 +511,7 @@ def main(argv: list[str] | None = None) -> int:
     tray.settings_requested.connect(settings_window.open)
     buff_editor = BuffEditorWindow(buff_folder(), lambda: None)
     tray.buffs_requested.connect(buff_editor.open)
+    tray.fissures_requested.connect(fissures_window.open)
     mission_window = MissionWindow()
     signals.message.connect(tray.notify)
     if QSystemTrayIcon.isSystemTrayAvailable():
@@ -488,7 +535,7 @@ def main(argv: list[str] | None = None) -> int:
     if demo:
         emit_demo_data(signals)
     else:
-        poller = WorldStatePoller(WorldStateClient(), lambda state: publish_world(signals, state))
+        poller = WorldStatePoller(WorldStateClient(), lambda state: publish_world(signals, state, watcher, datetime.now(UTC)))
         app.aboutToQuit.connect(poller.stop)
         poller.start()
         market = MarketClient(default_cache_dir())  # um cliente só: limite de 3 req/s no total
@@ -503,7 +550,8 @@ def main(argv: list[str] | None = None) -> int:
 
         tray.diagnostic_requested.connect(diagnostic)
         start_mission_tracking(
-            config, signals, tray, app, mission_window, screen.set_reward_screen, screen.reset_buffs
+            config, signals, tray, app, mission_window, screen.set_reward_screen, screen.reset_buffs,
+            game_open=lambda: is_game_running(config.game_window_title),
         )
         if config.trade_hotkey:
             capture_windows.append(start_trade(config, signals, app, market, images))

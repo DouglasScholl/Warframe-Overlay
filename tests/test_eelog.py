@@ -174,6 +174,90 @@ def test_watcher_reports_status_changes_and_new_missions(tmp_path: Path) -> None
     assert missions == ["Alfa", "Beta"]
 
 
+# --- overlay aberto com a missão já em andamento ---
+
+
+def resumed(log: Path, *lines: str, noise: int = 0) -> tuple[MissionWatcher, list]:
+    """Watcher ligado com o log já escrito; `noise` = linhas sem evento depois delas."""
+    from config import DEFAULT_CONFIG as c
+    from core.eelog import ToggleMatcher
+
+    log.write_bytes("".join(f"{line}\r\n" for line in [*lines, *["1.000 Sys [Info]: ruido" * 4] * noise]).encode())
+    events: list = []
+    combat = ToggleMatcher(c.eelog_combat_start_pattern, c.eelog_combat_end_pattern)
+    watcher = MissionWatcher(
+        EELogTail(log), real_matcher(), events.append, lambda status: None, toggles=((combat, events.append),)
+    )
+    watcher.resume()
+    return watcher, events
+
+
+MARIANA = "70.725 Script [Info]: ThemedSquadOverlay.lua: Mission name: Mariana (Earth)"
+SHIP = "116.579 Sys [Info]: ===[ Game successfully connected to: /Lotus/Levels/Proc/PlayerShip/AeAg.lp ]==="
+
+
+def test_overlay_opened_mid_mission_finds_it(tmp_path: Path) -> None:
+    log = tmp_path / "EE.log"
+    watcher, events = resumed(log, SHIP, MARIANA, COMBAT_LINES[0])
+    assert events == ["Mariana (Earth)", True]
+    append(log, (SHIP + "\r\n").encode())
+    watcher.poll()  # segue daí, sem repetir nem pular nada
+    assert events == ["Mariana (Earth)", True, NO_MISSION]
+
+
+def test_overlay_opened_on_the_ship_ignores_the_last_mission(tmp_path: Path) -> None:
+    # O combate da missão que já acabou também não vale mais.
+    assert resumed(tmp_path / "EE.log", MARIANA, COMBAT_LINES[0], SHIP)[1] == [NO_MISSION]
+
+
+def test_long_mission_is_found_far_back_in_the_log(tmp_path: Path) -> None:
+    _, events = resumed(tmp_path / "EE.log", MARIANA, noise=25_000)  # ~2,3 MB depois do começo da missão
+    assert events == ["Mariana (Earth)"]
+
+
+def test_resume_without_any_event_or_file(tmp_path: Path) -> None:
+    watcher, events = resumed(tmp_path / "EE.log", "ruido", COMBAT_LINES[0])
+    assert events == []
+    (tmp_path / "EE.log").unlink()
+    watcher.resume()
+    assert events == []
+
+
+def test_line_being_written_during_resume_is_read_whole(tmp_path: Path) -> None:
+    log = tmp_path / "EE.log"
+    log.write_bytes(f"{MARIANA}\r\n{SHIP[:40]}".encode())
+    events: list[str] = []
+    watcher = MissionWatcher(EELogTail(log), real_matcher(), events.append, lambda status: None)
+    watcher.resume()
+    append(log, f"{SHIP[40:]}\r\n".encode())
+    watcher.poll()
+    assert events == ["Mariana (Earth)", NO_MISSION]
+
+
+def test_game_reopened_after_closing_mid_mission_starts_out_of_it(tmp_path: Path) -> None:
+    log = tmp_path / "EE.log"
+    watcher, events = resumed(log, MARIANA, noise=5)
+    log.write_bytes(b"0.000 Sys [Info]: log novo\r\n")  # o jogo recria o arquivo ao abrir
+    watcher.poll()
+    assert events == ["Mariana (Earth)", NO_MISSION]
+
+
+def test_run_only_looks_back_when_the_game_is_open(tmp_path: Path) -> None:
+    log = tmp_path / "EE.log"
+    log.write_bytes(f"{MARIANA}\r\n".encode())
+    for is_open, expected in ((False, []), (True, ["Mariana (Earth)"])):  # jogo fechado: log da sessão passada
+        events: list[str] = []
+        watcher = MissionWatcher(
+            EELogTail(log), real_matcher(), events.append, lambda status: None,
+            interval_seconds=0.01, game_open=lambda: is_open,
+        )
+        watcher.start()
+        watcher.join(0.2)
+        watcher.stop()
+        watcher.join(2)
+        assert events == expected
+
+
 def test_default_log_path(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LOCALAPPDATA", "/tmp/appdata")
     assert default_log_path() == Path("/tmp/appdata") / "Warframe" / "EE.log"

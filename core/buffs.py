@@ -25,9 +25,10 @@ from pathlib import Path
 
 import numpy as np
 
-from core.buff_hud import INFINITE, HudReading, HudSlot, name_strip, read_hud
+from core.buff_hud import INFINITE, HudReading, HudSlot, icon_cell, name_strip, read_hud
 from core.calibration import BuffLayout
 from core.game_window import Rect
+from core.hud_color import ColorLearner, drawing_color
 from core.ocr import LineReader, RegionGrabber, TextLine
 from core.buff_icons import IconBank, hud_print, load_bank
 from core.screen import ChangeDetector, Image
@@ -44,7 +45,7 @@ ANCHOR_SCORE = 0.65  # buff conhecido: ícone da fileira ao menos isso parecido 
 ANCHOR_MARGIN = 0.05  # e mais parecido que o 2º ícone da fileira por essa folga
 AUTO_SCORE = 0.85  # buff entra sozinho, sem nome, só com essa semelhança...
 AUTO_MARGIN = 0.12  # ...e essa folga para o 2º buff do banco (falsos nos prints: até 0,83 / 0,11)
-TIME_SLACK = 1.5  # s: diferença tolerada entre o tempo lido e o previsto pelo relógio
+TIME_SLACK = 1.5  # s: duas leituras fora do previsto que diferem até isso contam a mesma história
 READ_INTERVAL = 0.5  # s entre leituras; o tempo mostrado é contado pelo relógio
 JITTER = 0.3  # s: diferença de tempo que é só atraso da leitura
 BLANKS_TO_CLEAR = 6  # leituras sem número até a linha perder stacks/duração
@@ -319,20 +320,18 @@ class _Tracked:
         self.value, self.value_blanks = _hold(value, self.value, self.value_blanks)
 
     def _read_time(self, seconds: float, now: float) -> None:
-        """Aceita o tempo lido se bate com o previsto; se não, só quando a próxima confirma.
+        """Se o tempo lido bate com o previsto, o relógio segue; se não, só muda quando a
+        próxima leitura confirma.
 
-        Fora do previsto pode ser o buff renovado ou um dígito errado ("19,3" lido
-        "1,3" ou "49,3"): duas leituras que contam a mesma história não são erro.
+        Fora do previsto pode ser o buff renovado ou um dígito errado ("18,3" lido
+        "17,3" ou "1,3"): duas leituras que contam a mesma história não são erro.
         """
         ends = now + seconds
-        if self.expires is None or (self.jump is not None and abs(ends - self.jump) <= TIME_SLACK):
+        if self.expires is None or (self.jump is not None and abs(ends - self.jump) <= TIME_SLACK
+                                    and abs(ends - self.expires) > JITTER):
             self.expires, self.jump = ends, None
-        elif abs(ends - self.expires) > TIME_SLACK:
-            self.jump = ends
         else:
-            self.jump = None
-            if abs(ends - self.expires) > JITTER:
-                self.expires = ends
+            self.jump = ends if abs(ends - self.expires) > JITTER else None
 
     def wake(self) -> None:
         """Voltou a aparecer: o que foi lido antes de acabar não vale mais."""
@@ -471,6 +470,7 @@ class BuffReader:
         self._clock = clock
         self._save_sample = save_sample
         self._detector = ChangeDetector()
+        self._hud = ColorLearner()  # vale até o overlay fechar: a cor não muda com a missão
         self._at = float("-inf")
         self._tracked: list[_Tracked] = []
         self._slots: list[tuple[float, np.ndarray, str, str]] = []
@@ -535,10 +535,17 @@ class BuffReader:
         image = self._grabber.capture_region(layout.region(game), game)
         if self._detector.changed("buffs", image):
             scale = layout.scale(game)
-            reading = read_hud(self._engine, image, scale)
+            reading = read_hud(self._engine, image, scale, self._hud.color)
+            self._learn_color(image, scale, reading)
             self._read_row(reading.slots, now)
             self._read_name(image, scale, reading, now)
         self._publish(self._views(now))
+
+    def _learn_color(self, image: Image, scale: float, reading: HudReading) -> None:
+        """Números sem nenhum ícone na cor conhecida: aprende a cor do que está acima deles."""
+        if reading.slots and all(slot.drawing is None for slot in reading.slots):
+            colors = [drawing_color(icon_cell(image, scale, slot)) for slot in reading.slots]
+            self._hud.observe([color for color in colors if color is not None])
 
     def _read_row(self, found: list[HudSlot], now: float = 0.0) -> None:
         """Atualiza os buffs acompanhados com os ícones da leitura atual; os que sumiram saem."""
@@ -850,7 +857,7 @@ def save_diagnostic(
         "scale": round(scale, 3),
         "buffs": [
             {"row": s.row, "x": round(s.x), "y": round(s.y), "value": s.value, "badge": s.badge,
-             "guesses": _icon_guesses(bank, s)}
+             "color": drawing_color(icon_cell(hud, scale, s)), "guesses": _icon_guesses(bank, s)}
             for s in reading.slots
         ],
         "rows": [{"icons": len(r.icons), "slope": round(r.slope, 3), "pitch": round(r.pitch, 1)} for r in reading.rows],

@@ -4,7 +4,7 @@ O HUD do Warframe é inclinado e balança com o movimento, os buffs mudam de lug
 e podem ocupar mais de uma linha, e os do companheiro e do esquadrão aparecem
 logo abaixo. Por isso nada aqui supõe uma faixa horizontal fixa:
 
-1. ícones: manchas no ciano do HUD, no tamanho de um ícone;
+1. ícones: manchas na cor do HUD, no tamanho de um ícone;
 2. linhas: ícones alinhados numa reta (inclinada ou não) com passo regular;
 3. dono: os do jogador ficam a ~43 px um do outro; os do companheiro, a ~35 px e
    com o número colado no ícone. Só os do jogador são lidos;
@@ -23,6 +23,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
+from core.hud_color import Color, recolor
 from core.ocr import LineReader
 from core.screen import Image
 
@@ -272,9 +273,9 @@ def read_number(engine: LineReader, cell: Image, scale: float) -> str:
     return text if score >= MIN_SCORE and VALUE.fullmatch(text) else ""
 
 
-def _value_offset(reference: Image, icon: Icon) -> float | None:
-    """Distância do ícone ao texto logo abaixo dele."""
-    top = round(icon.y + 8)
+def _value_offset(reference: Image, icon: Icon, start: float = 8) -> float | None:
+    """Distância do ícone ao texto logo abaixo dele, procurado `start` px abaixo do centro."""
+    top = round(icon.y + start)
     band = white_mask(reference[top : round(icon.y + 34), max(0, round(icon.x - 12)) : round(icon.x + 12)])
     ys = np.flatnonzero(band.sum(axis=1) >= 2)
     if not ys.size:
@@ -287,17 +288,24 @@ def _value_offset(reference: Image, icon: Icon) -> float | None:
     return top + (ys[0] + end) / 2 - icon.y
 
 
-def row_offset(reference: Image, row: Row) -> float | None:
+def row_offset(reference: Image, row: Row, white_icons: bool = False) -> float | None:
     """Distância típica dos ícones da linha ao texto deles; None = não é uma linha de buffs."""
-    offsets = [o for icon in row.icons if (o := _value_offset(reference, icon)) is not None]
+    # Ícone branco também parece texto: procura só depois que ele acaba.
+    offsets = [
+        o for icon in row.icons
+        if (o := _value_offset(reference, icon, min(icon.h / 2 + 1, 14) if white_icons else 8)) is not None
+    ]
     return float(np.median(offsets)) if 2 * len(offsets) >= len(row.icons) and offsets else None
 
 
-def locate(reference: Image) -> HudReading:
-    """Linhas do jogador e do companheiro numa imagem no tamanho de 1440x900."""
+def locate(reference: Image, painted: Image | None = None, white_icons: bool = False) -> HudReading:
+    """Linhas do jogador e do companheiro numa imagem no tamanho de 1440x900.
+
+    painted: a mesma imagem com a cor do HUD trocada pelo ciano padrão, para achar os ícones.
+    """
     mine, team = [], []
-    for row in find_rows(find_icons(reference)):
-        offset = row_offset(reference, row)
+    for row in find_rows(find_icons(reference if painted is None else painted)):
+        offset = row_offset(reference, row, white_icons)
         if offset is None:
             continue  # cenário azul: buff sempre tem algo escrito embaixo
         close = offset <= TEAM_VALUE_MAX if not row.pitch else offset + row.pitch * 0.5 <= TEAM_VALUE_MAX + TEAM_PITCH_MAX * 0.5
@@ -341,9 +349,23 @@ def _numbers_only(
     return slots, HudReading(slots, rows, found.team)
 
 
-def read_hud(engine: LineReader, image: Image, scale: float) -> HudReading:
-    """Buffs do jogador na região capturada, com número e selo de cada um."""
-    found = locate(to_reference(image, scale))
+def _count(found: HudReading) -> int:
+    return sum(len(row.icons) for row in found.rows)
+
+
+def read_hud(engine: LineReader, image: Image, scale: float, color: Color | None = None) -> HudReading:
+    """Buffs do jogador na região capturada, com número e selo de cada um.
+
+    color: cor do HUD aprendida; só vale quando acha mais ícones que o ciano padrão.
+    """
+    reference, drawn = to_reference(image, scale), image  # drawn: de onde sai o desenho dos ícones
+    found, white_icons = locate(reference), False
+    if color is not None:
+        painted = recolor(image, color, scale)
+        whitish = min(color) > TEXT_LEVEL and max(color) - min(color) < 60
+        other = locate(reference, to_reference(painted, scale), whitish)
+        if _count(other) > _count(found):
+            found, drawn, white_icons = other, painted, whitish
     slots = []
     for index, row in enumerate(found.rows):
         places: list[tuple[float, Icon | None]] = []
@@ -365,8 +387,9 @@ def read_hud(engine: LineReader, image: Image, scale: float) -> HudReading:
                 if value:
                     slots.append(HudSlot(x, y, ICON_WIDTH, None, value, "", index))
                 continue
-            badge = read_number(engine, _crop(image, scale, x - 7, y - 19, x + 22, y - 3), scale)
-            drawing = _crop(image, scale, icon.x - icon.w / 2 - 1, icon.y - icon.h / 2 - 1,
+            # Com ícones brancos o desenho se mistura ao selo: melhor sem selo do que errado.
+            badge = "" if white_icons else read_number(engine, _crop(image, scale, x - 7, y - 19, x + 22, y - 3), scale)
+            drawing = _crop(drawn, scale, icon.x - icon.w / 2 - 1, icon.y - icon.h / 2 - 1,
                             icon.x + icon.w / 2 + 1, icon.y + icon.h / 2 + 1)
             slots.append(HudSlot(x, icon.y, icon.w, drawing, value, badge, index))
     if not any(slot.value for slot in slots):
@@ -384,6 +407,11 @@ def read_hud(engine: LineReader, image: Image, scale: float) -> HudReading:
         [found.rows[index] for index in written],
         found.team,
     )
+
+
+def icon_cell(image: Image, scale: float, slot: HudSlot) -> Image:
+    """O lugar do ícone acima de um número, para saber de que cor ele é."""
+    return _crop(image, scale, slot.x - 17, slot.y - 16, slot.x + 17, slot.y + 13)
 
 
 def name_strip(image: Image, scale: float, reading: HudReading) -> tuple[Image, float] | None:

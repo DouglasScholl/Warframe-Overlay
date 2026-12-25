@@ -34,6 +34,7 @@ def test_has_one_panel_per_module_hidden_until_data(qapp) -> None:
         "Riven",
         "Preço",
         "Recursos",
+        "Fendas",
         "Ciclos",
         "Baro Ki'Teer",
     ]
@@ -69,7 +70,7 @@ def test_signals_fill_panels(qapp) -> None:
     )
     assert overlay.cycles.text() == "26m · Cetus, night"
     assert overlay.baro.text() == "5h 30m · Baro sai de Relay"
-    assert not any(p.isHidden() for p in overlay.panels())
+    assert not any(p.isHidden() for p in overlay.panels() if p is not overlay.fissures)  # sem dado de fenda aqui
 
 
 def test_two_rivens_are_compared_by_usefulness_then_roll(qapp) -> None:

@@ -142,6 +142,19 @@ def test_timer_keeps_a_duration_buff_steady() -> None:
     assert h.shown[-1][0].active
 
 
+def test_one_wrong_digit_does_not_shake_the_timer() -> None:
+    h = Harness()
+    h.frame([(200, "box", "19,3")], name="Wellspring", under=200)
+    h.frame([(200, "box", "17,3")])  # "18,3" mal lido por 1 s: antes o relógio pulava
+    assert h.shown[-1][0].duration == "18,3s"
+    h.frame([(200, "box", "17,3")])
+    assert h.shown[-1][0].duration == "17,3s"
+    # Renovado a cada tiro ("12,0" parado): acompanha com uma leitura de atraso, no máximo.
+    for _ in range(4):
+        h.frame([(200, "box", "12,0")], after=0.5)
+    assert h.shown[-1][0].duration in ("12,0s", "11,5s")
+
+
 def test_lone_debuff_is_tracked_by_its_name() -> None:
     h = Harness()
     h.engine.scene = scene = Scene().row([(LEFT + 200, "box", "6,0")], color=(40, 40, 225))

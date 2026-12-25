@@ -45,7 +45,8 @@ Regras da aparência do WF Overlay, escolhidas em 2026-12-25 entre três propost
 ## Lugar em missão
 
 - Esquerda, abaixo do objetivo: buffs. Nas telas de menu: riven e preço.
-- Direita, entre o esquadrão e a arma: recursos, ciclos e Baro.
+- Direita, entre o esquadrão e a arma: recursos em missão ou fendas fora dela, ciclos e Baro.
+- Canto superior direito, logo abaixo dos 9%: um aviso por vez, por 8 segundos. Aparece e some sem animação. Não usa a brasa, porque é notícia e não problema, e divide o escurecido com a coluna de baixo.
 - Nada, nem o escurecido, entra nos 9% do alto da tela, onde o leitor procura os buffs e o nome da tela.
 
 ## No código
