@@ -300,6 +300,7 @@ class _Tracked:
     ended: float = 0.0  # quando acabou, no relógio do overlay
     guessed: float | None = None  # quando voltou só pelo desenho; o nome na tela ainda pode desmentir
     seen: float = 0.0  # última vez que o ícone foi achado
+    recalled: bool = False  # veio só da memória de outra missão; vale até um nome na tela desmentir
     teach: bool = False  # o nome foi lido na tela: falta guardar o desenho para as próximas missões
     odd: int = 0  # leituras seguidas em que o desenho não era o guardado
     misses: int = 0  # leituras seguidas sem achar o ícone
@@ -795,7 +796,7 @@ class BuffReader:
                 continue
             item = by_name.get(found[0])
             if item is None:
-                item = by_name[found[0]] = _Tracked(found[0], found[1], icon.look, icon.x, guessed=now)
+                item = by_name[found[0]] = _Tracked(found[0], found[1], icon.look, icon.x, guessed=now, recalled=True)
                 self._tracked.append(item)
             else:
                 item.wake(guessed=now)
@@ -889,10 +890,11 @@ class BuffReader:
         return scores[0][1], scores[0][0], scores[0][0] - second
 
     def _free(self, now: float) -> tuple[list[_Icon], set[str]]:
-        """Ícones que ainda podem receber um nome, e os buffs reconhecidos só pelo desenho há pouco."""
+        """Ícones que ainda podem receber um nome, e os buffs reconhecidos só pelo desenho: há pouco,
+        ou de memória e ainda sem o nome confirmado nesta missão."""
         guessed = {
             item.name for item in self._tracked
-            if item.active and item.guessed is not None and now - item.guessed <= NAME_LIFE
+            if item.active and (item.recalled or item.guessed is not None and now - item.guessed <= NAME_LIFE)
         }
         return [icon for icon in self._icons if icon.owner is None or icon.owner in guessed], guessed
 
@@ -943,7 +945,7 @@ class BuffReader:
         if known is not None and mine is not None:
             under = abs(mine.x % ROW_STEP - center) <= NAME_TOLERANCE
             if under or name not in guessed:
-                known.guessed, known.teach = None, known.teach or under  # o nome confirmou
+                known.guessed, known.recalled, known.teach = None, False, known.teach or under  # o nome confirmou
                 return ""  # já acompanhado
         chosen = None
         if name in self._refs:  # com imagem no WFCD: o ícone diz qual é, a posição do nome não importa
@@ -973,7 +975,7 @@ class BuffReader:
             other.active = False  # tinha voltado só pelo desenho, e o nome diz que é outro
         if known is not None:  # voltou: acende no mesmo lugar da lista
             known.wake()
-            known.guessed = None
+            known.guessed, known.recalled = None, False
             known.look, known.x, known.effect = chosen.look, chosen.x, effect
         else:
             known = _Tracked(name, effect, chosen.look, chosen.x)

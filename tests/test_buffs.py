@@ -486,6 +486,28 @@ def test_the_name_on_screen_corrects_what_was_remembered() -> None:
     assert h.shown[-1] == []
 
 
+def test_what_was_remembered_can_be_corrected_until_a_name_confirms_it() -> None:
+    """O nome pode só ser legível bem depois, quando o buff é renovado."""
+    memory = LookMemory()
+    memory.learn("Wellspring", scene_look("box"))
+    h = Harness(memory=memory)
+    for _ in range(8):  # bem mais que o tempo de um nome na tela
+        h.frame([(100, "box", "60%")])
+    h.frame([(100, "box", "60%")], name="Cat's Eye", under=100)
+    assert [v.name for v in h.shown[-1] if v.active] == ["Cat's Eye"]
+
+
+def test_a_confirmed_buff_does_not_lose_its_icon_to_a_passing_name() -> None:
+    memory = LookMemory()
+    memory.learn("Wellspring", scene_look("box"))
+    h = Harness(memory=memory)
+    h.frame([(100, "box", "60%")], name="Wellspring", under=100)
+    for _ in range(8):
+        h.frame([(100, "box", "60%")])
+    h.frame([(100, "box", "60%")], name="Cat's Eye", under=100)
+    assert [v.name for v in h.shown[-1] if v.active] == ["Wellspring"]
+
+
 def test_the_name_moves_a_remembered_buff_to_the_right_icon() -> None:
     """O desenho guardado apontava o ícone errado: o nome escrito embaixo de outro resolve."""
     memory = LookMemory()
