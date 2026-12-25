@@ -25,18 +25,26 @@ import ui.window
 from core.buffs import BuffView
 from core.codex import CardResult, CodexCard, IndexEntry, Row, Section, Source
 from core.fissures import Fissure, FissureFilter
+from core.eelog import LogStatus
 from core.game_window import Rect
+from core.health import Facts, diagnose
 from core.market import ItemPrice, MarketItem, MarketItems, OffersResult, SellOffer
+from core.marks import Marks
 from core.notices import Notice
+from core.offers import Offer
 from core.riven import RivenGrade, StatGrade
 from core.sales import Sales
-from core.screens import RewardTag
+from core.screens import ReaderState, RewardTag
+from core.today import Task
+from core.version import VERSION
 from core.whisper import DEFAULT_WHISPER_TEMPLATE
 from core.worldstate import BaroStatus, WorldCycle
 from ui.codex import CodexWindow
+from ui.health import HealthWindow
 from ui.hud import Run, draw_icon, draw_price, draw_ring, draw_runs
 from ui.overlay import OverlayWindow
 from ui.theme import BODY, EMBER, LIGHT, MIST, STRONG, THIN, VOID, font
+from ui.today import TodayWindow
 from ui.trade import TradeWindow
 from ui.tray import draw_mark
 
@@ -355,6 +363,46 @@ def codex() -> QImage:
     return framed(window, 1000)
 
 
+def today() -> QImage:
+    def task(kind: str, title: str, left: float, total: float, detail: str = "", *steps: tuple[str, str]) -> Task:
+        return Task(f"{kind}:{title}", kind, title, NOW - hours(total - left), NOW + hours(left), detail, steps)
+
+    tasks = [
+        task("sortie", "Sortie", 9, 24, "Vay Hek", ("Rescue, Larissa (Neptune)", "Weapon Restriction: Sniper Only"),
+             ("Defense, Hydron (Sedna)", "Eximus Stronghold"), ("Assassination, Oro (Earth)", "Enemy Armor")),
+        task("archon", "Caçada do Archon", 62, 168, "Archon Amar", ("Mobile Defense, Augustus (Mars)", ""),
+             ("Defense, Tharsis (Mars)", ""), ("Assassination, War (Mars)", "")),
+        task("steel", "Loja do Steel Path", 62, 168, "", ("Umbra Forma Blueprint", "150 Steel Essence")),
+        task("daily", "Kill 150 Enemies with a Melee Weapon", 10, 72, "1.000"),
+        task("daily", "Open 3 Lockers", 34, 72, "1.000"),
+        task("weekly", "Complete any 15 missions", 62, 168, "4.500"),
+        task("weekly", "Kill 30 Eximus", 62, 168, "4.500"),
+        task("weekly", "Complete 3 Sorties", 62, 168, "7.000"),
+    ]
+    marks = Marks()
+    for done in (tasks[0], tasks[3], tasks[6]):
+        marks.add(done.key, done.expires_at, NOW)
+    window = TodayWindow(marks, now=lambda: NOW)
+    window.set_tasks(tasks)
+    window.set_wished([
+        ("Orokin Catalyst", Offer("invasion", "1", "invasão em Pallas (Ceres), lado Corpus", (), NOW)),
+        ("Nautilus Prime", Offer("varzia", "2", "com a Varzia", (), NOW, NOW + hours(317))),
+    ])
+    return framed(window, 1100)
+
+
+def health() -> QImage:
+    facts = Facts(
+        visible=True, hotkey="Ctrl+Shift+O", window=Rect(0, 0, 1920, 1080), game_open=True, log=LogStatus.OK,
+        mission="Hydron (Sedna)",
+        reader=ReaderState("ready", read_ago=0.4, in_mission=True, buffs_ago=0.5, icons=5, named=0, unnamed=True),
+        read_buffs=True, panels_off=(), world_error="", world_ago=40.0, lists_ready=True, lists_note="",
+    )
+    window = HealthWindow(lambda: diagnose(facts), VERSION)
+    window.refresh()
+    return framed(window, 1000)
+
+
 def main() -> None:
     app = QApplication.instance() or QApplication([])  # guardado: sem ele o Qt fecha
     ui.window.window_scale = lambda: K  # as janelas no mesmo tamanho dos painéis
@@ -368,6 +416,8 @@ def main() -> None:
     save(relic(), "reliquia")
     save(market(), "market")
     save(codex(), "codex")
+    save(today(), "hoje")
+    save(health(), "saude")
 
 
 if __name__ == "__main__":

@@ -93,6 +93,8 @@ class TrayIcon(QSystemTrayIcon):
     buffs_requested = Signal()
     fissures_requested = Signal()
     update_requested = Signal()
+    today_requested = Signal()
+    health_requested = Signal()
 
     def __init__(self, overlay: OverlayWindow, parent: QObject | None = None) -> None:
         super().__init__(make_icon(), parent)
@@ -116,11 +118,13 @@ class TrayIcon(QSystemTrayIcon):
             return action
 
         self.toggle_action = add("eye", "", overlay.toggle)
+        self.today_action = add("today", "Hoje no Warframe", self.today_requested.emit)
         self.pick_mission_action = add("pin", "Escolher missão", self.pick_mission_requested.emit)
         self.fissures_action = add("fissure", "Fendas do Void", self.fissures_requested.emit)
         self.settings_action = add("gear", "Configurações", self.settings_requested.emit)
         self.buffs_action = add("buff", "Meus buffs", self.buffs_requested.emit)
         self.calibration_action = add("calibrate", "Calibrar leitura", self.calibration_requested.emit)
+        self.health_action = add("heart", "Saúde do overlay", self.health_requested.emit)
         self.diagnostic_action = add("file", "Salvar diagnóstico", self.diagnostic_requested.emit)
         self.update_action = add("update", "", self.update_requested.emit)
         self.offer_update("")

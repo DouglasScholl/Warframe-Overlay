@@ -1,0 +1,191 @@
+[
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionSevagothHydroidVaultABronze",
+  "name": "Axi B10 Intact",
+  "type": "Relic",
+  "imageName": "RelicAxiD.png",
+  "category": "Relics"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionSevagothHydroidVaultBBronze",
+  "name": "Axi N14 Intact",
+  "type": "Relic",
+  "imageName": "RelicAxiD.png",
+  "category": "Relics"
+ },
+ {
+  "name": "Ballistica Prime",
+  "uniqueName": "/Lotus/Weapons/Tenno/Pistols/PrimeBallistica/PrimeBallistica",
+  "type": "Pistol",
+  "imageName": "BallisticaPrime.png",
+  "category": "Secondary"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/Research/ChemComponent",
+  "name": "Detonite Injector",
+  "type": "Resource",
+  "imageName": "GrineerComponent.png",
+  "category": "Resources"
+ },
+ {
+  "name": "Epitaph Prime",
+  "uniqueName": "/Lotus/Weapons/Tenno/Pistols/PrimeEpitaph/PrimeEpitaphSidearmWeapon",
+  "type": "Pistol",
+  "imageName": "EpitaphPrime.png",
+  "category": "Secondary"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/Research/EnergyComponent",
+  "name": "Fieldron",
+  "type": "Resource",
+  "imageName": "CorpusComponent.png",
+  "category": "Resources"
+ },
+ {
+  "uniqueName": "/Lotus/Powersuits/Pirate/HydroidPrime",
+  "name": "Hydroid Prime",
+  "type": "Warframe",
+  "imageName": "HydroidPrime.png",
+  "category": "Warframes"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T1VoidProjectionSevagothHydroidVaultABronze",
+  "name": "Lith S20 Intact",
+  "type": "Relic",
+  "imageName": "RelicLithD.png",
+  "category": "Relics"
+ },
+ {
+  "uniqueName": "/Lotus/Upgrades/Skins/Crowns/PrimeSevagothHaloCrown",
+  "name": "Maginav Prime Signa",
+  "type": "Skin",
+  "imageName": "SevagothPrimeCrown.png",
+  "category": "Skins"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T2VoidProjectionSevagothHydroidVaultABronze",
+  "name": "Meso E8 Intact",
+  "type": "Relic",
+  "imageName": "RelicMesoD.png",
+  "category": "Relics"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/Research/BioComponent",
+  "name": "Mutagen Mass",
+  "type": "Resource",
+  "imageName": "InfestedComponent.png",
+  "category": "Resources"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/MiscItems/InfestedAladCoordinate",
+  "name": "Mutalist Alad V Nav Coordinate",
+  "type": "Resource",
+  "imageName": "MutalistNavCoord.png",
+  "category": "Misc"
+ },
+ {
+  "name": "Nami Skyla Prime",
+  "uniqueName": "/Lotus/Weapons/Tenno/Melee/Swords/PrimeNamiSkyla/PrimeNamiSkyla",
+  "type": "Melee",
+  "imageName": "NamiSkylaPrime.png",
+  "category": "Melee"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Sentinels/SentinelPowersuits/NautilusPrimeSentinelPowerSuit",
+  "name": "Nautilus Prime",
+  "type": "Sentinel",
+  "imageName": "NautilusPrime.png",
+  "category": "Sentinels"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T3VoidProjectionSevagothHydroidVaultBBronze",
+  "name": "Neo H5 Intact",
+  "type": "Relic",
+  "imageName": "RelicNeoD.png",
+  "category": "Relics"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T3VoidProjectionSevagothHydroidVaultABronze",
+  "name": "Neo N25 Intact",
+  "type": "Relic",
+  "imageName": "RelicNeoD.png",
+  "category": "Relics"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/ShipDecos/HydroidPrimeBobbleHead",
+  "name": "Noggle Statue - Hydroid Prime",
+  "type": "Ship Decoration",
+  "imageName": "BobbleheadHydroidPrime.png",
+  "category": "Skins"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/ShipDecos/SevagothPrimeBobbleHead",
+  "name": "Noggle Statue - Sevagoth Prime",
+  "type": "Ship Decoration",
+  "imageName": "BobbleheadSevagothPrime.png",
+  "category": "Skins"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/MiscItems/OrokinCatalyst",
+  "name": "Orokin Catalyst",
+  "type": "Misc",
+  "imageName": "ComponentCatalyst.png",
+  "category": "Misc"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/MiscItems/WeaponPrimaryArcaneUnlocker",
+  "name": "Primary Arcane Adapter",
+  "type": "Rifle",
+  "imageName": "WeaponsArcanePrimary.png",
+  "category": "Misc"
+ },
+ {
+  "uniqueName": "/Lotus/Powersuits/Rhino/RhinoPrime",
+  "name": "Rhino Prime",
+  "type": "Warframe",
+  "imageName": "RhinoPrime.png",
+  "category": "Warframes"
+ },
+ {
+  "uniqueName": "/Lotus/Upgrades/Skins/MeleeDangles/PrimeDangleEMeleeDangle",
+  "name": "Sardin Prime Sugatra",
+  "type": "Skin",
+  "imageName": "SardinPrimeSugatra.png",
+  "category": "Skins"
+ },
+ {
+  "uniqueName": "/Lotus/Powersuits/Wraith/SevagothPrime",
+  "name": "Sevagoth Prime",
+  "type": "Warframe",
+  "imageName": "SevagothPrime.png",
+  "category": "Warframes"
+ },
+ {
+  "name": "Sheev",
+  "uniqueName": "/Lotus/Weapons/Grineer/Melee/GrineerCombatKnife/GrineerCombatKnife",
+  "type": "Melee",
+  "imageName": "Sheev.png",
+  "category": "Melee"
+ },
+ {
+  "name": "Snipetron",
+  "uniqueName": "/Lotus/Weapons/Tenno/Rifle/SniperRifle",
+  "type": "Sniper",
+  "imageName": "Snipetron.png",
+  "category": "Primary"
+ },
+ {
+  "name": "Snipetron Vandal",
+  "uniqueName": "/Lotus/Weapons/Tenno/Rifle/VandalSniperRifle",
+  "type": "Sniper",
+  "imageName": "SnipetronVandal.png",
+  "category": "Primary"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/MiscItems/FormaUmbra",
+  "name": "Umbra Forma",
+  "type": "Equipment Adapter",
+  "imageName": "FormaUmbra.png",
+  "category": "Misc"
+ }
+]

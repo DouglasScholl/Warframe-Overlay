@@ -63,7 +63,13 @@ Dá nota ao card na tela de mods. Na tela de reroll, compara as duas opções e 
 - **Baro Ki'Teer**: lugar, horário e o que ele trouxe, com destaque para o que você quer.
 - **Fendas do Void**: fora de missão, as quatro que duram mais. No menu da bandeja, **Fendas do Void** mostra todas e filtra por relíquia, missão, Steel Path e tempestade.
 - **Mapa atual**: recursos do planeta e do nó, lidos do `EE.log`. Também dá para escolher a missão à mão, e isso liga a leitura de buffs.
-- **Avisos** por 8 segundos no canto da tela: o Baro chegou, anoiteceu em Cetus, saiu um item da sua lista de desejos ou, se você marcar, abriu uma fenda do seu filtro. Em combate eles esperam a calma, e dá para desligar em **Configurações**.
+- **Avisos** por 8 segundos no canto da tela: o Baro chegou, anoiteceu em Cetus, apareceu um item da sua lista de desejos ou, se você marcar, abriu uma fenda do seu filtro. Em combate eles esperam a calma, e dá para desligar em **Configurações**.
+
+### Hoje no Warframe
+
+![Janela do dia: sortie, caçada do Archon, loja do Steel Path e Nightwave, cada um com um anel de tempo, e os itens desejados que dá para pegar agora.](docs/img/hoje.png)
+
+No menu da bandeja: a sortie, a caçada do Archon, os atos do Nightwave e a loja do Steel Path numa janela só. Clique no que já fez para marcar. O overlay não sabe o que você fez no jogo, então a marca é sua, e ela some quando o jogo troca a tarefa. Embaixo, o que da sua lista de desejos dá para pegar agora, e onde.
 
 ### Market
 
@@ -75,7 +81,7 @@ Dá nota ao card na tela de mods. Na tela de reroll, compara as duas opções e 
 
 ![Ficha da Nikana Prime no Codex, com preço, maestria, peças e onde conseguir.](docs/img/codex.png)
 
-**Ctrl+Shift+I** abre a ficha de armas, warframes, mods, arcanos, relíquias, recursos, inimigos e missões. Clique em **Quero este** e o overlay avisa quando uma peça dele sair numa relíquia ou vier com o Baro. Com a busca vazia, a sua lista aparece.
+**Ctrl+Shift+I** abre a ficha de armas, warframes, mods, arcanos, relíquias, recursos, inimigos e missões. Clique em **Quero este** e o overlay avisa quando ele, ou uma peça dele, sair numa relíquia, vier com o Baro ou com a Varzia, ou for recompensa de invasão ou alerta. Com a busca vazia, a sua lista aparece.
 
 ### Atalhos
 
@@ -125,11 +131,11 @@ Tudo é processado no próprio computador. Não há cadastro, telemetria nem env
 
 | Destino | Para quê |
 | --- | --- |
-| [warframestat.us](https://warframestat.us) (WFCD) | Ciclos, Baro, fendas, drops, dados e imagens dos itens |
+| [warframestat.us](https://warframestat.us) (WFCD) | Ciclos, Baro, fendas, sortie, Nightwave, invasões, drops, dados e imagens dos itens |
 | [warframe.market](https://warframe.market) | Preços e vendedores, até cerca de 3 consultas por segundo |
 | GitHub | Ver se há versão nova e baixar o instalador quando você aceitar |
 
-Preferências, cadastro de buffs e log ficam em `%LOCALAPPDATA%\wf-overlay`.
+Preferências, cadastro de buffs, o que você marcou como feito e log ficam em `%LOCALAPPDATA%\wf-overlay`.
 
 </details>
 
@@ -140,6 +146,7 @@ Preferências, cadastro de buffs e log ficam em `%LOCALAPPDATA%\wf-overlay`.
 1. Baixe o `WFOverlay-Setup-<versão>.exe` na página de [Releases](../../releases/latest).
 2. Instale. Não precisa de Python nem de administrador.
 3. Abra o **WF Overlay** pelo menu Iniciar. O ícone, um planeta branco com um anel, aparece na bandeja do sistema, talvez escondido na setinha **^**. Clique nele com o botão direito para ver as opções.
+4. Na primeira vez, três passos curtos acertam a resolução, o que mostrar e fazem um teste com o jogo aberto.
 
 **Você precisa de:** Windows, jogo **em inglês** e janela **borderless** ou **windowed**.
 
@@ -216,9 +223,13 @@ O overlay foi feito para não dar motivo: não lê a memória, não injeta nada 
 <details>
 <summary><b>O overlay não aparece. E agora?</b></summary>
 
-1. O jogo precisa estar aberto, em **borderless** ou **windowed**. Tela cheia exclusiva cobre o overlay.
-2. Aperte **Ctrl+Shift+O**: ele pode estar oculto.
-3. Em combate, os painéis de menu somem de propósito.
+Abra **Saúde do overlay** no menu da bandeja. Ela diz se o jogo foi achado, se a missão e a tela estão sendo lidas, quantos buffs têm nome e se os dados da internet chegaram. O que falta vem com o que fazer.
+
+![Janela Saúde do overlay: cada parte com um círculo. Em laranja, os buffs na tela que ainda estão sem nome, com o botão Meus buffs.](docs/img/saude.png)
+
+Se está tudo certo lá e nada aparece por cima do jogo, ele está em tela cheia: troque para **borderless** ou **windowed**. Em combate, os painéis de menu somem de propósito.
+
+O botão **Copiar resumo** serve para pedir ajuda e não leva nada da sua conta. **Passo a passo** abre de novo o guia da primeira vez.
 
 </details>
 

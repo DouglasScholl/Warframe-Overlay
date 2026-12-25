@@ -24,22 +24,26 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, QEvent
+from PySide6.QtCore import QCoreApplication, QEvent, Qt
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from config import DEFAULT_CONFIG, Config
 from core.buff_catalog import sync_catalog
 from core.buffs import BuffView
 from core.calibration import CALIBRATION_FILE, CalibrationStore
-from core.codex import CodexClient, CodexContext, CodexLookup
+from core.codex import CodexClient, CodexContext, CodexIndex, CodexLookup
 from core.drops import DropTableLoader, default_cache_dir
 from core.eelog import EELogTail, MissionMatcher, MissionWatcher, ToggleMatcher, default_log_path
 from core.fissures import Fissure, FissureFilter
 from core.game_window import Rect, find_game_rect, game_area, is_game_running, to_logical
+from core.health import Monitor, diagnose
 from core.hover import CursorState
 from core.item_images import ItemImages
+from core.item_names import ItemNames
 from core.market import ItemPrice, MarketClient
+from core.marks import MARKS_FILE, Marks
 from core.notices import Notice, NoticeWatcher
+from core.offers import Offer, wished
 from core.trade import TradeLookup
 from core.updater import install_kind
 from core.version import VERSION
@@ -50,6 +54,7 @@ from core.riven_data import RivenDataLoader
 from core.sales import Sales
 from core.screens import RewardTag, ScreenWorker
 from core.settings import PANELS, UserSettings, default_settings_path, load_settings, save_settings
+from core.today import Task
 from core.worldstate import (
     BaroStatus,
     WorldCycle,
@@ -63,6 +68,7 @@ from ui.capture import CaptureShield
 from ui.codex import CodexWindow
 from ui.cursor import CursorTracker
 from ui.fissures import FissuresWindow
+from ui.health import HealthWindow
 from ui.hotkey import GlobalHotkey
 from ui.images import ImageStore
 from ui.mission import MissionController
@@ -72,10 +78,12 @@ from ui.overlay import OverlayWindow
 from ui.settings import SettingsWindow
 from ui.signals import OverlaySignals
 from ui.theme import load_fonts
+from ui.today import TodayWindow
 from ui.tracker import GameWindowTracker, qt_screens
 from ui.trade import TradeWindow
 from ui.tray import TrayIcon, make_icon
 from ui.update import UpdateController, UpdateWindow
+from ui.welcome import WelcomeWindow
 
 
 class GameLocator:
@@ -171,6 +179,21 @@ def emit_demo_data(signals: OverlaySignals) -> None:
     signals.fissures_changed.emit(
         [Fissure("(demo)", "Axi", "(demo) Missão", "(demo) Nó", now - timedelta(minutes=20), now + timedelta(minutes=70))]
     )
+    def task(kind: str, title: str, detail: str = "", steps: tuple[tuple[str, str], ...] = ()) -> Task:
+        return Task(f"demo:{kind}:{title}", kind, title, now, now + timedelta(hours=9), detail, steps)
+
+    signals.tasks_changed.emit(
+        [
+            task("sortie", "Sortie", "(demo) Chefe", (("(demo) Missão", "(demo) condição"),)),
+            task("archon", "Caçada do Archon", "(demo) Archon", (("(demo) Missão", ""),)),
+            task("steel", "Loja do Steel Path", "", (("(demo) Item", "75 Steel Essence"),)),
+            task("daily", "(demo) Ato do dia", "(demo) o que fazer"),
+            task("weekly", "(demo) Ato da semana", "(demo) o que fazer"),
+        ]
+    )
+    signals.offers_changed.emit(
+        [Offer("invasion", "demo", "invasão em (demo) Nó, lado Corpus", ("(demo) Item",), now)]
+    )
     signals.notice.emit(Notice("baro", "(demo) Baro chegou", "(demo) Relay", now, now + timedelta(days=2)))
 
 
@@ -181,6 +204,8 @@ def publish_world(signals: OverlaySignals, state: WorldState, watcher: NoticeWat
     signals.baro_changed.emit(state.baro)
     signals.fissures_changed.emit(list(state.fissures))
     signals.world_note_changed.emit(state.error or "")
+    signals.tasks_changed.emit(list(state.tasks))
+    signals.offers_changed.emit(list(state.all_offers()))
     for notice in watcher.update(state, now):
         signals.notice.emit(notice)
 
@@ -193,6 +218,77 @@ def publish_reward_notices(
         signals.notice.emit(notice)
 
 
+def start_today(
+    signals: OverlaySignals, tray: TrayIcon, marks: Marks, wishes: tuple[str, ...]
+) -> tuple[TodayWindow, Callable[[tuple[str, ...]], None]]:
+    """Janela "Hoje no Warframe". A função devolvida troca a lista de desejos dela."""
+    window = TodayWindow(marks)
+    offers: list[Offer] = []
+
+    def show() -> None:
+        window.set_wished(wished(offers, wishes, datetime.now(UTC)))
+
+    def set_offers(found: list[Offer]) -> None:
+        offers[:] = found
+        show()
+
+    def set_wishes(new: tuple[str, ...]) -> None:
+        nonlocal wishes
+        wishes = new
+        show()
+
+    signals.tasks_changed.connect(window.set_tasks)
+    signals.offers_changed.connect(set_offers)
+    tray.today_requested.connect(window.open)
+    return window, set_wishes
+
+
+def help_actions(tray: TrayIcon, overlay: OverlayWindow) -> dict[str, Callable[[], None]]:
+    """O que faz o botão de cada linha da janela de saúde."""
+    return {
+        "show": lambda: overlay.set_user_visible(True),
+        "mission": tray.pick_mission_requested.emit,
+        "settings": tray.settings_requested.emit,
+        "calibrate": tray.calibration_requested.emit,
+        "buffs": tray.buffs_requested.emit,
+    }
+
+
+def start_help(
+    monitor: Monitor,
+    tray: TrayIcon,
+    overlay: OverlayWindow,
+    settings_window: SettingsWindow,
+    preferences: Preferences,
+    window: Callable[[], Rect | None],
+    first_run: bool,
+    on_first_done: Callable[[], None],
+) -> tuple[HealthWindow, WelcomeWindow]:
+    """Saúde do overlay e o passo a passo, que abre sozinho só na primeira vez."""
+
+    def check():
+        return diagnose(monitor.facts())
+
+    health, welcome = HealthWindow(check, VERSION), WelcomeWindow(preferences.current, check)
+    actions = help_actions(tray, overlay)
+    for source in (health, welcome):
+        source.action_requested.connect(lambda action: actions[action]())
+    welcome.chosen.connect(settings_window.choose)
+
+    def guide() -> None:
+        health.hide()
+        welcome.set_settings(preferences.current)
+        welcome.set_window(window())
+        welcome.open()
+
+    health.guide_requested.connect(guide)
+    tray.health_requested.connect(health.open)
+    if first_run:
+        welcome.finished.connect(on_first_done, Qt.ConnectionType.SingleShotConnection)
+        guide()
+    return health, welcome
+
+
 def start_mission_tracking(
     config: Config,
     signals: OverlaySignals,
@@ -202,6 +298,7 @@ def start_mission_tracking(
     on_reward_screen: Callable[[bool], None] | None = None,
     on_new_mission: Callable[[bool], None] | None = None,
     game_open: Callable[[], bool] = lambda: False,
+    monitor: Monitor | None = None,
 ) -> MissionController:
     """Liga mapa atual e recursos: dados em segundo plano, EE.log se calibrado."""
     matcher = MissionMatcher(config.eelog_mission_pattern, config.eelog_mission_end_pattern)
@@ -255,6 +352,8 @@ def start_mission_tracking(
             game_open=game_open,
         )
         app.aboutToQuit.connect(watcher.stop)
+        if monitor is not None:
+            monitor.log = watcher
         if on_new_mission is not None:
             # Com o EE.log, começa "fora de missão": o painel de buffs só liga quando
             # o log mostrar uma missão, nova ou já em andamento (por isso antes do start).
@@ -272,6 +371,7 @@ def start_screen_reading(
     client: MarketClient,
     calibration: CalibrationStore,
     locator: GameLocator,
+    monitor: Monitor,
 ) -> ScreenWorker:
     """Liga a leitura de tela: uma thread só, que lê conforme a tela do jogo."""
     cursor = CursorState()
@@ -283,8 +383,9 @@ def start_screen_reading(
         notes = [note for note in (riven.note, market.note) if note]
         signals.riven_note_changed.emit(riven.note or "")
         signals.price_note_changed.emit(market.note or "")
+        monitor.lists_note, monitor.lists_ready = "; ".join(notes), True
         if notes:
-            logging.getLogger(__name__).warning("dados incompletos: %s", "; ".join(notes))
+            logging.getLogger(__name__).warning("dados incompletos: %s", monitor.lists_note)
         return riven.data, market.items
 
     def on_rivens(grades: list[RivenGrade], note: str) -> None:
@@ -306,6 +407,7 @@ def start_screen_reading(
         buff_folder=buff_folder(),
         profile=calibration.profile,
     )
+    monitor.reader = worker.state
     app.aboutToQuit.connect(worker.stop)
     tracker.start()
     worker.start()
@@ -377,14 +479,27 @@ def start_codex(
     return window
 
 
-def start_images(signals: OverlaySignals, app: QApplication) -> ImageStore:
+def shared_index() -> Callable[[], CodexIndex | None]:
+    """O índice do Codex, carregado uma vez só para as imagens e para os nomes (threads diferentes)."""
+    client, lock = CodexClient(default_cache_dir()), threading.Lock()
+    kept: CodexIndex | None = None
+
+    def load() -> CodexIndex | None:
+        nonlocal kept
+        with lock:
+            if kept is None:
+                kept = client.load_index()[0]
+            return kept
+
+    return load
+
+
+def start_images(
+    signals: OverlaySignals, app: QApplication, load_index: Callable[[], CodexIndex | None]
+) -> ImageStore:
     """Imagens dos itens: a interface pede, a thread do core baixa e guarda em disco."""
     store = ImageStore(app)
-    loader = ItemImages(
-        default_cache_dir(),
-        lambda: CodexClient(default_cache_dir()).load_index()[0],
-        signals.image_ready.emit,
-    )
+    loader = ItemImages(default_cache_dir(), load_index, signals.image_ready.emit)
     signals.image_ready.connect(store.add)
     store.wanted.connect(loader.request)
     app.aboutToQuit.connect(loader.stop)
@@ -454,7 +569,11 @@ def selftest() -> int:
     if not load_fonts():
         print("selftest: fontes não foram empacotadas")
         return 1
-    windows = [OverlayWindow(), CodexWindow(), TradeWindow("{user} {item} {platinum}"), UpdateWindow(), CalibrationWindow(), MissionWindow()]
+    settings = UserSettings()
+    windows = [
+        OverlayWindow(), CodexWindow(), TradeWindow("{user} {item} {platinum}"), UpdateWindow(), CalibrationWindow(),
+        MissionWindow(), TodayWindow(Marks()), HealthWindow(list, VERSION), WelcomeWindow(settings, list),
+    ]
     engine = OcrEngine()
     engine.read_preprocessed(np.zeros((32, 96, 3), np.uint8))
     for window in windows:
@@ -499,7 +618,8 @@ def main(argv: list[str] | None = None) -> int:
 
     shield = CaptureShield(app, config.hide_from_capture and not demo)
     signals = OverlaySignals()
-    images = ImageStore(app) if demo else start_images(signals, app)
+    load_index = shared_index()
+    images = ImageStore(app) if demo else start_images(signals, app, load_index)
     overlay = OverlayWindow(
         hide_in_combat=config.hide_in_combat,
         combat_show_delay_ms=config.combat_show_delay_ms,
@@ -519,7 +639,8 @@ def main(argv: list[str] | None = None) -> int:
     settings_window.look_changed.connect(overlay.set_look)
 
     preferences = Preferences(settings, settings_path)
-    watcher = NoticeWatcher(settings.notices, settings.fissures, settings.wishes)
+    marks = Marks() if demo else Marks(settings_path.parent / MARKS_FILE)
+    watcher = NoticeWatcher(settings.notices, settings.fissures, settings.wishes, marks)
     overlay.fissures.set_filter(settings.fissures)
     overlay.rewards.set_ducat_limit(settings.ducat_limit)
     overlay.rewards.set_wishes(settings.wishes)
@@ -535,7 +656,11 @@ def main(argv: list[str] | None = None) -> int:
 
     fissures_window.changed.connect(on_fissures)
 
+    tray = TrayIcon(overlay)
+    _, set_today_wishes = start_today(signals, tray, marks, settings.wishes)
+
     def on_wishes(wishes: tuple[str, ...]) -> None:
+        set_today_wishes(wishes)
         overlay.rewards.set_wishes(wishes)
         overlay.baro.set_wishes(wishes)
         watcher.wishes = wishes
@@ -550,7 +675,6 @@ def main(argv: list[str] | None = None) -> int:
 
     settings_window.saved.connect(on_saved)
 
-    tray = TrayIcon(overlay)
     tray.settings_requested.connect(lambda: settings_window.set_window(locator.window()))
     tray.settings_requested.connect(settings_window.open)
     if not demo:
@@ -562,31 +686,47 @@ def main(argv: list[str] | None = None) -> int:
     signals.message.connect(tray.notify)
     if QSystemTrayIcon.isSystemTrayAvailable():
         tray.show()
-        if first_run and not demo:
-            tray.notify(
-                "O ícone do overlay, um anel branco, fica aqui na bandeja (talvez escondido na setinha ^). "
-                "Clique com o botão direito para configurações.",
-                "WF Overlay rodando",
-            )
     else:
         print("Bandeja do sistema indisponível: feche com Ctrl+C no terminal.")
 
+    shown_hotkey = None
     if config.toggle_hotkey:
         hotkey = GlobalHotkey(config.toggle_hotkey, parent=app)
         hotkey.activated.connect(overlay.toggle)
         if hotkey.register():
+            shown_hotkey = config.toggle_hotkey
             tray.setToolTip(f"WF Overlay ({config.toggle_hotkey} mostra/oculta)")
         app.aboutToQuit.connect(hotkey.unregister)
+
+    def game_open() -> bool:
+        return is_game_running(config.game_window_title)
+
+    monitor = Monitor(
+        window=locate_primary_screen if demo else locator.window,
+        game_open=game_open,
+        visible=overlay.user_visible,
+        hotkey=shown_hotkey,
+        read_buffs=config.read_buffs,
+        panels_off=lambda: tuple(text for key, text in PANELS.items() if not preferences.current.panel_enabled(key)),
+    )
 
     if demo:
         emit_demo_data(signals)
     else:
-        poller = WorldStatePoller(WorldStateClient(), lambda state: publish_world(signals, state, watcher, datetime.now(UTC)))
+        names = ItemNames(lambda: index.names if (index := load_index()) else {})
+        app.aboutToQuit.connect(names.stop)
+        names.start()
+
+        def on_world(state: WorldState) -> None:
+            monitor.world = state
+            publish_world(signals, state, watcher, datetime.now(UTC))
+
+        poller = WorldStatePoller(WorldStateClient(names=lambda: names.current), on_world)
         app.aboutToQuit.connect(poller.stop)
         poller.start()
         market = MarketClient(default_cache_dir())  # um cliente só: limite de 3 req/s no total
         calibration = CalibrationStore(default_settings_path().parent / CALIBRATION_FILE)
-        screen = start_screen_reading(config, signals, app, market, calibration, locator)
+        screen = start_screen_reading(config, signals, app, market, calibration, locator, monitor)
         calibrator = CalibrationController(screen, calibration, signals.message.emit, parent=app)
         tray.calibration_requested.connect(calibrator.start)
         buff_editor.set_on_saved(screen.reload_buffs)
@@ -597,13 +737,21 @@ def main(argv: list[str] | None = None) -> int:
         tray.diagnostic_requested.connect(diagnostic)
         start_mission_tracking(
             config, signals, tray, app, mission_window, screen.set_reward_screen, screen.reset_buffs,
-            game_open=lambda: is_game_running(config.game_window_title),
+            game_open=game_open, monitor=monitor,
         )
         if config.trade_hotkey:
             start_trade(config, signals, app, market, images)
         if config.codex_hotkey:
             codex = start_codex(config, signals, app, market, images, settings.wishes)
             codex.wishes_changed.connect(on_wishes)
+    start_help(
+        monitor, tray, overlay, settings_window, preferences, monitor.window, first_run and not demo,
+        on_first_done=lambda: tray.notify(
+            "O ícone do overlay, um planeta branco com um anel, fica aqui na bandeja (talvez escondido na setinha ^). "
+            "Clique com o botão direito para o resto.",
+            "WF Overlay rodando",
+        ),
+    )
     start_updates(config, tray, app, automatic=settings.check_updates and not demo)
     tracker.start()
     code = app.exec()

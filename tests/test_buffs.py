@@ -7,6 +7,7 @@ from core.buffs import (
     BuffView,
     Effect,
     Registry,
+    Seen,
     clean_name,
     describe,
     signature,
@@ -441,3 +442,72 @@ def test_icon_finds_its_buff_again_after_any_shift() -> None:
     h.frame([(200, "cross", "x3")])
     h.frame([(20, "diag", "1,0"), (60, "diag", "2,0"), (100, "diag", "3,0"), (140, "cross", "x4")])
     assert [(v.name, v.stacks, v.active) for v in h.shown[-1]] == [("Eclipse", 4, True)]
+
+
+def test_reader_remembers_what_it_saw_last() -> None:
+    """A janela de saúde diz se o leitor vê ícones, mesmo sem nome."""
+    h = Harness()
+    assert h.reader.seen == Seen()
+    h.frame([(100, "box", "25,8"), (200, "cross", "9,0")], name="Wellspring", under=100)
+    at = h.now
+    assert h.reader.seen == Seen(at, 2, 1)
+    h.now += 1
+    h.reader.step(GAME)  # imagem igual: continua vendo os mesmos
+    assert h.reader.seen == Seen(h.now, 2, 1)
+    last = h.now
+    h.frame([])
+    assert h.reader.seen == Seen(last, 0, 0)
+    h.reader.reset()
+    assert h.reader.seen == Seen()
+
+
+def test_worker_tells_how_it_is(tmp_path: Path) -> None:
+    import time
+
+    from config import DEFAULT_CONFIG
+    from core.ocr import OcrSetupError
+    from core.screens import ReaderState, ScreenWorker
+
+    def make(engine_factory, locate=lambda: GAME) -> ScreenWorker:
+        grabber = FakeGrabber()
+        grabber.image = Scene().image
+        grabber.close = lambda: None
+        return ScreenWorker(
+            DEFAULT_CONFIG, locate, lambda: None, None, lambda: (None, None),
+            lambda g, n: None, lambda t: None, lambda p: None, lambda n: None,
+            on_buffs=lambda buffs: None, buff_folder=tmp_path, tick_seconds=0.01,
+            engine_factory=engine_factory, grabber_factory=lambda: grabber,
+        )
+
+    def broken() -> Engine:
+        raise OcrSetupError("sem modelos")
+
+    failed = make(broken)
+    assert failed.state() == ReaderState("loading")
+    failed.run()
+    assert failed.state().stage == "failed" and "OCR" in failed.state().problem
+
+    windows = [GAME]
+    worker = make(Engine, lambda: windows[0])
+    worker.start()
+
+    def wait(done) -> ReaderState:
+        until = time.monotonic() + 10
+        while not done(worker.state()) and time.monotonic() < until:
+            time.sleep(0.02)
+        return worker.state()
+
+    state = wait(lambda s: s.read_ago is not None)
+    assert state.stage == "ready" and state.problem == "" and state.read_ago < 5
+    worker.reset_buffs(True)
+    assert worker.state().in_mission is True
+    worker.set_paused(True)
+    assert worker.state().paused
+    worker.set_paused(False)
+
+    windows[0] = "isto não é uma janela"  # o passo falha
+    assert wait(lambda s: s.problem).problem
+    windows[0] = GAME
+    assert wait(lambda s: not s.problem).problem == ""  # voltou sozinho
+    worker.stop()
+    worker.join(5)

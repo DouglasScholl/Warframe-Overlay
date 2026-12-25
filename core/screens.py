@@ -27,6 +27,7 @@ from core.buffs import (
     BuffReader,
     BuffView,
     Registry,
+    Seen,
     read_effects_table,
     sample_saver,
     save_diagnostic,
@@ -62,6 +63,22 @@ class RewardTag:
     ducats: int | None
     x: float
     y: float
+
+
+@dataclass(frozen=True)
+class ReaderState:
+    """Como está o leitor agora, para a janela de saúde. Os *_ago são segundos; None = nunca."""
+
+    stage: str = "loading"  # "loading", "ready" ou "failed"
+    problem: str = ""  # por que falhou, ou a falha da última volta
+    paused: bool = False  # calibração aberta
+    read_ago: float | None = None  # última volta que leu a tela do jogo
+    screen: Screen = Screen.OTHER
+    in_mission: bool | None = None
+    buffs_ago: float | None = None  # último ícone de buff visto nesta missão
+    icons: int = 0  # buffs na tela agora...
+    named: int = 0  # ...e quantos deles têm nome
+    unnamed: bool = False  # há um tempo sem conseguir dar nome a nenhum
 
 
 class ScreenReader:
@@ -111,6 +128,7 @@ class ScreenReader:
         self._shown: set[str] = set()  # rivens cuja nota está no painel
         self._reward_names: tuple[str, ...] = ()
         self._reward_region: Region | None = None
+        self.read_at: float | None = None  # última volta com o jogo na tela
         # Aviso do EE.log: True = tela de recompensa aberta, False = fechou,
         # None = sem aviso (vale o cabeçalho lido na tela).
         self.log_rewards: bool | None = None
@@ -121,6 +139,7 @@ class ScreenReader:
     def step(self) -> None:
         game = self._locate()
         if game is None:
+            self.read_at = None
             self._set_screen(Screen.OTHER)
             if self.buffs is not None and self.in_mission is None:
                 self.buffs.clear()  # sem EE.log não dá para saber se a missão continua
@@ -148,6 +167,7 @@ class ScreenReader:
         elif self.screen is Screen.OTHER and self.buffs is not None and self.in_mission is not False:
             # Só em missão: na nave e no mapa de navegação há ícones azuis que não são buffs.
             self.buffs.step(game)
+        self.read_at = now
 
     def _from_header(self, screen: Screen) -> None:
         """Troca de tela pelo cabeçalho, com cuidado para não piscar.
@@ -319,6 +339,30 @@ class ScreenWorker(threading.Thread):
         self._reset_buffs = False
         self._in_mission: bool | None = None
         self._reload_buffs = False
+        self._stage, self._problem = "loading", ""
+        self._reader: ScreenReader | None = None
+
+    def state(self) -> ReaderState:
+        """Como o leitor está agora (qualquer thread: só lê valores prontos)."""
+        reader, now = self._reader, time.monotonic()
+        base = ReaderState(self._stage, self._problem, self._paused, in_mission=self._in_mission)
+        if reader is None:
+            return base
+        buffs = reader.buffs
+        seen = buffs.seen if buffs else Seen()
+        return replace(
+            base,
+            read_ago=None if reader.read_at is None else now - reader.read_at,
+            screen=reader.screen,
+            buffs_ago=None if seen.at is None else now - seen.at,
+            icons=seen.icons,
+            named=seen.named,
+            unnamed=buffs is not None and buffs.unnamed,
+        )
+
+    def _failed(self, problem: str) -> None:
+        self._stage, self._problem = "failed", problem
+        self._on_note(problem)
 
     def reload_buffs(self) -> None:
         """O editor de buffs salvou: recarrega o cadastro (qualquer thread)."""
@@ -407,11 +451,11 @@ class ScreenWorker(threading.Thread):
             engine = self._engine_factory()
         except OcrSetupError as exc:
             log.error("%s", exc)
-            self._on_note("OCR: rode instalar.bat com Python 3.12")
+            self._failed("OCR: rode instalar.bat com Python 3.12")
             return
         except Exception:
             log.exception("captura de tela ou OCR indisponível")
-            self._on_note("captura de tela ou OCR indisponível")
+            self._failed("captura de tela ou OCR indisponível")
             return
         buffs = None
         if self._on_buffs is not None and self._buff_folder is not None:
@@ -425,6 +469,7 @@ class ScreenWorker(threading.Thread):
             self._config, grabber, engine, self._locate, self._cursor,
             riven_data, items, self._client, *self._callbacks, buffs=buffs, profile=self._profile,
         )
+        self._stage, self._reader = "ready", reader
         try:
             while not self._stop_event.is_set():
                 started = time.perf_counter()
@@ -448,8 +493,10 @@ class ScreenWorker(threading.Thread):
                     self._calibrate(grabber, engine, reader)
                     if not self._paused:
                         reader.step()
-                except Exception:
+                    self._problem = ""
+                except Exception as exc:
                     log.exception("falha na leitura de tela")
+                    self._problem = f"a última leitura falhou ({type(exc).__name__})"
                 self._stop_event.wait(max(0.05, self._tick - (time.perf_counter() - started)))
         finally:
             grabber.close()

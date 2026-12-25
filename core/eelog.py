@@ -286,6 +286,16 @@ class MissionWatcher(threading.Thread):
         self._toggles = toggles
         self._toggle_state: list[bool | None] = [None] * len(toggles)
 
+    @property
+    def status(self) -> LogStatus | None:
+        """Situação do arquivo; None = ainda não consultado."""
+        return self._last_status
+
+    @property
+    def mission(self) -> str | None:
+        """Missão em andamento, "" fora de missão, None se o log ainda não disse."""
+        return self._last_mission
+
     def stop(self) -> None:
         self._stop_event.set()
 

@@ -199,7 +199,7 @@ class CodexWindow(CardWindow):
         self.wiki = self.button("Wiki", self._open_wiki, icon="external")
         self.wiki.setToolTip("Abre a página da wiki no navegador")
         self.wish = self.button("", self._toggle_wish, icon="star")
-        self.wish.setToolTip("O overlay avisa quando ele sair numa relíquia ou vier com o Baro")
+        self.wish.setToolTip("O overlay avisa quando ele sair numa relíquia, invasão ou alerta, ou vier com o Baro ou a Varzia")
         for i, button in enumerate((self.wish, self.back, self.wiki)):
             self.header.insertWidget(2 + i, button)
 
