@@ -252,11 +252,13 @@ class BuffEditorWindow(CardWindow):
         return out
 
     def save(self) -> None:
+        rows = self.rows()
         try:
-            save_effects(self._folder / EFFECTS_FILE, self.rows())
+            save_effects(self._folder / EFFECTS_FILE, rows)
         except OSError as exc:
             self.status.setText(f"Não foi possível salvar ({exc}).")
             return
+        self._unknown.forget(Registry(rows))
         self._on_saved()
         self.reload()
         self.status.setText("Salvo. O painel já usa o cadastro novo.")

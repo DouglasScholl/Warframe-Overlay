@@ -56,10 +56,38 @@ def test_registered_and_ignored_names_are_not_offered(unknown: UnknownBuffs) -> 
 
 def test_the_list_does_not_grow_forever(unknown: UnknownBuffs) -> None:
     see(unknown, "Void Lullaby")
-    for i in range(MAX_NAMES + 20):  # lixo lido uma vez só: sai para dar lugar
-        unknown.saw(f"{chr(97 + i % 26) * 5} {chr(97 + i // 26) * 7}")
+    see(unknown, *distinct(MAX_NAMES + 20), times=1)  # lixo lido uma vez só: sai para dar lugar
     see(unknown, "Solar Grasp")
     assert unknown.names(EMPTY) == ["Void Lullaby", "Solar Grasp"]
+
+
+def distinct(count: int) -> list[str]:
+    """Nomes que não se parecem entre si."""
+    return [f"{chr(97 + i % 26) * 5} {chr(97 + i // 26) * 7}" for i in range(count)]
+
+
+def test_a_full_list_still_takes_new_names(unknown: UnknownBuffs) -> None:
+    see(unknown, *distinct(MAX_NAMES), times=3)  # todos confirmados: antes, nenhum nome novo entrava mais
+    see(unknown, "Void Lullaby", "Solar Grasp")
+    names = unknown.names(EMPTY)
+    assert {"Void Lullaby", "Solar Grasp"} <= set(names) and len(names) == MAX_NAMES
+
+
+def test_ignored_names_do_not_take_the_place_of_new_ones(unknown: UnknownBuffs, tmp_path: Path) -> None:
+    see(unknown, *distinct(MAX_NAMES))
+    unknown.ignore(distinct(MAX_NAMES))
+    see(unknown, "Void Lullaby", "Solar Grasp", "Quartz Oath")
+    assert unknown.names(EMPTY) == ["Void Lullaby", "Solar Grasp", "Quartz Oath"]
+    unknown.ignore(["Void Lullaby"])  # os ignorados também têm limite: sai o mais antigo
+    see(unknown, "Void Lullaby", distinct(MAX_NAMES)[1])
+    assert unknown.names(EMPTY) == ["Solar Grasp", "Quartz Oath"]
+    assert len(UnknownBuffs(tmp_path / UNKNOWN_FILE)._read()) == MAX_NAMES + 2
+
+
+def test_registered_names_leave_the_file(unknown: UnknownBuffs) -> None:
+    see(unknown, "Void Lullaby", "Solar Grasp")
+    unknown.forget(Registry([("Void Lullaby", Effect())]))
+    assert unknown.names(EMPTY) == ["Solar Grasp"]
 
 
 def test_a_broken_or_locked_file_never_stops_the_reading(tmp_path: Path) -> None:
@@ -97,6 +125,7 @@ def test_editor_offers_the_names_seen_in_the_game(qapp, tmp_path: Path) -> None:
     assert [b.toolTip() for b in editor.stranger_buttons()] == ["Solar Grasp"]
     editor.save()
     assert [b.toolTip() for b in editor.stranger_buttons()] == ["Solar Grasp"]
+    assert UnknownBuffs(tmp_path / UNKNOWN_FILE).names(EMPTY) == ["Solar Grasp"]  # cadastrado: não ocupa mais lugar
 
 
 def test_editor_ignores_the_names_that_are_not_buffs(qapp, tmp_path: Path) -> None:

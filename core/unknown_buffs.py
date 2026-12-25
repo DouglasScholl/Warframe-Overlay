@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 UNKNOWN_FILE = "nao_cadastrados.json"
 MIN_READS = 2  # lido uma vez só pode ser erro do OCR
 FULL = 9  # daqui em diante não conta mais: nada de gravar a cada leitura
-MAX_NAMES = 60
+MAX_NAMES = 60  # à espera do jogador; e outro tanto de ignorados
 IGNORED = 0  # o jogador disse que não é buff: segue anotado, para não voltar
 
 _lock = threading.Lock()  # o leitor de tela anota numa thread; a janela lê e ignora em outra
@@ -56,11 +56,10 @@ class UnknownBuffs:
             found = Registry([(known, Effect()) for known in reads]).match(name)
             known = found[0] if found else None
             if known is None:
-                if len(reads) >= MAX_NAMES:
-                    oldest = next((n for n, count in reads.items() if count == 1), None)
-                    if oldest is None:
-                        return
-                    del reads[oldest]
+                waiting = [n for n, count in reads.items() if count != IGNORED]
+                if len(waiting) >= MAX_NAMES:
+                    # Sai o lido uma vez só há mais tempo; se todos foram confirmados, o mais antigo.
+                    del reads[next((n for n in waiting if reads[n] == 1), waiting[0])]
                 reads[name] = 1
             elif reads[known] == IGNORED or reads[known] >= FULL:
                 return
@@ -81,4 +80,15 @@ class UnknownBuffs:
     def ignore(self, names: list[str]) -> None:
         with _lock:
             reads = self._read()
-            self._write({name: IGNORED if name in names else count for name, count in reads.items()})
+            waiting = {name: count for name, count in reads.items() if count != IGNORED and name not in names}
+            ignored = [name for name, count in reads.items() if count == IGNORED]
+            ignored += [name for name in names if name in reads and name not in ignored]
+            self._write(waiting | dict.fromkeys(ignored[-MAX_NAMES:], IGNORED))
+
+    def forget(self, registry: Registry) -> None:
+        """Tira os que já entraram no cadastro, para dar lugar a outros."""
+        with _lock:
+            reads = self._read()
+            left = {name: count for name, count in reads.items() if registry.match(name) is None}
+            if len(left) < len(reads):
+                self._write(left)
