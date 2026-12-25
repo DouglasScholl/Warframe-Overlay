@@ -233,7 +233,7 @@ def test_looking_for_the_row_is_rare_when_there_is_nothing_to_find() -> None:
 
 def test_buffs_without_a_name_are_reported_after_a_while() -> None:
     screen, engine = mission(LAPTOP, 4 / 3)
-    engine.scene.name = ""  # o jogo já apagou o nome
+    engine.scene.names = []  # o jogo já apagou o nome
     live = Live(screen, engine, None)
     assert live.step(LAPTOP, 2) == [] and not any(live.unnamed)  # o nome ainda pode aparecer
     live.step(LAPTOP, 10)

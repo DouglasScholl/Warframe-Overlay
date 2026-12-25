@@ -277,7 +277,28 @@ def read_number(engine: LineReader, cell: Image, scale: float) -> str:
     text = text.replace(" ", "").replace("X", "x").replace("×", "x").replace(".", ",").replace(",,", ",")
     if text.lower() in LOOKS_INFINITE and _is_wide(cell, scale):
         return INFINITE  # com o traço falhado, a forma não fecha, mas um "8" nunca é deitado
+    text = re.sub(r"^.(?=x\d)", "", text)  # "Cx1", "0x1": um traço do ícone antes do selo
     return text if score >= MIN_SCORE and VALUE.fullmatch(text) else ""
+
+
+def _read_value(engine: LineReader, image: Image, scale: float, x: float, y: float) -> str:
+    """Número embaixo do ícone. 1 px para o lado errado já basta para o OCR não ver: tenta em volta."""
+    for off in (0, -2, 2):
+        cell = _crop(image, scale, x - 20, y + off + VALUE_DY - 9, x + 20, y + off + VALUE_DY + 9)
+        if value := read_number(engine, cell, scale):
+            return value
+    return ""
+
+
+def _read_badge(engine: LineReader, image: Image, scale: float, x: float, y: float) -> str:
+    """Selo em cima do ícone. O recorte é justo, para o desenho não atrapalhar; o "120%" não cabe nele."""
+    narrow, wide = (
+        _crop(image, scale, x - left, y - 19, x + 22, y - 3) for left in (7, 13)
+    )
+    badge = read_number(engine, narrow, scale)
+    if badge.endswith("%") and (longer := read_number(engine, wide, scale)).endswith(badge):
+        return longer
+    return badge
 
 
 def _value_offset(reference: Image, icon: Icon, start: float = 8) -> float | None:
@@ -387,14 +408,14 @@ def _row_slots(
                 places.append((places[-1][0] + row.pitch, None))
         for x, icon in places:
             y = row.y_at(x) if len(row.icons) > 1 else row.icons[0].y
-            cell = _crop(image, scale, x - 20, y + VALUE_DY - 9, x + 20, y + VALUE_DY + 9)
-            value = read_number(engine, cell, scale)
             if icon is None:
-                if value:
+                cell = _crop(image, scale, x - 20, y + VALUE_DY - 9, x + 20, y + VALUE_DY + 9)
+                if value := read_number(engine, cell, scale):
                     slots.append(HudSlot(x, y, ICON_WIDTH, None, value, "", index, portrait(small, x, y)))
                 continue
             # Com ícones brancos o desenho se mistura ao selo: melhor sem selo do que errado.
-            badge = "" if white_icons else read_number(engine, _crop(image, scale, x - 7, y - 19, x + 22, y - 3), scale)
+            badge = "" if white_icons else _read_badge(engine, image, scale, x, y)
+            value = _read_value(engine, image, scale, x, y)
             drawing = _crop(drawn, scale, icon.x - icon.w / 2 - 1, icon.y - icon.h / 2 - 1,
                             icon.x + icon.w / 2 + 1, icon.y + icon.h / 2 + 1)
             slots.append(HudSlot(x, icon.y, icon.w, drawing, value, badge, index, portrait(small, x, icon.y)))

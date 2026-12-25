@@ -206,7 +206,9 @@ O painel mostra os buffs cadastrados na janela **Meus buffs** (menu da bandeja).
 
 Quando o overlay atualiza, os buffs novos do catálogo entram sozinhos. Os que você removeu não voltam, a menos que você clique em **Trazer do catálogo**. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. A busca procura pelo nome e pelo que o buff faz. Só aparece na cor de alerta, além do que está acabando, o que estiver marcado como debuff.
 
-Se o jogo mostrar o nome de um buff que não está na lista, a janela oferece esse nome para adicionar com um clique, ou para ignorar. Esses nomes ficam só no seu computador.
+O jogo só escreve o nome quando o buff entra. O overlay lê esse nome uma vez e guarda o desenho do buff: nas próximas missões ele é reconhecido na hora, mesmo que vários entrem juntos. Se o nome na tela disser outra coisa, vale o nome.
+
+Se o jogo mostrar o nome de um buff que não está na lista, a janela oferece esse nome para adicionar com um clique, ou para ignorar. Esses nomes, e os desenhos guardados, ficam só no seu computador.
 
 </details>
 

@@ -14,7 +14,8 @@ from core.buffs import (
     total_bonus,
 )
 from core.buff_icons import IconBank, reference_print
-from core.buff_look import SAME, likeness
+from core.buff_look import SAME, likeness, portrait
+from core.buff_memory import LookMemory
 from core.game_window import Rect
 from tests.hud_scene import WIDTH, Y, Engine, Scene, blank, shape_of
 
@@ -45,28 +46,33 @@ REGISTRY = Registry([
 
 
 class Harness:
-    def __init__(self, registry: Registry | None = None, icons: IconBank | None = None) -> None:
+    def __init__(
+        self, registry: Registry | None = None, icons: IconBank | None = None, memory: LookMemory | None = None
+    ) -> None:
         self.now = 0.0
         self.grabber, self.engine = FakeGrabber(), Engine()
         self.shown: list[list[BuffView]] = []
         self.unknown: list[str] = []
+        self.lost: list[str] = []
         self.reader = BuffReader(
             self.grabber, self.engine, registry or REGISTRY, self.shown.append,
             clock=lambda: self.now, icons=icons or IconBank([], np.zeros((0, 576), np.float32)),
-            on_unknown=self.unknown.append,
+            on_unknown=self.unknown.append, memory=memory,
+            save_lost=lambda name, row, strip: self.lost.append(name),
         )
 
     def frame(
         self, icons: list[tuple[int, str, str]], name: str = "", under: int | None = None,
         below: list[tuple[int, str, str]] | None = None, after: float = 1.0,
+        names: list[tuple[str, int]] = [],  # noqa: B006 (só é lido)
     ) -> list[BuffView]:
-        """icons: (x, desenho, número embaixo). name escrito embaixo do ícone em x=under.
+        """icons: (x, desenho, número embaixo). name escrito embaixo do ícone em x=under; names: vários.
         below: segunda linha. after: segundos desde a leitura anterior."""
         scene = Scene()
         for y, row in ((Y, icons), (Y + 48, below or [])):
             scene.row([(LEFT + x, kind, value) for x, kind, value in row], y=y)
-        if name and under is not None:
-            scene.write_name(name, LEFT + under, Y + 48 if below else Y)
+        for text, x in [(name, under)] if name and under is not None else names:
+            scene.write_name(text, LEFT + x, Y + 48 if below else Y)
         self.now += after
         scene.image[0, 0] = int(self.now * 2) % 250  # o cenário muda sempre
         self.engine.scene, self.grabber.image = scene, scene.image
@@ -84,6 +90,21 @@ def test_registry_tolerates_ocr_mistakes() -> None:
     assert REGISTRY.match("ab") is None
     twins = Registry([("Arcane Strike", Effect()), ("Arcane Strikes", Effect())])
     assert twins.match("Arcane Strik") is None  # ambíguo
+
+
+def scene_look(kind: str) -> np.ndarray:
+    return portrait(Scene().row([(300, kind, "60%")]).image, 300, Y)
+
+
+def test_a_name_with_another_word_is_another_buff() -> None:
+    """Visto em 2026-12-25: "Shared Affinity", que faltava no catálogo, virou "Tripled Affinity"."""
+    names = Registry([(name, Effect()) for name in ("Tripled Affinity", "Magus Drive", "Galvanized Chamber")])
+    assert names.match("Shared Affinity") is None
+    assert names.match("Magus Drive Prime") is None  # palavra a mais
+    assert names.match("Magus Revert") is None and names.match("Galvanized Crosshairs") is None
+    assert names.match("Tripied Affinify")[0] == "Tripled Affinity"  # erro de leitura continua valendo
+    assert names.match("TripledAffinlty")[0] == "Tripled Affinity"
+    assert names.match("Galvanlzed Charnber")[0] == "Galvanized Chamber"
 
 
 def test_only_registered_buffs_whose_name_was_read_show_up() -> None:
@@ -413,6 +434,103 @@ def test_name_is_tried_at_every_reading_while_an_icon_is_new() -> None:
     assert [v.name for v in h.shown[-1]] == ["Wellspring"]
 
 
+def test_names_written_at_the_same_time_are_all_read() -> None:
+    """No começo da missão entram vários buffs juntos: só o nome mais nítido era lido."""
+    h = Harness()
+    h.frame(
+        [(60, "box", "12,3"), (120, "grid", "5,0"), (180, "cross", "x18")],
+        names=[("Wellspring", 60), ("Inner Might", 120), ("Cat's Eye", 180)],
+    )
+    assert [(v.name, v.stacks) for v in h.shown[-1]] == [("Wellspring", None), ("Cat's Eye", 18)]
+    assert h.unknown == ["Inner Might"]
+
+
+def test_names_side_by_side_are_told_apart() -> None:
+    """Com menos de 20 px entre eles, dois nomes pareciam um só, que não existe."""
+    h = Harness()
+    icons = [(100, "box", "12,3"), (155, "cross", "x18")]  # os nomes ficam a 15 px um do outro
+    h.frame(icons, names=[("Wellspring", 100), ("Cat's Eye", 155)])
+    assert [v.name for v in h.shown[-1]] == ["Wellspring", "Cat's Eye"]
+    assert h.unknown == []
+
+
+def test_words_of_an_unknown_name_are_not_buffs() -> None:
+    """"Wellspring" é um buff e "Mote" não: "Wellspring Mote" é outro, que falta no cadastro."""
+    h = Harness()
+    h.frame([(100, "box", "12,3"), (155, "cross", "x18")], names=[("Wellspring", 100), ("Mote", 155)])
+    assert h.unknown == ["Wellspring Mote"]
+    assert h.shown == [] or h.shown[-1] == []
+
+
+def test_a_buff_named_once_is_known_in_the_next_mission() -> None:
+    h = Harness()
+    h.frame([(100, "box", "60%"), (200, "cross", "x18")], name="Wellspring", under=100)
+    h.frame([(100, "box", "60%"), (200, "cross", "x18")])
+    h.reader.reset()
+    assert h.shown[-1] == []
+    h.frame([(100, "grid", "5,0"), (200, "box", "60%")])  # outra missão, outro lugar, nenhum nome lido
+    assert [(v.name, v.amount) for v in h.shown[-1]] == [("Wellspring", "60%")]
+
+
+def test_the_name_on_screen_corrects_what_was_remembered() -> None:
+    memory = LookMemory()
+    memory.learn("Wellspring", scene_look("box"))
+    h = Harness(memory=memory)
+    h.frame([(100, "box", "60%")])
+    assert [v.name for v in h.shown[-1]] == ["Wellspring"]
+    h.frame([(100, "box", "60%")], name="Cat's Eye", under=100)
+    assert [v.name for v in h.shown[-1] if v.active] == ["Cat's Eye"]
+    h.frame([(100, "box", "60%")])
+    h.reader.reset()
+    h.frame([(100, "box", "60%")])  # dois buffs com o mesmo desenho: só o nome resolve
+    assert h.shown[-1] == []
+
+
+def test_the_name_moves_a_remembered_buff_to_the_right_icon() -> None:
+    """O desenho guardado apontava o ícone errado: o nome escrito embaixo de outro resolve."""
+    memory = LookMemory()
+    memory.learn("Wellspring", scene_look("box"))
+    h = Harness(memory=memory)
+    h.frame([(100, "box", "60%"), (250, "cross", "x18")])
+    assert [(v.name, v.stacks, v.amount) for v in h.shown[-1]] == [("Wellspring", None, "60%")]
+    h.frame([(100, "box", "60%"), (250, "cross", "x18")], name="Wellspring", under=250)
+    h.frame([(100, "box", "60%"), (250, "cross", "x18")])
+    assert [(v.name, v.stacks) for v in h.shown[-1]] == [("Wellspring", 18)]
+    assert memory.recall(scene_look("cross"), badge=False) == "Wellspring"
+    assert memory.recall(scene_look("box"), badge=False) is None
+
+
+@pytest.mark.parametrize("row", ["em cima", "embaixo"])
+def test_the_name_confirms_a_remembered_buff_in_any_row(row: str) -> None:
+    memory = LookMemory()
+    memory.learn("Wellspring", scene_look("box"))
+    h = Harness(memory=memory)
+    rows = [(100, "box", "60%"), (250, "diag", "x3")], [(100, "cross", "x18"), (250, "grid", "5,0")]
+    icons, below = rows if row == "em cima" else rows[::-1]
+    h.frame(icons, below=below)
+    assert [(v.name, v.amount) for v in h.shown[-1]] == [("Wellspring", "60%")]
+    h.frame(icons, name="Wellspring", under=100, below=below)
+    h.frame(icons, below=below)
+    assert [(v.name, v.amount) for v in h.shown[-1]] == [("Wellspring", "60%")]
+
+
+def test_an_icon_with_a_badge_is_not_remembered() -> None:
+    """O selo cobre o desenho: com ele, ícones diferentes chegam a 0,80 de semelhança."""
+    memory = LookMemory()
+    memory.learn("Wellspring", scene_look("box"))
+    assert memory.recall(scene_look("box"), badge=False) == "Wellspring"
+    assert memory.recall(scene_look("box"), badge=True) is None
+    assert memory.recall(scene_look("cross"), badge=False) is None
+
+
+def test_a_name_that_could_not_be_used_leaves_a_sample() -> None:
+    """Para descobrir por que um nome visto na tela não virou buff."""
+    h = Harness()
+    h.frame([(100, "box", "60%")], name="Inner Might", under=100)
+    h.frame([(100, "box", "60%")], name="Inner Might", under=100)
+    assert h.lost == ["Inner Might"]  # uma vez só
+
+
 def test_plain_integer_under_icon_is_stacks() -> None:
     assert describe("Molt Augmented", Effect("Ability Strength"), "223", "", False).stacks == 223
 
@@ -498,7 +616,7 @@ def test_diagnostic_saves_hud_crops_and_info(tmp_path: Path) -> None:
     assert {p.name for p in out.iterdir()} == {"hud.png", "name.png", "info.json"}
     info = json.loads((out / "info.json").read_text(encoding="utf-8"))
     assert [(b["row"], b["x"], b["value"]) for b in info["buffs"]] == [(0, LEFT, "25,8")]
-    assert info["ocr_name"] == "Molt Augmented"
+    assert info["ocr_names"] == ["Molt Augmented"]
     region = BuffLayout().region(GAME)
     assert abs(region.w * GAME.width - WIDTH) < 1
     assert region.x + region.w <= 0.9  # nicks do squad ficam de fora

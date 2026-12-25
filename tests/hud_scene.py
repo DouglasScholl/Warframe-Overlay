@@ -60,7 +60,7 @@ class Scene:
     def __init__(self, image: np.ndarray | None = None) -> None:
         self.image = blank() if image is None else image
         self.texts: dict[int, str] = {}
-        self.name = ""
+        self.names: list[tuple[str, float]] = []
 
     def icon(self, x: float, y: float, kind: str, value: str = "", *, color=CYAN, gap: int = 22, half: int = 20) -> None:
         """Ícone com centro em (x, y) e o número `gap` px abaixo dele."""
@@ -80,8 +80,8 @@ class Scene:
         return self
 
     def write_name(self, text: str, x: float, y: float = Y) -> None:
-        """Nome do buff centrado em x, embaixo da linha com ícones em y."""
-        self.name = text
+        """Nome do buff centrado em x, embaixo da linha com ícones em y. Pode haver mais de um."""
+        self.names = sorted([*self.names, (text, x)], key=lambda name: name[1])
         self.image[round(y) + 40 : round(y) + 48, round(x) - 20 : round(x) + 20] = 250
 
 
@@ -103,10 +103,14 @@ class Engine:
         return self.text
 
     def read_preprocessed(self, image: np.ndarray) -> list[TextLine]:
-        ys, xs = np.nonzero(white_mask(image)) if image.ndim == 3 else ([], [])
-        if not len(xs) or not self.scene.name:
+        if image.ndim != 3 or not self.scene.names:
             return []
-        return [TextLine(self.scene.name, 0.99, Rect(int(xs.min()), int(ys.min()), int(np.ptp(xs)), int(np.ptp(ys))))]
+        count, _, stats, _ = cv2.connectedComponentsWithStats(white_mask(image).astype(np.uint8))
+        marks = sorted(stats[1:count].tolist())
+        return [
+            TextLine(text, 0.99 - n / 100, Rect(x, y, w, h))
+            for n, ((text, _), (x, y, w, h, _)) in enumerate(zip(self.scene.names, marks))
+        ]
 
 
 def put(screen: np.ndarray, scene: Scene, left: float, top: float, scale: float) -> None:

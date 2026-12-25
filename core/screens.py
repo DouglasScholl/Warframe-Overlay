@@ -22,6 +22,7 @@ from pathlib import Path
 
 from config import Config, Region
 from core.buff_catalog import with_limits
+from core.buff_memory import MEMORY_FILE, LookMemory
 from core.buffs import (
     EFFECTS_FILE,
     BuffReader,
@@ -464,6 +465,8 @@ class ScreenWorker(threading.Thread):
                 self._on_buffs, save_sample=sample_saver(self._buff_folder / "samples"),
                 layout=lambda game: self._profile(game).buffs, on_unnamed=self._on_unnamed,
                 on_unknown=UnknownBuffs(self._buff_folder / UNKNOWN_FILE).saw,
+                memory=LookMemory(self._buff_folder / MEMORY_FILE),
+                save_lost=sample_saver(self._buff_folder / "nomes_perdidos"),
             )
         reader = ScreenReader(
             self._config, grabber, engine, self._locate, self._cursor,

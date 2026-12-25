@@ -112,6 +112,7 @@ class Says:
 @pytest.mark.parametrize(("text", "score", "value"), [
     ("X22", 0.9, "x22"), ("19.3", 0.9, "19,3"), ("4.,1", 0.9, "4,1"), ("60%", 0.9, "60%"),
     ("7,8", 0.3, ""), ("x227,8", 0.9, ""), ("abc", 0.9, ""),
+    ("Cx1", 0.78, "x1"), ("0x1", 0.7, "x1"), ("1x", 0.9, ""),  # traço do ícone lido junto com o selo
 ])
 def test_number_format(text: str, score: float, value: str) -> None:
     cell = blank(40, 18)
@@ -156,3 +157,34 @@ def test_an_icon_as_wide_as_molt_augmented_is_found() -> None:
     scene.image[Y - 10 : Y + 10, 343 - 22 : 343 + 22] = CYAN
     scene.image[Y - 6 : Y + 6, 343 - 18 : 343 + 18] = BACK
     assert [round(icon.w) for icon in find_icons(scene.image)] == [20, 44, 20]
+
+
+class Cells(Engine):
+    """Responde pela altura do recorte: selo (16 px) ou número (18 px)."""
+
+    def __init__(self, badge, value) -> None:
+        super().__init__()
+        self.badge, self.value = badge, value
+
+    def read_line(self, image) -> tuple[str, float]:
+        height, width = image.shape[:2]
+        return (self.badge(width) if height == 16 else self.value(image)), 0.99
+
+
+def test_a_wide_badge_is_not_cut_in_half() -> None:
+    """Visto em 2026-12-25: "120%" em cima do ícone virava "20%"."""
+    scene = Scene().row([(400, "box", "3,8"), (443, "cross", "9,0")])
+    scene.image[Y - 17 : Y - 5, 400:418] = 250
+    found = read_hud(Cells(lambda width: "120%" if width > 30 else "20%", lambda image: "3,8"), scene.image, 1.0)
+    assert found.slots[0].badge == "120%"
+    found = read_hud(Cells(lambda width: "sujeira" if width > 30 else "20%", lambda image: "3,8"), scene.image, 1.0)
+    assert found.slots[0].badge == "20%"
+
+
+def test_a_number_the_ocr_missed_is_tried_a_little_higher_and_lower() -> None:
+    """No mesmo print, "5,0" sumia com o recorte 1 px abaixo do lugar."""
+    scene = Scene().row([(400, "box", "5,0"), (443, "cross", "5,0")])
+    # O recorte no lugar certo tem o texto a partir da linha 5; só o de 2 px acima é legível.
+    ink = lambda image: int(np.flatnonzero((image.min(axis=2) > 200).any(axis=1))[0])
+    found = read_hud(Cells(lambda width: "", lambda image: "5,0" if ink(image) > 5 else ""), scene.image, 1.0)
+    assert [slot.value for slot in found.slots] == ["5,0", "5,0"]

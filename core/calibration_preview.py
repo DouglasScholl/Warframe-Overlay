@@ -17,7 +17,7 @@ from config import FULL_SCREEN, Region
 from core.buff_hud import name_strip
 from core.buff_icons import hud_print, load_bank
 from core.buff_search import look, search
-from core.buffs import AUTO_MARGIN, AUTO_SCORE, read_name
+from core.buffs import AUTO_MARGIN, AUTO_SCORE, read_names
 from core.calibration import BUFF_BOX_PX, Profile
 from core.game_window import Rect
 from core.market import MarketItems
@@ -140,9 +140,9 @@ def _buffs(frame: CalibrationFrame, profile: Profile, engine: LineReader) -> Pre
     if known:
         parts.append("reconhecidos: " + ", ".join(known))
     strip = name_strip(image, scale, reading)
-    name = read_name(engine, strip[0], scale) if strip else None
-    if name:
-        parts.append(f"nome: {name[0]}")
+    names = [name for name, _, _ in read_names(engine, strip[0], scale)] if strip else []
+    if names:
+        parts.append(f"nome: {', '.join(names)}")
     if reading.team:
         parts.append("ignorados (companheiro ou equipe): " + str(sum(len(row.icons) for row in reading.team)))
     marks = [

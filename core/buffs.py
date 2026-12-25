@@ -7,8 +7,9 @@ do ícone ("Wellspring"). Esse nome é comparado, com tolerância aos erros do O
 logo acima do nome enquanto estiver na fileira, com stacks e duração lidos do
 HUD. Daí em diante quem diz qual é qual é o desenho (core/buff_look.py): os ícones
 mudam de lugar e de linha, e o nome de um buff sem prazo não aparece de novo.
-Buffs não cadastrados, ou cujo nome não foi lido, não aparecem: nada de palpites
-pelo ícone (versões anteriores erravam nomes assim).
+Lido uma vez, o desenho fica guardado (core/buff_memory.py) e basta nas missões
+seguintes. Buffs não cadastrados, ou cujo nome nunca foi lido, não aparecem: nada de
+palpites pelo ícone (versões anteriores erravam nomes assim).
 
 Só leitura de tela. Nenhuma imagem sai da máquina nem vai para o repositório.
 Achar os ícones e os números na tela é com core/buff_hud.py; aqui se decide de qual
@@ -32,6 +33,7 @@ import numpy as np
 from config import Region
 from core.buff_hud import INFINITE, HudReading, HudSlot, icon_cell, is_buff_value, name_strip
 from core.buff_look import SAME, SURE, likeness
+from core.buff_memory import LookMemory
 from core.buff_search import Sight, look, search
 from core.calibration import BuffLayout
 from core.game_window import Rect
@@ -67,6 +69,7 @@ JITTER = 0.3  # s: diferença de tempo que é só atraso da leitura
 BLANKS_TO_CLEAR = 6  # leituras sem o selo até a linha perder o que estava nele
 MISSES_TO_END = 6  # leituras seguidas sem o ícone até o buff contar como acabado
 KEEP_ENDED = 10.0  # s: o que acabou e não foi renovado até aqui sai da lista
+SAME_WORD = 0.6  # semelhança mínima de cada palavra do nome: "Shared" (0,46) não é "Tripled"
 SHORT_NAME = 6  # letras: abaixo disso o nome lido tem de ser quase igual
 EFFECTS_FILE = "efeitos.json"
 MAX_SAMPLES = 40
@@ -222,13 +225,17 @@ class Registry:
     def __len__(self) -> int:
         return len(self.rows)
 
+    def get(self, name: str) -> tuple[str, Effect] | None:
+        """O cadastro com exatamente este nome."""
+        return self._keys.get(_key(name))
+
     def match(self, text: str) -> tuple[str, Effect] | None:
         """Cadastro mais parecido com o nome lido, tolerando erros do OCR.
 
         Aceita: igual sem espaços/maiúsculas; só o começo ou só o fim, se um único
         nome for assim ("Momentous Bu", "Gambit" de "Blood Gambit"); ou semelhança >= 0,75
-        ("Welispfing" -> "Wellspring"). Nome curto só aceita uma letra trocada.
-        Com dois candidatos parecidos demais, nada.
+        ("Welispfing" -> "Wellspring"), palavra por palavra. Nome curto só aceita uma
+        letra trocada. Com dois candidatos parecidos demais, nada.
         """
         key = _key(text)
         if len(key) < 3:
@@ -254,8 +261,8 @@ class Registry:
             return None
         if len(scored) > 1 and scored[1][0] > scored[0][0] - 0.05:
             return None  # ambíguo
-        return self._keys[scored[0][1]]
-
+        found = self._keys[scored[0][1]]
+        return found if _same_words(text, found[0]) else None
 
     def may_be_half(self, name: str) -> bool:
         """O nome é o começo ou o fim de outro ("Molt" e "Molt Augmented"): pode ter sido lido pela metade."""
@@ -264,6 +271,20 @@ class Registry:
             other != name and words in ((full := other.casefold().split())[: len(words)], full[-len(words) :])
             for other, _ in self.rows
         )
+
+
+def _same_words(read: str, name: str) -> bool:
+    """Nenhuma palavra lida é outra. Buffs diferentes dividem palavras: "Shared Affinity" e
+    "Tripled Affinity" têm 0,76 de semelhança, mais que um nome certo mal lido."""
+    pairs = [[key for word in text.split() if (key := _key(word))] for text in (read, name)]
+    if len(pairs[0]) != len(pairs[1]):
+        # O OCR comeu ou inventou um espaço; letras a mais são outra palavra ("Corrosive Grit").
+        return abs(len(_key(read)) - len(_key(name))) <= 2
+    return all(
+        difflib.SequenceMatcher(None, a, b).ratio() >= SAME_WORD
+        or (len(a) == len(b) and sum(x != y for x, y in zip(a, b)) <= 1)
+        for a, b in zip(*pairs)
+    )
 
 
 @dataclass
@@ -279,6 +300,7 @@ class _Tracked:
     ended: float = 0.0  # quando acabou, no relógio do overlay
     guessed: float | None = None  # quando voltou só pelo desenho; o nome na tela ainda pode desmentir
     seen: float = 0.0  # última vez que o ícone foi achado
+    teach: bool = False  # o nome foi lido na tela: falta guardar o desenho para as próximas missões
     odd: int = 0  # leituras seguidas em que o desenho não era o guardado
     misses: int = 0  # leituras seguidas sem achar o ícone
     badge_blanks: int = 0  # leituras seguidas com o ícone, mas sem o selo de cima
@@ -421,13 +443,26 @@ def clean_name(text: str) -> str | None:
     return text if _NAME.match(text) else None
 
 
-def read_name(engine: LineReader, image: Image, scale: float = 1.0) -> tuple[str, float, float] | None:
-    """Nome do buff na faixa abaixo da fileira e onde ele começa e termina (x, na faixa,
-    em pixels de 1440x900).
+def _split(group: list[TextLine], known: Callable[[str], bool]) -> list[list[TextLine]] | None:
+    """Os nomes lado a lado que formam o grupo; None = sobra palavra que não é de nenhum."""
+    if not group:
+        return []
+    for end in range(len(group), 0, -1):
+        if known(" ".join(ln.text for ln in group[:end])) and (rest := _split(group[end:], known)) is not None:
+            return [group[:end], *rest]
+    return None
+
+
+def read_names(
+    engine: LineReader, image: Image, scale: float = 1.0, known: Callable[[str], bool] = lambda text: False
+) -> list[tuple[str, float, float]]:
+    """Nomes de buff na faixa abaixo da fileira, o mais nítido primeiro, e onde cada um
+    começa e termina (x, na faixa, em pixels de 1440x900).
 
     Ler por linhas evita lixo grudado: no print real, a leitura do texto inteiro
     deu "iyrwellspring" e a melhor linha deu "Wellspring" (99%). Palavras que o
-    OCR separar na mesma altura são juntadas ("Galvanized" + "Chamber").
+    OCR separar na mesma altura são juntadas ("Galvanized" + "Chamber"), a não ser
+    que juntas não sejam nada e separadas sejam todas nomes conhecidos (known).
     """
     lines = sorted(_rescale(engine.read_preprocessed(image), scale), key=lambda ln: ln.box.left)
     groups: list[list[TextLine]] = []
@@ -441,17 +476,13 @@ def read_name(engine: LineReader, image: Image, scale: float = 1.0) -> tuple[str
             groups[-1].append(line)
         else:
             groups.append([line])
-    best = None
-    for group in groups:
-        name = clean_name(" ".join(ln.text for ln in group))
-        if not name:
-            continue
-        score = min(ln.score for ln in group)
-        left = group[0].box.left
-        right = group[-1].box.left + group[-1].box.width
-        if best is None or score > best[0]:
-            best = (score, name, left, right)
-    return (best[1], best[2], best[3]) if best else None
+    names = [
+        (min(ln.score for ln in group), name, group[0].box.left, group[-1].box.left + group[-1].box.width)
+        for near in groups
+        for group in (len(near) > 1 and _split(near, known)) or [near]
+        if (name := clean_name(" ".join(ln.text for ln in group)))
+    ]
+    return [(name, left, right) for _, name, left, right in sorted(names, key=lambda n: n[0], reverse=True)]
 
 
 def _center_y(line: TextLine) -> float:
@@ -490,7 +521,9 @@ class BuffReader:
     """Um passo por chamada de step(). Sem thread própria (testável).
 
     on_buffs recebe a lista quando ela muda; lista vazia = nenhum buff lido.
-    save_sample(nome, imagem da fileira, imagem do nome) guarda amostras para calibrar.
+    save_sample(nome, imagem da fileira, imagem do nome) guarda amostras para calibrar;
+    save_lost, as do nome que não virou buff ("" = ilegível).
+    memory: desenhos já nomeados em outras missões.
     on_unnamed recebe quantos buffs estão na tela sem que nenhum tenha sido reconhecido;
     0 = nenhum, ou já há algum com nome.
     on_unknown recebe o nome lido que não está no cadastro, a cada leitura.
@@ -509,7 +542,12 @@ class BuffReader:
         layout: Callable[[Rect], BuffLayout] = lambda game: BuffLayout(),
         on_unnamed: Callable[[int], None] = lambda count: None,
         on_unknown: Callable[[str], None] = lambda name: None,
+        memory: LookMemory | None = None,
+        save_lost: Callable[[str, Image, Image], None] = lambda name, row, strip: None,
     ) -> None:
+        self._memory = LookMemory() if memory is None else memory
+        self._save_lost = save_lost
+        self._lost: set[str] = set()  # nomes desta missão que já deixaram amostra
         self._on_unknown = on_unknown
         self._layout_for = layout
         self._place: tuple[BuffLayout, int, int] | None = None  # caixa e tamanho da janela em uso
@@ -535,7 +573,6 @@ class BuffReader:
         self._tracked: list[_Tracked] = []
         self._icons: list[_Icon] = []  # os da última leitura, cadastrados ou não
         self._shown: list[BuffView] | None = None
-        self._last_name: str | None = None
         self._name_at = float("-inf")
         self._set_refs()
 
@@ -552,7 +589,7 @@ class BuffReader:
         """Missão nova, volta para a nave ou jogo fechado: lista vazia."""
         self._tracked = []
         self._icons = []
-        self._last_name = None
+        self._lost = set()
         self._detector.forget("buffs")
         self._name_at = float("-inf")
         self._unnamed = None
@@ -672,6 +709,7 @@ class BuffReader:
         ]
         by_name = {item.name: item for item in self._tracked}
         self._own_by_look(icons, unnamed, now)
+        self._own_by_memory(icons, by_name, now)
         self._own_by_bank(icons, by_name, now)
         self._own_by_place(icons, now)
         self._icons = [icon for icon in icons if icon.owner or not icon.silent]
@@ -686,6 +724,9 @@ class BuffReader:
                 item.odd = item.odd + 1 if same < SAME else 0
                 if item.look is None or same >= CLEAN_LOOK or item.odd >= ODD_LOOKS:
                     item.look, item.odd = icon.look, 0  # acompanha mudanças pequenas do desenho
+                if item.teach and same >= CLEAN_LOOK and not item.badge and not icon.badge:
+                    self._memory.learn(item.name, icon.look)  # visto igual duas vezes: não é cenário
+                    item.teach = False
             if not icon.silent:
                 item.x = icon.x
             item.misses, item.seen = 0, now
@@ -742,6 +783,24 @@ class BuffReader:
         for index, n in place.items():
             icons[n].owner = self._tracked[index].name
             self._tracked[index].wake(guessed=now)
+
+    def _own_by_memory(self, icons: list[_Icon], by_name: dict[str, _Tracked], now: float) -> None:
+        """O desenho já teve o nome lido noutra missão. Se o nome na tela disser outra coisa, vale o nome."""
+        for icon in icons:
+            if icon.owner is not None or icon.silent or icon.look is None:
+                continue
+            name = self._memory.recall(icon.look, bool(icon.badge))
+            found = self.registry.get(name) if name else None
+            if found is None or any(other.owner == found[0] for other in icons):
+                continue
+            item = by_name.get(found[0])
+            if item is None:
+                item = by_name[found[0]] = _Tracked(found[0], found[1], icon.look, icon.x, guessed=now)
+                self._tracked.append(item)
+            else:
+                item.wake(guessed=now)
+                item.look = icon.look
+            icon.owner = item.name
 
     def _own_by_bank(self, icons: list[_Icon], by_name: dict[str, _Tracked], now: float) -> None:
         """Usa a imagem do WFCD para dizer qual ícone é de qual buff.
@@ -829,32 +888,46 @@ class BuffReader:
         second = scores[1][0] if len(scores) > 1 else -1.0
         return scores[0][1], scores[0][0], scores[0][0] - second
 
-    def _read_name(self, image: Image, scale: float, reading: HudReading, now: float = 0.0) -> None:
-        """Nome escrito embaixo dos buffs: se for um buff cadastrado, prende ao ícone de cima."""
+    def _free(self, now: float) -> tuple[list[_Icon], set[str]]:
+        """Ícones que ainda podem receber um nome, e os buffs reconhecidos só pelo desenho há pouco."""
         guessed = {
             item.name for item in self._tracked
             if item.active and item.guessed is not None and now - item.guessed <= NAME_LIFE
         }
-        free = [icon for icon in self._icons if icon.owner is None or icon.owner in guessed]
+        return [icon for icon in self._icons if icon.owner is None or icon.owner in guessed], guessed
+
+    def _read_name(self, image: Image, scale: float, reading: HudReading, now: float = 0.0) -> None:
+        """Nomes escritos embaixo dos buffs: cada um cadastrado se prende ao ícone de cima."""
+        free, _ = self._free(now)
         if not free:
             return  # todos os ícones já têm dono: não há nome a descobrir
-        if now - self._name_at < NAME_INTERVAL and all(now - icon.since > NAME_LIFE for icon in free):
+        new = any(now - icon.since <= NAME_LIFE for icon in free)
+        if now - self._name_at < NAME_INTERVAL and not new:
             return  # nenhum ícone novo, que é quando o nome aparece: não precisa insistir
         found_strip = name_strip(image, scale, reading)
         if found_strip is None:
-            self._last_name = None
             return
         self._name_at = now
         strip, strip_x = found_strip
-        read = read_name(self._engine, strip, scale)
-        if read is None:
-            self._last_name = None
-            return
-        text, left, right = read
+        names = read_names(self._engine, strip, scale, lambda text: self.registry.match(text) is not None)
+        if not names and new:
+            names = [("", 0.0, 0.0)]  # há algo escrito, e nada legível: também vale uma amostra
+        for text, left, right in names:
+            taken = self._take_name(text, strip_x + left, strip_x + right, now) if text else None
+            if taken is None and text not in self._lost:
+                self._lost.add(text)
+                self._save_lost(text, image, strip)
+            elif taken and self._save_sample is not None:
+                self._save_sample(taken, image, strip)
+
+    def _take_name(self, text: str, left: float, right: float, now: float) -> str | None:
+        """Prende o nome lido ao ícone dele. Devolve o nome do buff, "" se ele já tinha ícone, ou
+        None se não deu: fora do cadastro, ou nenhum ícone livre em cima."""
+        free, guessed = self._free(now)
         found = self.registry.match(text)
         if found is None:
             self._on_unknown(text)
-            return
+            return None
         name, effect = found
         # Lido só o começo do nome ("Galvanize" de "Galvanized Chamber") ou só o fim: estima
         # a largura do nome inteiro pela quantidade de letras, para achar o centro.
@@ -864,18 +937,21 @@ class BuffReader:
                 right = left + whole
             elif _key(name).endswith(_key(text)):
                 left = right - whole
-        center = strip_x + (left + right) / 2
+        center = (left + right) / 2
         known = next((item for item in self._tracked if item.name == name), None)
-        if known is not None and any(icon.owner == name for icon in self._icons):
-            known.guessed = None  # o nome confirmou
-            return  # já acompanhado
+        mine = next((icon for icon in self._icons if icon.owner == name), None)
+        if known is not None and mine is not None:
+            under = abs(mine.x % ROW_STEP - center) <= NAME_TOLERANCE
+            if under or name not in guessed:
+                known.guessed, known.teach = None, known.teach or under  # o nome confirmou
+                return ""  # já acompanhado
         chosen = None
         if name in self._refs:  # com imagem no WFCD: o ícone diz qual é, a posição do nome não importa
             score, n, ok = self._best_icon(self._refs[name], self._icons)
             if ok and not self._icons[n].silent:
                 chosen = self._icons[n]
             elif self.registry.may_be_half(name):
-                return
+                return None
         if chosen is None:
             # O ícone de outro buff também serve se há um igual a ele sem dono: o dono é aquele.
             twins = {
@@ -889,22 +965,23 @@ class BuffReader:
                 twin.owner, chosen.owner, owner.x = owner.name, None, twin.x
                 owner.observe(twin.value, twin.badge, now)
         if chosen is None:
-            return
+            return None
+        if mine is not None and mine is not chosen:
+            mine.owner = None  # o desenho tinha apontado outro ícone
         other = next((item for item in self._tracked if item.name == chosen.owner), None)
         if other is not None and other.name in guessed:
             other.active = False  # tinha voltado só pelo desenho, e o nome diz que é outro
         if known is not None:  # voltou: acende no mesmo lugar da lista
             known.wake()
+            known.guessed = None
             known.look, known.x, known.effect = chosen.look, chosen.x, effect
         else:
             known = _Tracked(name, effect, chosen.look, chosen.x)
             self._tracked.append(known)
-        known.seen = now
+        known.seen, known.teach = now, True
         known.observe(chosen.value, chosen.badge, now)
         chosen.owner = name
-        if self._save_sample is not None and text != self._last_name:
-            self._save_sample(name, image, strip)
-        self._last_name = text
+        return name
 
     @staticmethod
     def _icon_above(center: float, icons: list[_Icon], now: float) -> _Icon | None:
@@ -1013,7 +1090,7 @@ def save_diagnostic(
         ],
         "rows": [{"icons": len(r.icons), "slope": round(r.slope, 3), "pitch": round(r.pitch, 1)} for r in reading.rows],
         "ignored_rows": [{"icons": len(r.icons), "pitch": round(r.pitch, 1)} for r in reading.team],
-        "ocr_name": (read_name(engine, name[0], scale) or ("",))[0] if name else "",
+        "ocr_names": [text for text, _, _ in read_names(engine, name[0], scale)] if name else [],
     }
     (out / "info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
     return out
