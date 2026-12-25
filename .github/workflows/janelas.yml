@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, windows-11-arm]
+        os: [windows-11-arm, windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -20,16 +20,5 @@ jobs:
           python-version: "3.12"
           architecture: x64
           cache: pip
-      - run: python -m pip install -q -r requirements.txt
-      - name: Escondido dos prints
-        continue-on-error: true
-        run: python -X utf8 packaging/check_windows.py
-      - name: Visível nos prints
-        continue-on-error: true
-        run: python -X utf8 packaging/check_windows.py --mostrar
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: janelas-${{ matrix.os }}
-          path: janelas
-          retention-days: 1
+      - run: python -m pip install -q PySide6 mss numpy opencv-python-headless certifi
+      - run: python -X utf8 packaging/check_windows.py
