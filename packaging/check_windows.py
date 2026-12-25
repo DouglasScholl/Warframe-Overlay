@@ -18,7 +18,7 @@ os.environ["LOCALAPPDATA"] = tempfile.mkdtemp()
 
 import mss  # noqa: E402
 from PySide6.QtCore import QEventLoop, Qt, QTimer  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
 
 from core.settings import UserSettings  # noqa: E402
 from ui.capture import CaptureShield  # noqa: E402
@@ -62,42 +62,62 @@ def handle(widget) -> str:
     return f"visivel={bool(ctypes.windll.user32.IsWindowVisible(ctypes.c_void_p(int(wid))))} afinidade={value.value}"
 
 
-def scenario(title: str, hide: bool, animate: bool, save: bool) -> None:
-    print(f"== {title}: esconder={hide} animar={animate} salvar={save}", flush=True)
-    app.setEffectEnabled(Qt.UIEffect.UI_AnimateCombo, animate)
+def dwm(widget) -> str:
+    """Sombra e cantos são do Windows? Sem composição com GPU eles podem nem existir."""
+    lib, hwnd = ctypes.windll.dwmapi, ctypes.c_void_p(int(widget.internalWinId()))
+    out = []
+    for name, key in (("nc", 1), ("cloaked", 14), ("corner", 33), ("border", 34), ("backdrop", 38)):
+        value = ctypes.c_uint32(0xDEAD)
+        code = lib.DwmGetWindowAttribute(hwnd, key, ctypes.byref(value), 4)
+        out.append(f"{name}={value.value if code == 0 else hex(code & 0xFFFFFFFF)}")
+    return " ".join(out)
+
+
+def scenario(title: str, hide: bool, resave: int = 1) -> None:
+    print(f"== {title}: esconder={hide}", flush=True)
     shield = CaptureShield(app, hide)
     window = SettingsWindow(UserSettings(), lambda *a: None)
-    base = screen()
     window.open()
     window.move(40, 0)
-    wait(700)
+    wait(500)
+    base = screen()
     window.resolution.showPopup()
     wait(900)
     popup = window.resolution.view().window()
-    print("  lista aberta:", popup.size().toTuple(), handle(popup), flush=True)
-    window.resolution.hidePopup()
-    wait(700)
-    print("  lista fechada:", handle(popup), flush=True)
-    window.hide()
-    wait(700)
-    compare(f"{title} fechada", base)
-    if save:
+    print("  aberta:", popup.geometry().getRect(), handle(popup), dwm(popup), flush=True)
+    compare(f"{title} lista aberta", base)
+    for n in range(resave):
+        shield.set_hide(not hide)  # com a lista aberta, tira e põe
+        wait(300)
         shield.set_hide(hide)
-        wait(700)
-        print("  salvo:", handle(popup), flush=True)
-        compare(f"{title} salva", base)
-        wait(3000)
-        compare(f"{title} salva 3s", base, show=False)
+        wait(300)
+        print("  trocou:", handle(popup), flush=True)
+        compare(f"{title} trocou", base, show=False)
+    window.resolution.hidePopup()
+    wait(500)
+    compare(f"{title} fechada", base, show=False)
+    shield.set_hide(hide)
+    wait(500)
+    print("  salva:", handle(popup), flush=True)
+    compare(f"{title} salva", base)
+    window.hide()
     app.removeEventFilter(shield)
-    popup.close()
     window.deleteLater()
-    wait(600)
-    compare(f"{title} destruida", base, show=False)
+    wait(400)
 
 
+# Fundo branco e parado atrás de tudo, para a sombra aparecer no print.
+back = QWidget(None, Qt.WindowType.FramelessWindowHint)
+back.setStyleSheet("background: white")
+back.setGeometry(app.primaryScreen().geometry())
+back.show()
 wait(1500)
-print("qt", app.style().objectName(), app.primaryScreen().geometry(), app.isEffectEnabled(Qt.UIEffect.UI_AnimateCombo))
-scenario("A", hide=True, animate=True, save=True)
-scenario("B", hide=True, animate=False, save=True)
-scenario("C", hide=False, animate=True, save=True)
-scenario("D", hide=False, animate=False, save=False)
+flag = ctypes.c_int()
+ctypes.windll.user32.SystemParametersInfoW(0x1024, 0, ctypes.byref(flag), 0)  # SPI_GETDROPSHADOW
+print("sombra de menu ligada:", flag.value, " sessão remota:", ctypes.windll.user32.GetSystemMetrics(0x1000), flush=True)
+ctypes.windll.user32.SystemParametersInfoW(0x1025, 0, ctypes.c_void_p(1), 0)  # SPI_SETDROPSHADOW
+ctypes.windll.user32.SystemParametersInfoW(0x1005, 0, ctypes.c_void_p(1), 0)  # SPI_SETCOMBOBOXANIMATION
+for anim in (True, False):
+    app.setEffectEnabled(Qt.UIEffect.UI_AnimateCombo, anim)
+    scenario(f"mostra anim={anim}", hide=False)
+    scenario(f"esconde anim={anim}", hide=True)
