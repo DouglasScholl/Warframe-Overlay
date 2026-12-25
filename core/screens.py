@@ -48,6 +48,7 @@ log = logging.getLogger(__name__)
 HEADER_INTERVAL = 1.0  # segundos entre leituras do cabeçalho
 RIVEN_INTERVAL = 2.0
 REWARDS_INTERVAL = 1.0
+SALES_PATIENCE = 3.0  # segundos esperando por quanto as recompensas costumam sair
 MAX_CARDS = 2
 
 
@@ -253,11 +254,17 @@ class ScreenReader:
                     profile.reward_label_y,
                 )
             )
-        self._on_rewards(tags)
+        self._on_rewards(list(tags))
         # Por quanto costuma sair chega logo depois, sem segurar os preços.
-        sales = [self._client.sales(item) for item, _ in found]
-        if any(sales):
-            self._on_rewards([replace(t, price=replace(t.price, sales=s)) for t, s in zip(tags, sales, strict=True)])
+        started, known = self._clock(), False
+        for i, (item, _) in enumerate(found):
+            if self._clock() - started > SALES_PATIENCE:
+                break  # site lento: a tela pode fechar, e os preços precisam sair com ela
+            sales = self._client.sales(item)
+            if sales is not None:
+                tags[i], known = replace(tags[i], price=replace(tags[i].price, sales=sales)), True
+        if known:
+            self._on_rewards(list(tags))
 
 
 class ScreenWorker(threading.Thread):

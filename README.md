@@ -15,13 +15,14 @@ Overlay passivo para **Warframe** no Windows. Ele lê a tela, o `EE.log` e dados
   - Só entram os seus: os do companheiro e do esquadrão, menores e logo abaixo, são ignorados.
   - Cada buff fica sempre na mesma linha, e quando acaba a linha se apaga. A cor de alerta marca só debuffs e o que está nos últimos 3 segundos.
 - **Avaliador de riven**: dá nota ao card na tela de mods. Na tela de reroll, compara as duas opções e diz qual é a melhor e por quê. A fórmula está em [docs/RIVEN.md](docs/RIVEN.md).
-- **Recompensas de relíquia**: preço no warframe.market e ducats embaixo de cada item; o mais valioso vem num círculo branco.
+- **Recompensas de relíquia**: menor preço no warframe.market, ducats e por quanto a peça costuma sair, embaixo de cada item. A que mais vale vem num círculo branco. Quando a peça rende mais em ducats do que em platina, aparece **melhor trocar**; quantas platinas valem 100 ducats, você escolhe em **Configurações**.
 - **Mapa atual**: recursos do planeta e do nó, lidos do `EE.log`. Também dá para escolher a missão à mão, numa busca.
 - **Ciclos do mundo** (Cetus, Vallis, Cambion, Zariman, Duviri) e **Baro Ki'Teer** (local, horário e itens à venda).
 - **Fendas do Void**: fora de missão, as quatro que duram mais. Em **Fendas do Void**, no menu da bandeja, você vê todas e filtra por relíquia, missão, Steel Path e tempestade.
-- **Avisos**: no canto superior direito, por 8 segundos, quando o Baro chega, quando anoitece em Cetus e, se você marcar na janela das fendas, quando abre uma do seu filtro. Em combate eles esperam a calma. Dá para desligar em **Configurações**.
-- **Consulta de compra** (Ctrl+Shift+M): vendedores online mais baratos no warframe.market e a taxa de troca. Clique num vendedor para copiar a mensagem e cole no chat do jogo. Só consulta: nada é anunciado nem comprado pelo programa.
+- **Avisos**: no canto superior direito, por 8 segundos, quando o Baro chega, quando anoitece em Cetus, quando aparece um item da sua lista de desejos e, se você marcar na janela das fendas, quando abre uma do seu filtro. Em combate eles esperam a calma. Dá para desligar em **Configurações**.
+- **Consulta de compra** (Ctrl+Shift+M): vendedores online mais baratos no warframe.market, por quanto o item costuma sair e a taxa de troca. Clique num vendedor para copiar a mensagem e cole no chat do jogo. Só consulta: nada é anunciado nem comprado pelo programa.
 - **Codex** (Ctrl+Shift+I): ficha de armas, warframes, mods, arcanos, relíquias, recursos, inimigos e missões, com foto, peças, onde conseguir e preço.
+- **Lista de desejos**: abra um item no Codex e clique em **Quero este**. O overlay marca com uma estrela e avisa no canto da tela quando uma peça dele sai numa relíquia ou quando ele vem com o Baro. Com a busca do Codex vazia, a lista aparece.
 
 Os painéis somem durante o combate e voltam após alguns segundos de calma. **Ctrl+Shift+O** mostra ou oculta o overlay mesmo com o jogo em foco.
 

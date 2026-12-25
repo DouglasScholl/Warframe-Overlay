@@ -35,7 +35,7 @@ Se algo pedir mudança, avise e espere a decisão.
 
 Avaliador de riven, preço no warframe.market, drops do mapa atual, ciclos do mundo e Baro Ki'Teer. O resto fica para depois.
 
-Depois do MVP entraram, a pedido do dono do projeto: fendas do Void e avisos no canto da tela (2026-12-25).
+Depois do MVP entraram, a pedido do dono do projeto: fendas do Void, avisos no canto da tela, preço típico das vendas, comparação entre vender e trocar por ducats e lista de desejos (2026-12-25).
 
 ## Arquitetura
 

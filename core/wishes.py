@@ -19,6 +19,6 @@ def _grants(name: list[str], wish: list[str]) -> bool:
 
 
 def granted(names: Iterable[str], wishes: tuple[str, ...]) -> tuple[str, ...]:
-    """Os nomes que atendem a algum desejo, na ordem em que vieram."""
+    """Os nomes que atendem a algum desejo, na ordem em que vieram e sem repetir."""
     wanted = [words for words in map(_words, wishes) if words]
-    return tuple(name for name in names if any(_grants(_words(name), wish) for wish in wanted))
+    return tuple(name for name in dict.fromkeys(names) if any(_grants(_words(name), wish) for wish in wanted))

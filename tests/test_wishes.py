@@ -103,6 +103,18 @@ def test_wish_in_a_relic_is_told_once_per_screen() -> None:
     assert len(watcher.rewards(names, HERE)) == 1
 
 
+def test_a_name_that_comes_and_goes_in_the_reading_is_not_told_again() -> None:
+    watcher = NoticeWatcher(wishes=("Nikana Prime",))
+    names = ["Nikana Prime Blade", "Paris Prime String"]
+    assert len(watcher.rewards(names, HERE)) == 1
+    assert watcher.rewards(names[1:], HERE) == watcher.rewards(names, HERE) == []
+
+
+def test_the_same_piece_twice_in_the_squad_is_one_item() -> None:
+    (notice,) = NoticeWatcher(wishes=("Nikana Prime",)).rewards(["Nikana Prime Blade"] * 2, HERE)
+    assert notice.title == "Nikana Prime Blade"
+
+
 # --- guardar ---
 
 

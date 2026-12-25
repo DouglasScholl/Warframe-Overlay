@@ -270,6 +270,24 @@ def test_reward_prices_come_first_and_the_typical_price_right_after() -> None:
     assert [tag.price.sales for tag in second] == [None, None, None, Sales(12, 70)]
 
 
+def test_slow_statistics_do_not_hold_the_reader() -> None:
+    """Cada resposta demora 2 s: a leitura desiste do resto em vez de prender os preços na tela."""
+    h = Harness()
+    h.engine.header = "VOID FISSURE/REWARDS"
+    h.engine.lines = ocr("ocr_rewards_print4_region.json")
+    asked = []
+
+    def slow(item: MarketItem) -> Sales:
+        asked.append(item.slug)
+        h.now += 2
+        return Sales(12, 70)
+
+    h.client.sales = slow
+    h.tick()
+    assert len(asked) == 2
+    assert [tag.price.sales is not None for tag in h.rewards[-1]] == [True, True, False, False]
+
+
 def test_reward_prices_stay_until_the_screen_leaves() -> None:
     h = Harness()
     h.engine.header = "VOID FISSURE/REWARDS"

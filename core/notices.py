@@ -62,7 +62,7 @@ class NoticeWatcher:
         """Recompensas na tela agora; lista vazia = a tela fechou."""
         found = granted(names, self.wishes) if self.enabled.get("wish", True) else ()
         new = [name for name in found if name not in self._rewards]
-        self._rewards = frozenset(found)
+        self._rewards = self._rewards | frozenset(found) if names else frozenset()
         return [_wish_notice(new, "nesta relíquia", "Tem", now, now + REWARD_TIME, timed=False)] if new else []
 
     def _baro(self, state: WorldState, now: datetime) -> Notice | None:
