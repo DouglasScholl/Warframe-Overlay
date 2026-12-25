@@ -1,0 +1,364 @@
+"""Onde estão os buffs no HUD: acha os ícones primeiro e só depois lê os textos.
+
+O HUD do Warframe é inclinado e balança com o movimento, os buffs mudam de lugar
+e podem ocupar mais de uma linha, e os do companheiro e do esquadrão aparecem
+logo abaixo. Por isso nada aqui supõe uma faixa horizontal fixa:
+
+1. ícones: manchas no ciano do HUD, no tamanho de um ícone;
+2. linhas: ícones alinhados numa reta (inclinada ou não) com passo regular;
+3. dono: os do jogador ficam a ~43 px um do outro; os do companheiro, a ~35 px e
+   com o número colado no ícone. Só os do jogador são lidos;
+4. número e selo: cada um no seu lugar em relação ao ícone, lidos um a um.
+
+Medidas em pixels de 1440x900, tiradas dos prints reais de 1440x900 (2026-11-15)
+e 1920x1200 (2026-12-25). A segunda linha do jogador ainda não foi vista em print:
+é reconhecida pelo mesmo passo da primeira.
+"""
+
+from __future__ import annotations
+
+import itertools
+import re
+from dataclasses import dataclass, field, replace
+
+import numpy as np
+
+from core.ocr import LineReader
+from core.screen import Image
+
+MIN_PITCH, MAX_PITCH = 29, 58  # distância entre ícones vizinhos: ~43 do jogador, ~35 do companheiro
+TEAM_PITCH_MAX = 38.5
+VALUE_DY = 22  # do centro do ícone ao centro do número
+TEAM_VALUE_MAX = 18  # número mais perto que isso do ícone = linha do companheiro
+MIN_W, MAX_W, MIN_H, MAX_H = 9, 40, 8, 38  # tamanho de um ícone
+STROKE = 15  # px: maior espessura de um traço de ícone
+ICON_WIDTH = 24  # px: ícone típico
+JOIN = 2  # px: partes do mesmo ícone separadas por até o dobro disso
+NAME_TOP, NAME_BOTTOM = 32, 70  # do centro dos ícones ao nome (visto a 35-62)
+NAME_SIDE = 90  # px: o nome pode passar dos ícones das pontas
+NAME_INK = 40  # px de texto: menos que isso não é um nome
+LINE_TOLERANCE = 5  # px: os desenhos têm alturas diferentes, o centro varia
+MAX_SLOPE = 0.16
+MAX_GAP = 3  # passos: até 2 ícones seguidos que a cor não achou (ex.: debuff)
+MIN_SCORE = 0.6  # confiança mínima do OCR de um número
+TEXT_LEVEL = 150  # texto do HUD: branco, bem mais claro que o cenário
+INFINITE = "∞"  # buff sem prazo (ex.: perto dos motes da Wisp)
+LOOKS_INFINITE = {"8", "0", "00", "oo", "co", "o0", "0o", "c0", "o", "∞"}
+VALUE = re.compile(r"(?:x\d{1,4}|\d{1,4}%|\d{1,3},\d|\d{1,5})")
+
+
+@dataclass(frozen=True)
+class Icon:
+    """Ícone na região capturada, em pixels de 1440x900."""
+
+    x: float  # centro
+    y: float
+    w: float
+    h: float
+
+
+@dataclass(frozen=True)
+class Row:
+    icons: tuple[Icon, ...]
+    slope: float
+    pitch: float
+
+    def y_at(self, x: float) -> float:
+        cx = sum(i.x for i in self.icons) / len(self.icons)
+        cy = sum(i.y for i in self.icons) / len(self.icons)
+        return cy + self.slope * (x - cx)
+
+
+@dataclass(frozen=True, eq=False)
+class HudSlot:
+    """Um buff do jogador: posição na fila, desenho e o que está escrito nele."""
+
+    x: float
+    y: float
+    width: float
+    drawing: Image | None  # None: só o número foi achado (ex.: ícone de outra cor)
+    value: str = ""
+    badge: str = ""
+    row: int = 0
+
+
+@dataclass(frozen=True, eq=False)
+class HudReading:
+    slots: list[HudSlot] = field(default_factory=list)
+    rows: list[Row] = field(default_factory=list)  # do jogador, de cima para baixo
+    team: list[Row] = field(default_factory=list)
+
+
+def icon_mask(image: Image) -> np.ndarray:
+    """Pixels do ciano do HUD que se destacam do que há em volta (imagem em 1440x900).
+
+    Só a cor não basta: céu e luzes azuis do cenário têm o mesmo tom. O traço do
+    ícone é fino, e o cenário atrás dele varia devagar.
+    """
+    import cv2
+
+    b, g, r = (image[:, :, n].astype(np.int16) for n in range(3))
+    cyan = np.clip(np.minimum(b, g) - r, 0, 255).astype(np.uint8)
+    detail = cv2.morphologyEx(cyan, cv2.MORPH_TOPHAT, np.ones((STROKE, STROKE), np.uint8))
+    # Calibrado nos prints reais: ícones de traço fino chegam a B ~100, G ~90.
+    return (b > 95) & (g > 80) & (r < 150) & (b - r > 40) & (detail > 28)
+
+
+def to_reference(image: Image, scale: float) -> Image:
+    import cv2
+
+    if scale == 1:
+        return image
+    size = (max(1, round(image.shape[1] / scale)), max(1, round(image.shape[0] / scale)))
+    return cv2.resize(image, size, interpolation=cv2.INTER_AREA if scale > 1 else cv2.INTER_LINEAR)
+
+
+def find_icons(image: Image) -> list[Icon]:
+    """Manchas do tamanho de um ícone, da esquerda para a direita (imagem em 1440x900)."""
+    import cv2
+
+    kernel = np.ones((2 * JOIN + 1, 2 * JOIN + 1), np.uint8)
+    joined = cv2.dilate(icon_mask(image).astype(np.uint8), kernel)
+    count, _, stats, _ = cv2.connectedComponentsWithStats(joined)
+    icons = []
+    for x, y, w, h, _ in stats[1:count]:
+        if x + w >= image.shape[1]:
+            continue  # cortado pela borda: é o número do escudo, não um buff
+        w, h = w - 2 * JOIN, h - 2 * JOIN
+        if MIN_W <= w <= MAX_W and MIN_H <= h <= MAX_H:
+            icons.append(Icon(x + JOIN + w / 2, y + JOIN + h / 2, float(w), float(h)))
+    return sorted(icons, key=lambda icon: icon.x)
+
+
+def _steps(distance: float, pitch: float) -> int:
+    """Quantos passos cabem na distância; 0 = não é um múltiplo do passo."""
+    steps = round(distance / pitch)
+    # A perspectiva do HUD muda o passo em até 3% de ponta a ponta; o resto é o desenho.
+    return steps if 1 <= steps <= MAX_GAP and abs(distance - steps * pitch) <= 1.5 + 2 * steps + 0.03 * distance else 0
+
+
+def _line(icons: list[Icon], first: Icon, second: Icon, pitch: float) -> list[Icon]:
+    """Ícones na reta dos dois dados, no passo dado, para os dois lados."""
+    distance = second.x - first.x
+    if abs(second.y - first.y) > MAX_SLOPE * distance + 2 * LINE_TOLERANCE:
+        return []
+    chain = [first, second]
+
+    def fits(icon: Icon, nearest: Icon) -> bool:
+        if not _steps(abs(icon.x - nearest.x), pitch):
+            return False
+        if len(chain) == 2:  # dois centros dão uma inclinação imprecisa: só não pode fugir
+            return abs(icon.y - nearest.y) <= MAX_SLOPE * abs(icon.x - nearest.x) + LINE_TOLERANCE
+        a, b = np.polyfit([i.x for i in chain], [i.y for i in chain], 1)
+        return abs(icon.y - (a * icon.x + b)) <= LINE_TOLERANCE + 1
+
+    for icon in icons:
+        if icon.x > chain[-1].x and fits(icon, chain[-1]):
+            chain.append(icon)
+    for icon in reversed(icons):
+        if icon.x < chain[0].x and fits(icon, chain[0]):
+            chain.insert(0, icon)
+    return chain
+
+
+def find_rows(icons: list[Icon]) -> list[Row]:
+    """Linhas de ícones, a mais longa primeiro. Ícone sozinho vira uma linha de um.
+
+    O passo é medido na própria linha: muda com a proporção da tela e a escala do HUD.
+    """
+    left, rows = list(icons), []
+    while True:
+        best: tuple[int, float, list[Icon], float] | None = None
+        for first, second in itertools.combinations(left, 2):
+            distance = second.x - first.x
+            if MIN_PITCH <= distance <= MAX_PITCH:
+                pitch, skipped = distance, 0
+            elif TEAM_PITCH_MAX <= distance / 2 <= MAX_PITCH:  # um ícone que a cor não achou no meio
+                pitch, skipped = distance / 2, 4
+            else:
+                continue
+            chain = _line(left, first, second, pitch)
+            if len(chain) < 2:
+                continue
+            a, b = np.polyfit([i.x for i in chain], [i.y for i in chain], 1)
+            error = max(abs(i.y - (a * i.x + b)) for i in chain) + abs(a) * 10 + skipped
+            if best is None or (len(chain), -error) > (best[0], -best[1]):
+                best = (len(chain), error, chain, pitch)
+        if best is None:
+            break
+        chain = best[2]
+        slope = float(np.polyfit([i.x for i in chain], [i.y for i in chain], 1)[0])
+        # Passo pelo vizinho mais comum: um ícone que falta no meio dobra uma das distâncias.
+        pitch = float(np.median([g for a, b in itertools.pairwise(chain) if (g := b.x - a.x) <= MAX_PITCH] or [best[3]]))
+        rows.append(Row(tuple(chain), float(np.clip(slope, -MAX_SLOPE, MAX_SLOPE)), pitch))
+        left = [i for i in left if i not in chain]
+    slope = rows[0].slope if rows else 0.0
+    return rows + [Row((icon,), slope, 0.0) for icon in left]
+
+
+def white_mask(image: Image) -> np.ndarray:
+    """Texto do HUD: claro e sem cor."""
+    low, high = image.min(axis=2).astype(np.int16), image.max(axis=2).astype(np.int16)
+    return (low > TEXT_LEVEL) & (high - low < 60)
+
+
+def _ink(cell: Image, scale: float, level: float) -> np.ndarray | None:
+    """Texto da célula, ampliado, pelo contraste com o fundo dela; None = nada escrito."""
+    import cv2
+
+    if min(cell.shape[:2]) < 6:
+        return None
+    gray = cell.min(axis=2)
+    dark, light = float(np.median(gray)), float(np.percentile(gray, 98))
+    if light < TEXT_LEVEL or light - dark < 40:
+        return None
+    zoom = 4 / scale
+    gray = cv2.resize(gray, None, fx=zoom, fy=zoom, interpolation=cv2.INTER_CUBIC)
+    return (gray > dark + level * (light - dark)).astype(np.uint8)
+
+
+def is_infinite(cell: Image, scale: float) -> bool:
+    """O sinal ∞, que o OCR lê como "8": uma peça só, deitada, com dois furos lado a lado
+    e fina no meio."""
+    import cv2
+
+    for level in (0.5, 0.35, 0.65):
+        ink = _ink(cell, scale, level)
+        if ink is None:
+            return False
+        contours, tree = cv2.findContours(ink, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+        if tree is None:
+            continue
+        areas = [cv2.contourArea(c) if t[3] < 0 else 0.0 for c, t in zip(contours, tree[0])]
+        biggest = int(np.argmax(areas))
+        x, y, w, h = cv2.boundingRect(contours[biggest])
+        holes = sorted(
+            cv2.boundingRect(c) for c, t in zip(contours, tree[0]) if t[3] == biggest and cv2.contourArea(c) > 8
+        )
+        if areas[biggest] < 0.8 * sum(areas) or len(holes) != 2 or not 1.35 <= w / h <= 2.4 or not 24 <= h <= 60:
+            continue
+        middle = np.flatnonzero(ink[y : y + h, x + w // 2 - 1 : x + w // 2 + 2].any(axis=1))
+        if holes[1][0] >= holes[0][0] + holes[0][2] - 2 and middle.size and np.ptp(middle) < 0.65 * h:
+            return True
+    return False
+
+
+def _is_wide(cell: Image, scale: float) -> bool:
+    """O que está escrito é mais largo que um algarismo sozinho."""
+    ink = _ink(cell, scale, 0.5)
+    if ink is None:
+        return False
+    xs, ys = np.flatnonzero(ink.sum(axis=0) > 3), np.flatnonzero(ink.sum(axis=1) > 3)
+    return bool(xs.size and ys.size) and np.ptp(xs) > 1.2 * np.ptp(ys)
+
+
+def _crop(image: Image, scale: float, x0: float, y0: float, x1: float, y1: float) -> Image:
+    top, bottom = max(0, round(y0 * scale)), max(0, round(y1 * scale))
+    return image[top:bottom, max(0, round(x0 * scale)) : max(0, round(x1 * scale))]
+
+
+def read_number(engine: LineReader, cell: Image, scale: float) -> str:
+    """Número de uma célula, no formato do HUD ("19,3", "x22", "60%", "244", "∞"), ou ""."""
+    if min(cell.shape[:2]) < 6 or white_mask(cell).sum() < 6:
+        return ""  # nada escrito: nem chama o OCR
+    if is_infinite(cell, scale):
+        return INFINITE
+    text, score = engine.read_line(cell)
+    text = text.replace(" ", "").replace("X", "x").replace("×", "x").replace(".", ",").replace(",,", ",")
+    if text.lower() in LOOKS_INFINITE and _is_wide(cell, scale):
+        return INFINITE  # com o traço falhado, a forma não fecha, mas um "8" nunca é deitado
+    return text if score >= MIN_SCORE and VALUE.fullmatch(text) else ""
+
+
+def _value_offset(reference: Image, icon: Icon) -> float | None:
+    """Distância do ícone ao texto logo abaixo dele."""
+    top = round(icon.y + 8)
+    band = white_mask(reference[top : round(icon.y + 34), max(0, round(icon.x - 12)) : round(icon.x + 12)])
+    ys = np.flatnonzero(band.sum(axis=1) >= 2)
+    if not ys.size:
+        return None
+    end = ys[0]
+    for y in ys:  # só o primeiro bloco de texto
+        if y - end > 2:
+            break
+        end = y
+    return top + (ys[0] + end) / 2 - icon.y
+
+
+def row_offset(reference: Image, row: Row) -> float | None:
+    """Distância típica dos ícones da linha ao texto deles; None = não é uma linha de buffs."""
+    offsets = [o for icon in row.icons if (o := _value_offset(reference, icon)) is not None]
+    return float(np.median(offsets)) if 2 * len(offsets) >= len(row.icons) and offsets else None
+
+
+def locate(reference: Image) -> HudReading:
+    """Linhas do jogador e do companheiro numa imagem no tamanho de 1440x900."""
+    mine, team = [], []
+    for row in find_rows(find_icons(reference)):
+        offset = row_offset(reference, row)
+        if offset is None:
+            continue  # cenário azul: buff sempre tem algo escrito embaixo
+        close = offset <= TEAM_VALUE_MAX if not row.pitch else offset + row.pitch * 0.5 <= TEAM_VALUE_MAX + TEAM_PITCH_MAX * 0.5
+        (team if close else mine).append(row)
+    mine.sort(key=lambda row: row.icons[0].y)
+    return HudReading(rows=mine, team=team)
+
+
+def read_hud(engine: LineReader, image: Image, scale: float) -> HudReading:
+    """Buffs do jogador na região capturada, com número e selo de cada um."""
+    found = locate(to_reference(image, scale))
+    slots = []
+    for index, row in enumerate(found.rows):
+        places: list[tuple[float, Icon | None]] = []
+        for icon in row.icons:
+            if places:  # passo pulado: pode haver um buff que a cor não acha
+                previous = places[-1][0]
+                steps = _steps(icon.x - previous, row.pitch)
+                places += [(previous + (icon.x - previous) * n / steps, None) for n in range(1, steps)]
+            places.append((icon.x, icon))
+        if row.pitch:
+            places.insert(0, (places[0][0] - row.pitch, None))
+        for x, icon in places:
+            y = row.y_at(x) if len(row.icons) > 1 else row.icons[0].y
+            cell = _crop(image, scale, x - 20, y + VALUE_DY - 9, x + 20, y + VALUE_DY + 9)
+            value = read_number(engine, cell, scale)
+            if icon is None:
+                if value:
+                    slots.append(HudSlot(x, y, ICON_WIDTH, None, value, "", index))
+                continue
+            badge = read_number(engine, _crop(image, scale, x - 7, y - 19, x + 22, y - 3), scale)
+            drawing = _crop(image, scale, icon.x - icon.w / 2 - 1, icon.y - icon.h / 2 - 1,
+                            icon.x + icon.w / 2 + 1, icon.y + icon.h / 2 + 1)
+            slots.append(HudSlot(x, icon.y, icon.w, drawing, value, badge, index))
+    real = [slot for slot in slots if slot.drawing is not None]
+    slots = [
+        slot for slot in slots  # número que já é de um ícone de outra linha não conta duas vezes
+        if slot.drawing is not None or all(abs(slot.x - r.x) > 15 or abs(slot.y - r.y) > 15 for r in real)
+    ]
+    # Linha sem nada escrito não é de buffs: é cenário da cor do HUD.
+    written = sorted({slot.row for slot in slots if slot.value})
+    order = {index: n for n, index in enumerate(written)}
+    return HudReading(
+        [replace(slot, row=order[slot.row]) for slot in slots if slot.row in order],
+        [found.rows[index] for index in written],
+        found.team,
+    )
+
+
+def name_strip(image: Image, scale: float, reading: HudReading) -> tuple[Image, float] | None:
+    """Faixa do nome, desentortada, e o x dela em 1440x900. None = nada escrito ali.
+
+    O nome do buff que entrou aparece por alguns segundos embaixo dos números.
+    """
+    import cv2
+
+    if not reading.slots:
+        return None
+    row = reading.rows[max(slot.row for slot in reading.slots)]
+    x0 = max(0.0, row.icons[0].x - NAME_SIDE)
+    x1 = min(image.shape[1] / scale, row.icons[-1].x + NAME_SIDE)
+    # Origem de cada ponto da faixa: acompanha a inclinação da linha.
+    origin = np.float32([[1, 0, x0 * scale], [row.slope, 1, (row.y_at(x0) + NAME_TOP) * scale]])
+    size = (round((x1 - x0) * scale), round((NAME_BOTTOM - NAME_TOP) * scale))
+    strip = cv2.warpAffine(image, origin, size, flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
+    return (strip, x0) if white_mask(strip).sum() >= NAME_INK * scale * scale else None

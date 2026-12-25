@@ -784,6 +784,9 @@
  "Hallowed Ground": {
   "attribute": ""
  },
+ "Haste Mote": {
+  "attribute": "Attack Speed, Movement Speed"
+ },
  "Haven": {
   "attribute": "Shields"
  },
@@ -1614,6 +1617,9 @@
  "Shock": {
   "attribute": ""
  },
+ "Shock Mote": {
+  "attribute": ""
+ },
  "Shock Trooper": {
   "attribute": ""
  },
@@ -1961,6 +1967,9 @@
  },
  "Virulence": {
   "attribute": "Energy"
+ },
+ "Vitality Mote": {
+  "attribute": "Healing"
  },
  "Void Radiance": {
   "attribute": "Energy"

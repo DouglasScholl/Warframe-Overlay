@@ -14,9 +14,10 @@ from pathlib import Path
 import numpy as np
 
 from config import FULL_SCREEN, Region
+from core.buff_hud import name_strip, read_hud
 from core.buff_icons import hud_print, load_bank
-from core.buffs import AUTO_MARGIN, AUTO_SCORE, find_slots, read_name, read_row, reference_scale
-from core.calibration import Profile
+from core.buffs import AUTO_MARGIN, AUTO_SCORE, read_name
+from core.calibration import BUFF_BOX_PX, Profile
 from core.game_window import Rect
 from core.market import MarketItems
 from core.ocr import LineReader, RegionGrabber, TextLine, preprocess
@@ -119,29 +120,34 @@ def _marks(frame: CalibrationFrame, region: Region, boxes: list[Rect]) -> tuple[
 
 def _buffs(frame: CalibrationFrame, profile: Profile, engine: LineReader) -> Preview:
     layout = profile.buffs
-    scale = reference_scale(layout, frame.rect)
-    row, lines = read_row(engine, frame.crop(layout.row), layout, frame.rect)
-    slots = find_slots(row, lines)
+    region, scale = layout.region(frame.rect), layout.scale(frame.rect)
+    image = frame.crop(region)
+    reading = read_hud(engine, image, scale)
+    slots = reading.slots
     if not slots:
-        return Preview("buffs", False, "Nenhum buff encontrado. Contorne os ícones e os números, bem justo na altura.")
+        return Preview("buffs", False, "Nenhum buff encontrado. Contorne um ícone e o número dele, bem justo na altura.")
     bank = load_bank()
     known = []
-    for x0, x1, _ in slots:
-        guess = bank.guess(hud_print(row, (x0, x1)))
+    for slot in slots:
+        guess = bank.guess(hud_print(slot.drawing)) if slot.drawing is not None else None
         if guess and guess.score >= AUTO_SCORE and guess.margin >= AUTO_MARGIN:
             known.append(guess.name)
-    numbers = [value for *_, value in slots if value]
     parts = [f"{len(slots)} ícone{'s' if len(slots) > 1 else ''}"]
-    parts.append("números: " + "  ".join(numbers) if numbers else "nenhum número lido")
+    parts.append("números: " + "  ".join(slot.value for slot in slots if slot.value))
     if known:
         parts.append("reconhecidos: " + ", ".join(known))
-    name = read_name(engine, frame.crop(layout.name), scale)
+    strip = name_strip(image, scale, reading)
+    name = read_name(engine, strip[0], scale) if strip else None
     if name:
         parts.append(f"nome: {name[0]}")
-    box = region_to_pixels(profile.box("buffs"), frame.rect)
-    top = box.top - region_to_pixels(layout.row, frame.rect).top
-    marks = [Rect(round(x0 * scale), top, round((x1 - x0) * scale), box.height) for x0, x1, _ in slots]
-    return Preview("buffs", bool(numbers), " · ".join(parts), _marks(frame, layout.row, marks))
+    if reading.team:
+        parts.append("ignorados (companheiro ou equipe): " + str(sum(len(row.icons) for row in reading.team)))
+    marks = [
+        Rect(round((slot.x - slot.width / 2) * scale), round((slot.y - 14) * scale),
+             round(slot.width * scale), round(BUFF_BOX_PX * scale))
+        for slot in slots
+    ]
+    return Preview("buffs", True, " · ".join(parts), _marks(frame, region, marks))
 
 
 def _rivens(

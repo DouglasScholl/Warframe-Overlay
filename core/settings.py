@@ -13,6 +13,7 @@ from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
 from config import Config
+from core.game_window import RESOLUTIONS
 
 # Painéis que o jogador pode ligar ou desligar: chave -> nome na tela.
 PANELS: dict[str, str] = {
@@ -40,6 +41,7 @@ class UserSettings:
     read_buffs: bool = True
     hide_from_capture: bool = True
     check_updates: bool = True  # consulta o GitHub uma vez por dia ao abrir
+    resolution: str = ""  # resolução do jogo ("1920x1080"); "" = o tamanho da janela
     toggle_hotkey: str | None = "Ctrl+Shift+O"
     trade_hotkey: str | None = "Ctrl+Shift+M"
     codex_hotkey: str | None = "Ctrl+Shift+I"
@@ -101,6 +103,8 @@ def load_settings(path: Path) -> UserSettings:
     for name in ("toggle_hotkey", "trade_hotkey", "codex_hotkey"):
         if name in raw:
             setattr(settings, name, _hotkey(raw[name], getattr(settings, name)))
+    if raw.get("resolution") in RESOLUTIONS:
+        settings.resolution = raw["resolution"]
     if settings.validate() is not None:
         defaults = UserSettings()
         for name in ("toggle_hotkey", "trade_hotkey", "codex_hotkey"):

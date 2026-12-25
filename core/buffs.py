@@ -9,7 +9,8 @@ HUD. Buffs não cadastrados, ou cujo nome não foi lido, não aparecem: nada de
 palpites pelo ícone (versões anteriores erravam nomes assim).
 
 Só leitura de tela. Nenhuma imagem sai da máquina nem vai para o repositório.
-Medidas de prints reais em 1440x900 (2026-11-15); outras resoluções pela escala.
+Achar os ícones e os números na tela é com core/buff_hud.py; aqui se decide de qual
+buff é cada um e se estabiliza o que foi lido.
 """
 
 from __future__ import annotations
@@ -24,29 +25,17 @@ from pathlib import Path
 
 import numpy as np
 
-from config import Region
-from core.calibration import BUFF_NAME_REGION, BUFF_ROW_REGION, BuffLayout
+from core.buff_hud import INFINITE, HudReading, HudSlot, name_strip, read_hud
+from core.calibration import BuffLayout
 from core.game_window import Rect
 from core.ocr import LineReader, RegionGrabber, TextLine
 from core.buff_icons import IconBank, hud_print, load_bank
 from core.screen import ChangeDetector, Image
 
-# Medidas em pixels de 1440x900: o recorte de outras resoluções é trazido para esse
-# tamanho antes da análise (normalize_row). As regiões ficam em core/calibration.py.
-ICON_BAND = 0.48  # números: linhas com centro abaixo disto
-SIG_BAND = 0.58  # desenho do ícone: vai até aqui (os ícones descem até ~60% da fileira)
-BADGE_BAND = 0.42  # selos ("x3", "120%") ficam acima disto
-SLOT_HALF = 14  # meia largura de um ícone, em pixels (1440x900)
-CELL_HALF = 21  # meia largura máxima do espaço de um número: os ícones ficam a ~43 px um do outro
-CELL_TOP, CELL_BOTTOM = 36, 56  # altura dos números na fileira, quando nenhuma linha lida a mostra
-LEFTOVER_GAP = 30  # px: número mais longe que isso de todo ícone azul é de outro ícone
-CELL_SCORE = 0.6  # confiança mínima do número lido sozinho
-_TOKEN = re.compile(r"[x×]?\d+(?:[.,]\d)?%?")  # o HUD mostra uma casa decimal só
-MIN_ICON_PX, MAX_ICON_PX = 8, 48
+ROW_STEP = 10_000  # posição de um ícone na sequência = linha * ROW_STEP + x
 SIGNATURE_PX = 12
-# Medido em dois prints reais: mesmo ícone 0,62 a 0,95; ícones diferentes até 0,35.
-SAME_ICON_THRESHOLD = 0.55
 POSITION_TOLERANCE = 10  # px: buff que estava aqui na leitura anterior é o mesmo
+NAME_INTERVAL = 1.0  # s: o nome fica alguns segundos na tela
 NAME_TOLERANCE = 30  # px: o nome fica centrado embaixo do ícone do buff que entrou
 ALIGN_SIMILARITY = 0.3  # par fora do lugar antigo, com contagem diferente: ícone ao menos isso parecido
 FOLLOW_SIMILARITY = 0.45  # acima disso a assinatura guardada é trocada pela nova
@@ -56,8 +45,10 @@ ANCHOR_MARGIN = 0.05  # e mais parecido que o 2º ícone da fileira por essa fol
 AUTO_SCORE = 0.85  # buff entra sozinho, sem nome, só com essa semelhança...
 AUTO_MARGIN = 0.12  # ...e essa folga para o 2º buff do banco (falsos nos prints: até 0,83 / 0,11)
 TIME_SLACK = 1.5  # s: diferença tolerada entre o tempo lido e o previsto pelo relógio
-BLANKS_TO_CLEAR = 3  # leituras sem número até a linha perder stacks/duração
-MISSES_TO_END = 4  # leituras seguidas sem o ícone até o buff contar como acabado
+READ_INTERVAL = 0.5  # s entre leituras; o tempo mostrado é contado pelo relógio
+JITTER = 0.3  # s: diferença de tempo que é só atraso da leitura
+BLANKS_TO_CLEAR = 6  # leituras sem número até a linha perder stacks/duração
+MISSES_TO_END = 6  # leituras seguidas sem o ícone até o buff contar como acabado
 EFFECTS_FILE = "efeitos.json"
 MAX_SAMPLES = 40
 _NAME = re.compile(r"^[A-Za-z][A-Za-z'’ -]{2,40}$")
@@ -69,8 +60,8 @@ class BuffView:
 
     stacks: lido do HUD ("x3" no selo ou "x18" embaixo do ícone).
     attribute: do cadastro; total: bônus por stack x stacks ("+6%").
-    duration: tempo restante lido embaixo do ícone ("23,9s").
-    amount: intensidade lida no HUD quando não é tempo nem stack ("209%").
+    duration: tempo restante lido embaixo do ícone ("23,9s"), ou "∞" se não tem prazo.
+    amount: intensidade lida no HUD quando não é tempo nem stack ("209%", "82").
     """
 
     name: str
@@ -83,236 +74,42 @@ class BuffView:
     active: bool = True  # False: acabou; fica na lista, em cinza, até voltar
 
 
-# --- tamanho de referência ---
-
-
-def _rescale(lines: list[TextLine], scale: float, dy: int = 0) -> list[TextLine]:
-    if scale == 1 and not dy:
+def _rescale(lines: list[TextLine], scale: float) -> list[TextLine]:
+    if scale == 1:
         return lines
     return [
         TextLine(ln.text, ln.score, Rect(
-            round(ln.box.left / scale), round(ln.box.top / scale) + dy,
+            round(ln.box.left / scale), round(ln.box.top / scale),
             round(ln.box.width / scale), round(ln.box.height / scale),
         ))
         for ln in lines
     ]
 
 
-def reference_scale(layout: BuffLayout, game: Rect) -> float:
-    """Escala do recorte; diferenças de até 2% são só arredondamento e valem 1."""
-    scale = layout.scale(game)
-    return 1.0 if abs(scale - 1) <= 0.02 else scale
-
-
-def normalize_row(
-    image: Image, lines: list[TextLine], layout: BuffLayout, game: Rect
-) -> tuple[Image, list[TextLine]]:
-    """Fileira e linhas do OCR no tamanho de 1440x900.
-
-    O OCR roda antes, na imagem original, onde o texto é mais nítido; aqui só as
-    posições dele são convertidas.
-    """
-    import cv2
-
-    scale = reference_scale(layout, game)
-    if scale != 1:
-        size = (max(1, round(image.shape[1] / scale)), max(1, round(image.shape[0] / scale)))
-        image = cv2.resize(image, size, interpolation=cv2.INTER_AREA if scale > 1 else cv2.INTER_LINEAR)
-    cut = round(layout.cut_top * game.height / scale)
-    if cut:  # a fileira encosta no alto da tela: completa, para as faixas ficarem no lugar
-        image = cv2.copyMakeBorder(image, cut, 0, 0, 0, cv2.BORDER_CONSTANT)
-    return image, _rescale(lines, scale, cut)
-
-
-def read_row(
-    engine: LineReader, image: Image, layout: BuffLayout, game: Rect
-) -> tuple[Image, list[TextLine]]:
-    """Fileira no tamanho de referência e os textos dela, com um número por ícone.
-
-    A leitura da fileira inteira junta números vizinhos ("x22" e "7,8" viram
-    "x227,8") e pula outros. Ícone que ficou sem número próprio tem o espaço
-    embaixo dele lido sozinho, na imagem original.
-    """
-    row, lines = normalize_row(image, engine.read_preprocessed(image), layout, game)
-    scale = reference_scale(layout, game)
-    cut = round(layout.cut_top * game.height / scale)
-    band = row.shape[0] * ICON_BAND
-    numbers = [ln for ln in lines if _center_y(ln) >= band]
-    centers = [(a + b) / 2 for a, b in find_icons(row)]
-    if not centers:
-        return row, lines
-    top, bottom = CELL_TOP, CELL_BOTTOM
-    if numbers:
-        top = round(float(np.median([ln.box.top for ln in numbers]))) - 1
-        bottom = round(float(np.median([ln.box.top + ln.box.height for ln in numbers]))) + 1
-    result = [ln for ln in lines if _center_y(ln) < band]
-    used: set[int] = set()  # linhas da fileira já trocadas ou aproveitadas
-    solved: set[float] = set()  # ícones que já têm o seu número
-    for i, center in enumerate(centers):
-        left = max(center - CELL_HALF, (centers[i - 1] + center) / 2 if i else 0)
-        right = min(center + CELL_HALF, (center + centers[i + 1]) / 2 if i + 1 < len(centers) else row.shape[1])
-        own = [
-            (n, ln) for n, ln in enumerate(numbers)
-            if left - 4 <= ln.box.left and ln.box.left + ln.box.width <= right + 4
-        ]
-        if len(own) == 1 and _TOKEN.fullmatch(own[0][1].text.replace("X", "x")):
-            used.add(own[0][0])
-            solved.add(center)
-            result.append(own[0][1])
-            continue
-        cell = image[
-            max(0, round((top - cut) * scale)) : max(0, round((bottom - cut) * scale)),
-            max(0, round(left * scale)) : round(right * scale),
-        ]
-        if min(cell.shape[:2]) < 4:
-            continue
-        text, score = engine.read_line(cell)
-        text = text.replace(" ", "").replace("X", "x")
-        if score < CELL_SCORE or not _TOKEN.fullmatch(text):
-            continue
-        # Linha com o número deste ícone: a leitura sozinha vale no lugar dela.
-        used.update(
-            n for n, ln in enumerate(numbers)
-            if ln.box.left < center < ln.box.left + ln.box.width
-        )
-        solved.add(center)
-        result.append(TextLine(text, score, Rect(round(left), top, round(right - left), bottom - top)))
-    for n, ln in enumerate(numbers):
-        if n not in used:
-            result.append(ln)
-            continue
-        tokens = value_tokens([ln], row.shape[0])
-        under = [c for c in centers if ln.box.left < c < ln.box.left + ln.box.width]
-        if len(tokens) == len(under) and all(abs(x - c) <= SLOT_HALF for c, (x, _) in zip(under, tokens)):
-            # Um número por ícone: o que não foi lido sozinho fica com o da linha. Sem
-            # essa correspondência há números grudados, e um pedaço deles seria um erro.
-            tokens = [(c, text) for c, (_, text) in zip(under, tokens) if c not in solved]
-        else:  # ícone que a cor não acha (debuff, cenário azul): fica com o que a linha dizia
-            tokens = [(x, text) for x, text in tokens if all(abs(x - c) > LEFTOVER_GAP for c in centers)]
-        result += [
-            TextLine(text, ln.score, Rect(round(x) - 8, ln.box.top, 16, ln.box.height)) for x, text in tokens
-        ]
-    return row, sorted(result, key=lambda ln: (ln.box.top, ln.box.left))
-
-
 # --- ícones ---
 
 
-def icon_mask(image: Image) -> np.ndarray:
-    """Pixels azuis do HUD (B e G altos, R baixo). Texto branco e cenário ficam de fora."""
-    b = image[:, :, 0].astype(np.int16)
-    g = image[:, :, 1].astype(np.int16)
-    r = image[:, :, 2].astype(np.int16)
-    # Calibrado no print real: ícones de traço fino chegam a B ~100, G ~90.
-    return (b > 100) & (g > 80) & (r < 140) & (b - r > 45)
-
-
-def find_icons(image: Image, gap: int = 6) -> list[tuple[int, int]]:
-    """Colunas (x0, x1) de cada ícone pela cor, da esquerda para a direita.
-
-    Reforço para ícones sem número; a posição principal vem dos números (find_slots).
-    """
-    band = icon_mask(image[: max(1, round(image.shape[0] * ICON_BAND))])
-    columns = np.flatnonzero(band.sum(axis=0) >= 1)
-    slots: list[tuple[int, int]] = []
-    for x in columns:
-        if slots and x - slots[-1][1] <= gap:
-            slots[-1] = (slots[-1][0], int(x))
-        else:
-            slots.append((int(x), int(x)))
-    return [(a, b + 1) for a, b in slots if MIN_ICON_PX <= b + 1 - a <= MAX_ICON_PX]
-
-
-def signature(image: Image, slot: tuple[int, int]) -> np.ndarray:
+def signature(drawing: Image | None) -> np.ndarray:
     """Assinatura do ícone: intensidade do azul do HUD, recortada no desenho e reduzida a 12x12.
 
     Contínua e com média por área, para aguentar o cenário e o brilho que mudam
-    atrás do ícone. No print real, o mesmo ícone com ruído ficou entre 0,85 e 0,99
-    de semelhança, e ícones diferentes no máximo 0,24 (a versão binária anterior
-    caía para 0,56 e fazia cada leitura virar um buff "novo").
+    atrás do ícone. Sem desenho, zeros: não se parece com nada.
     """
     import cv2
 
-    band = image[: max(1, round(image.shape[0] * SIG_BAND)), slot[0] : slot[1]].astype(np.float32)
-    b, g, r = band[:, :, 0], band[:, :, 1], band[:, :, 2]
+    empty = np.zeros(SIGNATURE_PX * SIGNATURE_PX, np.float32)
+    if drawing is None or drawing.size == 0:
+        return empty
+    b, g, r = (drawing[:, :, n].astype(np.float32) for n in range(3))
     cyan = np.clip((b - r - 30) / 120, 0, 1) * np.clip((g - 60) / 120, 0, 1)
     ys, xs = np.nonzero(cyan > 0.3)
-    if ys.size:
-        cyan = cyan[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
-    if cyan.size == 0:
-        return np.zeros(SIGNATURE_PX * SIGNATURE_PX, np.float32)
+    if not ys.size:
+        return empty
+    cyan = cyan[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
     small = cv2.resize(cyan, (SIGNATURE_PX, SIGNATURE_PX), interpolation=cv2.INTER_AREA).ravel()
     small -= small.mean()
     norm = float(np.linalg.norm(small))
-    return small / norm if norm else small
-
-
-def value_tokens(lines: list[TextLine], height: int) -> list[tuple[float, str]]:
-    """Números embaixo dos ícones, com a posição x do centro de cada um.
-
-    O OCR costuma juntar vários números numa linha só ("27,012,318,3 36%"): eles
-    são separados pela regra de formato e a posição sai da fração do texto.
-    """
-    tokens = []
-    for line in lines:
-        if _center_y(line) < height * ICON_BAND or not line.text:
-            continue
-        size = len(line.text)
-        # O OCR às vezes devolve o "x" das stacks maiúsculo.
-        for match in _TOKEN.finditer(line.text.replace("X", "x")):
-            middle = (match.start() + match.end()) / 2
-            tokens.append((line.box.left + line.box.width * middle / size, match.group()))
-    return sorted(tokens)
-
-
-def icon_extent(image: Image, center: float, reach: int = 26, gap: int = 3) -> tuple[int, int] | None:
-    """Colunas do desenho do ícone mais próximo do centro dado (o do número).
-
-    Uma janela fixa ao redor do número cortava ícones largos (a "grade" tem ~34 px)
-    e pegava pedaços do vizinho: o mesmo ícone em dois prints dava 0,12 de
-    semelhança. Com a extensão real, os pares do print ficaram entre 0,62 e 0,95.
-    """
-    band = image[: max(1, round(image.shape[0] * SIG_BAND))].astype(np.int16)
-    b, g, r = band[:, :, 0], band[:, :, 1], band[:, :, 2]
-    columns = (((b - r) > 45) & (b > 100) & (g > 80)).sum(axis=0) >= 1
-    runs: list[list[int]] = []
-    for x in range(max(0, int(center - reach)), min(image.shape[1], int(center + reach))):
-        if not columns[x]:
-            continue
-        if runs and x - runs[-1][1] <= gap:
-            runs[-1][1] = x
-        else:
-            runs.append([x, x])
-    runs = [run for run in runs if run[1] - run[0] >= 4]
-    if not runs:
-        return None
-    best = min(runs, key=lambda run: 0 if run[0] <= center <= run[1] else min(abs(center - run[0]), abs(center - run[1])))
-    return best[0], best[1] + 1
-
-
-def find_slots(image: Image, lines: list[TextLine]) -> list[tuple[int, int, str]]:
-    """(x0, x1, número) de cada buff: pelos números lidos e, sem número, pela cor do ícone.
-
-    x0..x1 é a extensão real do desenho (icon_extent); sem desenho, a janela do número.
-    """
-    width = image.shape[1]
-    slots = []
-    for x, text in value_tokens(lines, image.shape[0]):
-        extent = icon_extent(image, x)
-        slots.append(extent + (text,) if extent else (max(0, round(x - SLOT_HALF)), min(width, round(x + SLOT_HALF)), text))
-    for a, b in find_icons(image):
-        center = (a + b) / 2
-        if all(abs(center - (x0 + x1) / 2) > SLOT_HALF for x0, x1, _ in slots):
-            slots.append((a, b, ""))
-    return sorted(slots)
-
-
-def is_debuff(image: Image, slot: tuple[int, int]) -> bool:
-    """Ícone vermelho = debuff. NÃO VERIFICADO: nenhum print com debuff ainda."""
-    band = image[: max(1, round(image.shape[0] * ICON_BAND)), slot[0] : slot[1]].astype(np.int16)
-    b, g, r = band[:, :, 0], band[:, :, 1], band[:, :, 2]
-    red = int(((r > 150) & (b < 110) & (g < 120) & (r - b > 70)).sum())
-    return red >= 8 and red > int(icon_mask(image[: band.shape[0], slot[0] : slot[1]]).sum())
+    return small / norm if norm else empty
 
 
 def similarity(a: np.ndarray, b: np.ndarray) -> float:
@@ -340,16 +137,14 @@ _DURATION = re.compile(r"^\d+[.,]\d$")  # no HUD, número com uma casa decimal �
 def stacks_of(value: str, badge: str) -> int | None:
     """Stacks lidos no HUD: "x3" no selo ou no número embaixo do ícone.
 
-    Número inteiro sem "x" também é contagem (Molt Augmented mostra "223").
+    Número inteiro sem "x" embaixo do ícone também é contagem (Molt Augmented mostra
+    "223"); no selo é a intensidade (Vitality Mote mostra "82").
     """
     for text in (badge, value):
         match = _STACKS.match(text.strip())
         if match:
             return int(match[1])
-    for text in (value, badge):
-        if text.strip().isdigit():
-            return int(text.strip())
-    return None
+    return int(value) if value.strip().isdigit() else None
 
 
 def total_bonus(per_stack: str, stacks: int | None) -> str:
@@ -483,7 +278,10 @@ class _Tracked:
     duration_votes: int = 0
     stack_votes: int = 0
     expires: float | None = None  # relógio do overlay em que o tempo acaba
-    short_reads: int = 0  # leituras seguidas de tempo bem menor que o previsto
+    jump: float | None = None  # novo fim lido fora do previsto, à espera de confirmação
+    endless_reads: int = 0  # leituras seguidas de "∞"
+    value_doubt: bool = False  # última leitura do número destoou da mostrada
+    badge_doubt: bool = False
 
     @property
     def kind(self) -> str | None:
@@ -494,9 +292,19 @@ class _Tracked:
     def observe(self, value: str, badge: str, now: float) -> None:
         """Número e selo lidos agora no ícone deste buff."""
         value, badge = value.strip(), badge.strip()
+        badge, self.badge_doubt = _confirm(badge, self.badge, self.badge_doubt)
+        self.badge, self.badge_blanks = _hold(badge, self.badge, self.badge_blanks)
+        if value == INFINITE:
+            self.endless_reads += 1
+            if self.expires is None or self.endless_reads >= 2:  # num buff com tempo, uma só pode ser erro
+                self.value, self.value_blanks = value, 0
+                self.expires = self.jump = None
+            return
+        if value:
+            self.endless_reads = 0
         if _DURATION.match(value):
             self.duration_votes += 1
-        elif _STACKS.match(value) or (value.isdigit() and len(value) <= 1):
+        elif _STACKS.match(value) or (value.isdigit() and len(value) <= 1 and self.value != INFINITE):
             self.stack_votes += 1
         kind = self.kind
         if kind == "duration":
@@ -507,27 +315,47 @@ class _Tracked:
             value = ""  # o tempo mostrado sai do relógio (expires), não da leitura crua
         elif kind == "stacks" and _DURATION.match(value):
             value = ""  # tempo num buff de stacks: leitura errada
+        value, self.value_doubt = _confirm(value, self.value, self.value_doubt)
         self.value, self.value_blanks = _hold(value, self.value, self.value_blanks)
-        self.badge, self.badge_blanks = _hold(badge, self.badge, self.badge_blanks)
 
     def _read_time(self, seconds: float, now: float) -> None:
-        """Aceita o tempo lido se bate com o previsto, ou se é maior (buff renovado).
+        """Aceita o tempo lido se bate com o previsto; se não, só quando a próxima confirma.
 
-        Bem menor que o previsto costuma ser dígito perdido ("19,3" lido "1,3"):
-        só vale se repetir.
+        Fora do previsto pode ser o buff renovado ou um dígito errado ("19,3" lido
+        "1,3" ou "49,3"): duas leituras que contam a mesma história não são erro.
         """
-        predicted = None if self.expires is None else self.expires - now
-        if predicted is None or seconds >= predicted - TIME_SLACK:
-            self.expires, self.short_reads = now + seconds, 0
-            return
-        self.short_reads += 1
-        if self.short_reads >= 2:
-            self.expires, self.short_reads = now + seconds, 0
+        ends = now + seconds
+        if self.expires is None or (self.jump is not None and abs(ends - self.jump) <= TIME_SLACK):
+            self.expires, self.jump = ends, None
+        elif abs(ends - self.expires) > TIME_SLACK:
+            self.jump = ends
+        else:
+            self.jump = None
+            if abs(ends - self.expires) > JITTER:
+                self.expires = ends
+
+    def wake(self) -> None:
+        """Voltou a aparecer: o que foi lido antes de acabar não vale mais."""
+        if not self.active:
+            self.active, self.misses = True, 0
+            self.value = self.badge = ""
+            self.expires = self.jump = None
 
     def remaining(self, now: float) -> float | None:
         if self.kind != "duration" or self.expires is None:
             return None
         return self.expires - now
+
+
+def _confirm(new: str, old: str, doubted: bool) -> tuple[str, bool]:
+    """Leitura que destoa muito da mostrada ("x18" -> "x78") só vale se a seguinte também destoar."""
+    if not new or not old or new == old:
+        return new, False
+    a, b = (re.sub(r"\D", "", text) for text in (new, old))
+    same_kind = re.sub(r"[\d.,]", "", new) == re.sub(r"[\d.,]", "", old)
+    if same_kind and a and b and abs(int(a) - int(b)) <= max(5, int(b) // 4):
+        return new, False
+    return (new, False) if doubted else (old, True)
 
 
 def _hold(new: str, old: str, blanks: int) -> tuple[str, int]:
@@ -553,7 +381,7 @@ def describe(
     if stacks is not None and effect.max_stacks and stacks > effect.max_stacks:
         stacks = None  # mais que o jogo permite: o número era de outro ícone
     duration = value if _DURATION.match(value) else ""
-    amounts = [t for t in (value, badge) if t.endswith("%")]
+    amounts = [t for t in (value, badge) if t.endswith("%")] + ([badge] if badge.isdigit() else [])
     # Sem stacks lidos não dá para saber o total: melhor nada do que um número errado.
     total = total_bonus(effect.per_stack, stacks) if effect.per_stack and stacks is not None else ""
     return BuffView(
@@ -561,7 +389,7 @@ def describe(
         stacks,
         effect.attribute,
         total,
-        duration.replace(".", ",") + "s" if duration else "",
+        INFINITE if value == INFINITE else duration.replace(".", ",") + "s" if duration else "",
         amounts[0] if amounts and not total else "",
         bool(effect.debuff),  # só o cadastro decide; a cor do ícone engana
     )
@@ -606,10 +434,6 @@ def read_name(engine: LineReader, image: Image, scale: float = 1.0) -> tuple[str
     return (best[1], best[2], best[3]) if best else None
 
 
-def _center_x(line: TextLine) -> float:
-    return line.box.left + line.box.width / 2
-
-
 def _center_y(line: TextLine) -> float:
     return line.box.top + line.box.height / 2
 
@@ -627,7 +451,7 @@ class BuffReader:
         engine: LineReader,
         registry: Registry,
         on_buffs: Callable[[list[BuffView]], None],
-        interval: float = 1.0,
+        interval: float = READ_INTERVAL,
         clock: Callable[[], float] = time.monotonic,
         save_sample: Callable[[str, Image, Image], None] | None = None,
         icons: IconBank | None = None,
@@ -649,13 +473,14 @@ class BuffReader:
         self._detector = ChangeDetector()
         self._at = float("-inf")
         self._tracked: list[_Tracked] = []
-        self._slots: list[tuple[float, np.ndarray, str, str, bool]] = []
+        self._slots: list[tuple[float, np.ndarray, str, str]] = []
         # Modelo da fileira na última leitura, com TODOS os ícones (cadastrados ou
         # não) e os buffs que sumiram há pouco: (x, assinatura, dono ou None, sumido).
         self._row: list[tuple[float, np.ndarray, str | None, bool]] = []
         self._owners: list[str | None] = []  # dono de cada ícone da leitura atual
         self._shown: list[BuffView] | None = None
         self._last_name: str | None = None
+        self._name_at = float("-inf")
         self._set_refs()
 
     def _set_refs(self) -> None:
@@ -676,7 +501,7 @@ class BuffReader:
         self._prints = []
         self._last_name = None
         self._detector.forget("buffs")
-        self._detector.forget("buff-name")
+        self._name_at = float("-inf")
         self._publish([])
 
     def reset(self) -> None:
@@ -707,28 +532,22 @@ class BuffReader:
         if self._layout is not None and layout != self._layout:
             self.clear()  # recalibrado: as posições guardadas não valem mais
         self._layout = layout
-        image = self._grabber.capture_region(layout.row, game)
-        # A versão no tamanho de referência só é feita quando a imagem muda.
-        row = None
+        image = self._grabber.capture_region(layout.region(game), game)
         if self._detector.changed("buffs", image):
-            row, lines = read_row(self._engine, image, layout, game)
-            self._read_row(row, lines, now)
-        self._read_name(image if row is None else row, game, now)
+            scale = layout.scale(game)
+            reading = read_hud(self._engine, image, scale)
+            self._read_row(reading.slots, now)
+            self._read_name(image, scale, reading, now)
         self._publish(self._views(now))
 
-    def _read_row(self, row: Image, lines: list[TextLine], now: float = 0.0) -> None:
-        """Atualiza os buffs acompanhados com a fileira atual; os que sumiram saem."""
-        badge_y = row.shape[0] * BADGE_BAND
-        self._slots = []
-        self._prints = []
-        for x0, x1, value in find_slots(row, lines):
-            self._prints.append(hud_print(row, (x0, x1)) if self._refs else None)
-            badge = " ".join(
-                ln.text for ln in lines
-                if _center_y(ln) < badge_y and x0 - 4 <= _center_x(ln) <= x1 + 12
-            ).strip()
-            # Debuff só pelo cadastro: a cor do ícone se confunde com o cenário vermelho.
-            self._slots.append(((x0 + x1) / 2, signature(row, (x0, x1)), value, badge, False))
+    def _read_row(self, found: list[HudSlot], now: float = 0.0) -> None:
+        """Atualiza os buffs acompanhados com os ícones da leitura atual; os que sumiram saem."""
+        self._slots = [
+            (slot.row * ROW_STEP + slot.x, signature(slot.drawing), slot.value, slot.badge) for slot in found
+        ]
+        self._prints = [
+            hud_print(slot.drawing) if self._refs and slot.drawing is not None else None for slot in found
+        ]
         order = sorted(range(len(self._slots)), key=lambda j: self._slots[j][0])
         self._slots = [self._slots[j] for j in order]
         self._prints = [self._prints[j] for j in order]
@@ -741,9 +560,9 @@ class BuffReader:
             if owner in by_name and by_name[owner].active:
                 owners[j] = owner
         self._anchor_by_icon(owners, by_name, now)
-        # Buff que já tinha acabado e voltou sem mostrar o nome: só com o ícone bem parecido.
+        # Buff que mudou de linha ou que voltou sem mostrar o nome: só com o ícone bem parecido.
         for item in self._tracked:
-            if item.active or item.name in owners:
+            if item.name in owners:
                 continue
             options = [
                 (similarity(item.sig, self._slots[j][1]), j)
@@ -752,9 +571,9 @@ class BuffReader:
             score, j = max(options, default=(0.0, -1))
             if score >= REVIVE_SIMILARITY:
                 owners[j] = item.name
-                item.active = True
+                item.wake()
         row: list[tuple[float, np.ndarray, str | None, bool]] = []
-        for j, (x, sig, value, badge, debuff) in enumerate(self._slots):
+        for j, (x, sig, value, badge) in enumerate(self._slots):
             row.append((x, sig, owners[j], False))
             item = by_name.get(owners[j]) if owners[j] else None
             if item is None:
@@ -809,7 +628,7 @@ class BuffReader:
                 if owner == name:
                     owners[k] = None
             owners[j] = name
-            by_name[name].active = True
+            by_name[name].wake()
         for j, sample in enumerate(self._prints):
             if owners[j] is not None or sample is None:
                 continue
@@ -819,7 +638,7 @@ class BuffReader:
             found = self.registry.match(name)
             if found is None:
                 continue
-            x, sig, value, badge, _ = self._slots[j]
+            x, sig, value, badge = self._slots[j]
             item = _Tracked(found[0], found[1], sig, x)
             self._tracked.append(item)
             by_name[item.name] = item
@@ -844,18 +663,21 @@ class BuffReader:
     def _align(prev: list[tuple[float, np.ndarray]], new: list[tuple[float, np.ndarray]]) -> dict[int, int]:
         """Casa os ícones da leitura anterior com os da nova, mantendo a ordem.
 
-        A fileira do jogo não troca a ordem dos ícones: buffs só entram ou saem, e
-        os outros andam para abrir ou fechar espaço (às vezes mais de 50 px). Por
-        isso o casamento é um alinhamento de sequências (como um diff): cada par
+        Os buffs entram ou saem e os outros andam para abrir ou fechar espaço (às
+        vezes mais de 50 px), quase sempre na mesma ordem. Por isso o casamento é um alinhamento de sequências (como um diff): cada par
         vale 1 + semelhança do ícone (+ bônus se ficou no mesmo lugar), e o melhor
         alinhamento em ordem ganha. Com o mesmo número de ícones, todos casam em
-        ordem mesmo com o desenho mudando (animação, número em cima).
+        ordem mesmo com o desenho mudando (animação, número em cima), a não ser
+        que o ícone esteja claramente em outro lugar: aí ele mudou de posição.
         """
         n, m = len(prev), len(new)
         same_count = n == m
+        moved = [max((similarity(sig, other) for _, other in new), default=0.0) >= REVIVE_SIMILARITY for _, sig in prev]
 
         def score(i: int, j: int) -> float | None:
             sim = similarity(prev[i][1], new[j][1])
+            if moved[i] and sim < ALIGN_SIMILARITY:
+                return None
             near = abs(new[j][0] - prev[i][0]) <= POSITION_TOLERANCE
             if not (same_count or near or sim >= ALIGN_SIMILARITY):
                 return None
@@ -882,16 +704,17 @@ class BuffReader:
                 j += 1
         return pairs
 
-    def _read_name(self, row: Image, game: Rect, now: float = 0.0) -> None:
-        """Nome escrito abaixo da fileira: se for um buff cadastrado, prende ao ícone de cima."""
-        if not self._slots:
+    def _read_name(self, image: Image, scale: float, reading: HudReading, now: float = 0.0) -> None:
+        """Nome escrito embaixo dos buffs: se for um buff cadastrado, prende ao ícone de cima."""
+        if all(self._owners) or now - self._name_at < NAME_INTERVAL:
+            return  # todos os ícones já têm dono: não há nome a descobrir
+        found_strip = name_strip(image, scale, reading)
+        if found_strip is None:
+            self._last_name = None
             return
-        layout = self._layout_for(game)
-        scale = reference_scale(layout, game)
-        image = self._grabber.capture_region(layout.name, game)
-        if not self._detector.changed("buff-name", image):
-            return
-        read = read_name(self._engine, image, scale)
+        self._name_at = now
+        strip, strip_x = found_strip
+        read = read_name(self._engine, strip, scale)
         if read is None:
             self._last_name = None
             return
@@ -904,14 +727,11 @@ class BuffReader:
         # largura do nome inteiro pela quantidade de letras, para achar o centro.
         if _key(name).startswith(_key(text)) and len(_key(text)) < len(_key(name)):
             right = left + (right - left) * len(name) / max(1, len(text))
-        name_x = (left + right) / 2
+        center = strip_x + (left + right) / 2
         known = next((item for item in self._tracked if item.name == name), None)
         if known is not None and known.active:
             return  # já acompanhado
-        # O nome fica centrado embaixo do ícone do buff que entrou. As duas regiões
-        # são recortes da mesma tela: só muda a origem x.
-        offset = round(layout.name.x * game.width) - round(layout.row.x * game.width)
-        center = name_x + offset / scale
+        # O nome fica centrado embaixo do ícone do buff que entrou.
         slot = None
         if name in self._refs:  # com imagem no WFCD: o ícone diz qual é, a posição do nome não importa
             score, j, ok = self._best_slot(self._refs[name])
@@ -927,13 +747,13 @@ class BuffReader:
             ]
             if not free:
                 return
-            slot = min(free, key=lambda s: abs(s[0] - center))
-            if abs(slot[0] - center) > NAME_TOLERANCE:
+            slot = min(free, key=lambda s: abs(s[0] % ROW_STEP - center))
+            if abs(slot[0] % ROW_STEP - center) > NAME_TOLERANCE:
                 return
-        x, sig, value, badge, debuff = slot
+        x, sig, value, badge = slot
         if known is not None:  # voltou: acende no mesmo lugar da lista
-            known.sig, known.x, known.active, known.misses, known.effect = sig, x, True, 0, effect
-            known.expires = None  # recomeça a contagem pelo tempo lido agora
+            known.wake()
+            known.sig, known.x, known.effect = sig, x, effect
         else:
             known = _Tracked(name, effect, sig, x)
             self._tracked.append(known)
@@ -945,7 +765,7 @@ class BuffReader:
             for rx, rsig, owner, ghost in self._row
         ]
         if self._save_sample is not None and text != self._last_name:
-            self._save_sample(name, row, image)
+            self._save_sample(name, image, strip)
         self._last_name = text
 
     def _looks_like_other(self, j: int, name: str) -> bool:
@@ -993,60 +813,49 @@ def sample_saver(folder: Path, limit: int = MAX_SAMPLES) -> Callable[[str, Image
 
 # --- diagnóstico (menu da bandeja) ---
 
-# Faixa do alto da tela com a fileira de buffs, sem a lista de nicks do squad
-# (que fica além de 90% da largura).
-DIAGNOSTIC_REGION = Region(0.45, 0.0, 0.45, 0.2)
 
-
-def _icon_guesses(row: Image, top: int = 3) -> list[dict]:
-    """Para calibrar o reconhecimento: os 3 ícones do WFCD mais parecidos com cada ícone da fileira."""
-    bank = load_bank()
-    out = []
-    for x0, x1 in find_icons(row):
-        sample = hud_print(row, (x0, x1))
-        if sample is None or not len(bank):
-            continue
-        scores = bank.prints @ sample
-        best = np.argsort(scores)[::-1][:top]
-        out.append({"x": [x0, x1], "best": [[bank.names[i], round(float(scores[i]), 3)] for i in best]})
-    return out
+def _icon_guesses(bank: IconBank, slot: HudSlot, top: int = 3) -> list[list]:
+    """Para calibrar o reconhecimento: os 3 ícones do catálogo mais parecidos com este."""
+    sample = hud_print(slot.drawing) if slot.drawing is not None else None
+    if sample is None or not len(bank):
+        return []
+    scores = bank.prints @ sample
+    return [[bank.names[i], round(float(scores[i]), 3)] for i in np.argsort(scores)[::-1][:top]]
 
 
 def save_diagnostic(
     grabber: RegionGrabber, engine: LineReader, game: Rect, folder: Path, layout: BuffLayout = BuffLayout()
 ) -> Path:
-    """Grava o que o leitor de buffs vê agora, para calibrar as regiões.
+    """Grava o que o leitor de buffs vê agora, para calibrar.
 
-    Arquivos: hud.png (faixa do HUD), row.png e name.png (regiões lidas),
-    row_mask.png (pixels considerados ícone) e info.json (ícones achados e OCR).
-    Levanta OSError se não conseguir gravar.
+    Arquivos: hud.png (área lida, sem a lista de nicks do esquadrão), name.png
+    (faixa do nome, se houver algo escrito) e info.json (ícones, números e dono de
+    cada linha). Levanta OSError se não conseguir gravar.
     """
     import cv2
 
-    stamp = time.strftime("%Y%m%d-%H%M%S")
-    out = folder / stamp
+    out = folder / time.strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
-    hud = grabber.capture_region(DIAGNOSTIC_REGION, game)
-    row = grabber.capture_region(layout.row, game)
-    row, lines = read_row(engine, row, layout, game)
-    name = grabber.capture_region(layout.name, game)
-    scale = reference_scale(layout, game)
-    mask = icon_mask(row).astype(np.uint8) * 255
-    for file, image in (("hud.png", hud), ("row.png", row), ("name.png", name), ("row_mask.png", mask)):
-        if not cv2.imwrite(str(out / file), image):
+    region, scale = layout.region(game), layout.scale(game)
+    hud = grabber.capture_region(region, game)
+    reading = read_hud(engine, hud, scale)
+    name = name_strip(hud, scale, reading)
+    for file, image in (("hud.png", hud), ("name.png", name[0] if name else None)):
+        if image is not None and not cv2.imwrite(str(out / file), image):
             raise OSError(f"não foi possível gravar {file}")
+    bank = load_bank()
     info = {
         "game": [game.left, game.top, game.width, game.height],
-        "row_region": [layout.row.x, layout.row.y, layout.row.w, layout.row.h],
+        "region": [region.x, region.y, region.w, region.h],
         "scale": round(scale, 3),
-        "row_size": [int(row.shape[1]), int(row.shape[0])],
-        "icons": [list(slot) for slot in find_icons(row)],
-        "ocr_row": [
-            {"text": ln.text, "box": [ln.box.left, ln.box.top, ln.box.width, ln.box.height]}
-            for ln in lines
+        "buffs": [
+            {"row": s.row, "x": round(s.x), "y": round(s.y), "value": s.value, "badge": s.badge,
+             "guesses": _icon_guesses(bank, s)}
+            for s in reading.slots
         ],
-        "ocr_name": (read_name(engine, name, scale) or ("",))[0],
-        "icon_guesses": _icon_guesses(row),
+        "rows": [{"icons": len(r.icons), "slope": round(r.slope, 3), "pitch": round(r.pitch, 1)} for r in reading.rows],
+        "ignored_rows": [{"icons": len(r.icons), "pitch": round(r.pitch, 1)} for r in reading.team],
+        "ocr_name": (read_name(engine, name[0], scale) or ("",))[0] if name else "",
     }
     (out / "info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
     return out

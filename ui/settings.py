@@ -13,6 +13,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QGuiApplication, QKeyEvent
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -23,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from core.game_window import RESOLUTIONS, Rect
 from core.settings import PANELS, UserSettings
 from ui.style import GOLD, icon_pixmap
 from ui.trade import TRADE_STYLE
@@ -36,6 +38,10 @@ QPushButton#save {{
     padding: 6px 18px; font-weight: bold;
 }}
 QPushButton#save:hover {{ background: #e6c87f; }}
+QComboBox {{
+    background: rgba(4, 10, 20, 200); color: #dcebff; border: 1px solid rgba(120, 170, 220, 70);
+    border-radius: 3px; padding: 1px 6px; font-size: 12px;
+}}
 QLabel#error {{ color: #ff8f7f; font-size: 11px; }}
 """
 HOTKEYS = (
@@ -109,6 +115,21 @@ class SettingsWindow(QWidget):
             grid.addWidget(box, i // 2, i % 2)
         layout.addLayout(grid)
 
+        layout.addWidget(self._section("RESOLUÇÃO DO JOGO"))
+        self.resolution = QComboBox()
+        self.resolution.addItem("", "")
+        for size in RESOLUTIONS:
+            self.resolution.addItem(size.replace("x", " x "), size)
+        self.resolution.setCurrentIndex(max(0, self.resolution.findData(settings.resolution)))
+        self.set_window(None)
+        layout.addWidget(self.resolution)
+        size_hint = QLabel(
+            "Escolha a mesma do jogo se o automático não acertar. Calibre pela bandeja só se ainda faltar algo."
+        )
+        size_hint.setObjectName("hint")
+        size_hint.setWordWrap(True)
+        layout.addWidget(size_hint)
+
         layout.addWidget(self._section("EM MISSÃO"))
         self.behavior_boxes: dict[str, QCheckBox] = {}
         for name, label in BEHAVIOR:
@@ -143,7 +164,7 @@ class SettingsWindow(QWidget):
         self.error.hide()
         layout.addWidget(self.error)
         footer = QHBoxLayout()
-        note = QLabel("Painéis e prints mudam na hora. O resto vale ao abrir o overlay de novo.")
+        note = QLabel("Painéis, resolução e prints mudam na hora. O resto vale ao abrir o overlay de novo.")
         note.setObjectName("hint")
         note.setWordWrap(True)
         save = QPushButton("Salvar")
@@ -153,6 +174,11 @@ class SettingsWindow(QWidget):
         footer.addWidget(note, 1)
         footer.addWidget(save)
         layout.addLayout(footer)
+
+    def set_window(self, window: Rect | None) -> None:
+        """Tamanho da janela do jogo agora, para o jogador ver o que o automático usa."""
+        found = f"janela de {window.width} x {window.height}" if window else "o tamanho da janela do jogo"
+        self.resolution.setItemText(0, f"Automática ({found})")
 
     def _section(self, text: str) -> QLabel:
         label = QLabel(text)
@@ -167,6 +193,7 @@ class SettingsWindow(QWidget):
             panels={key: box.isChecked() for key, box in self.panel_boxes.items()},
             **{name: box.isChecked() for name, box in self.behavior_boxes.items()},
             check_updates=self.updates_box.isChecked(),
+            resolution=self.resolution.currentData(),
             **{name: (edit.text().strip() or None) for name, edit in self.hotkey_edits.items()},
         )
 

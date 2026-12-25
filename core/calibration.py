@@ -5,9 +5,9 @@ proporção ou escala de HUD o jogador ajusta as caixas na janela de calibraçã
 (ui/calibration.py) e elas ficam em calibration.json, um perfil por tamanho da
 janela do jogo. Sem perfil, valem as padrão.
 
-Buffs: o leitor (core/buffs.py) usa medidas em pixels do print de 1440x900. A
-caixa que o jogador ajusta contorna só ícones e números, e dela saem a fileira,
-a faixa do nome e a escala que traz o recorte de volta ao tamanho de referência.
+Buffs: o leitor (core/buff_hud.py) usa medidas em pixels do print de 1440x900. A
+altura da caixa que o jogador ajusta é a de um ícone com o número dele, e dela sai
+a escala que traz o recorte de volta ao tamanho de referência.
 """
 
 from __future__ import annotations
@@ -28,13 +28,13 @@ HEADER_REGION = Region(0.08, 0.03, 0.40, 0.055)  # "INVENTORY / MODS", "VOID FIS
 REWARD_NAMES_REGION = Region(0.20, 0.395, 0.60, 0.055)  # nomes sob os ícones das recompensas
 _REWARD_LABEL_Y = 0.50  # preço logo abaixo do nome do jogador, com a região padrão
 
-# Print real em 1440x900 (2026-11-15): 7 buffs de x 997 a 1275, ícones em y 40-60,
-# números em y 60-77, nome ("Wellspring") em y 85-97. O placar do jogador começa em
-# x ~1296 e fica de fora. O nome aparece entre y 85 e 112 conforme o print: faixa alta.
-BUFF_ROW_REGION = Region(0.55, 0.025, 0.343, 0.07)
-BUFF_NAME_REGION = Region(0.62, 0.093, 0.273, 0.045)
-BUFF_BOX = Region(0.55, 40 / 900, 0.343, 37 / 900)  # do topo dos ícones ao pé dos números
-REFERENCE_ROW_PX = 63  # altura de BUFF_ROW_REGION em 1440x900
+# Prints reais de 1440x900 (2026-11-15) e 1920x1200 (2026-12-25), em pixels de 1440x900:
+# ícones em y 40-60, números até y 77. O leitor procura os ícones numa área maior que
+# a caixa, porque o HUD é inclinado, balança e pode ter mais de uma linha.
+BUFF_BOX = Region(0.55, 40 / 900, 0.343, 37 / 900)  # do topo de um ícone ao pé do número dele
+BUFF_BOX_PX = 37  # altura dela em 1440x900
+BUFF_ABOVE, BUFF_BELOW = 45, 123  # px lidos acima e abaixo da caixa
+BUFF_WIDTH, BUFF_RIGHT = 640, 154  # px: largura lida e distância até a borda direita (vida e escudo)
 MIN_SCALE, MAX_SCALE = 0.4, 5.0  # fora disso a caixa não contorna uma fileira de buffs
 
 
@@ -48,8 +48,8 @@ class Area:
 AREAS: dict[str, Area] = {
     "buffs": Area(
         "Buffs",
-        "Do topo dos ícones ao pé dos números. À esquerda, deixe espaço para novos buffs;"
-        " à direita, pare antes da vida e do escudo.",
+        "Altura: do topo de UM ícone ao pé do número dele (a fileira é inclinada, os outros"
+        " podem passar). À esquerda, deixe espaço para novos buffs; à direita, pare antes da vida.",
         BUFF_BOX,
     ),
     "riven": Area(
@@ -73,30 +73,24 @@ AREAS: dict[str, Area] = {
 
 @dataclass(frozen=True)
 class BuffLayout:
-    """Recortes da fileira de buffs e quanto eles são maiores que os de 1440x900."""
+    """Onde procurar os buffs e quanto o HUD é maior que o de 1440x900."""
 
-    row: Region = BUFF_ROW_REGION
-    name: Region = BUFF_NAME_REGION
-    row_height: float = BUFF_ROW_REGION.h  # altura da fileira antes de cortar na borda da tela
-    cut_top: float = 0.0  # parte da fileira que ficaria acima da tela (fração da altura)
+    box: Region = BUFF_BOX
 
     def scale(self, game: Rect) -> float:
-        return min(MAX_SCALE, max(MIN_SCALE, self.row_height * game.height / REFERENCE_ROW_PX))
+        scale = min(MAX_SCALE, max(MIN_SCALE, self.box.h * game.height / BUFF_BOX_PX))
+        return 1.0 if abs(scale - 1) <= 0.02 else scale  # até 2% é só arredondamento
 
-
-def buff_layout(box: Region) -> BuffLayout:
-    """Fileira e faixa do nome a partir da caixa de ícones e números."""
-    scale = box.h / BUFF_BOX.h
-    top = box.y - (BUFF_BOX.y - BUFF_ROW_REGION.y) * scale
-    height = BUFF_ROW_REGION.h * scale
-    name_top = min(box.y + (BUFF_NAME_REGION.y - BUFF_BOX.y) * scale, 0.99)
-    name_left = box.x + box.w * (BUFF_NAME_REGION.x - BUFF_BOX.x) / BUFF_BOX.w
-    return BuffLayout(
-        _inside(box.x, top, box.w, height),
-        _inside(name_left, name_top, box.x + box.w - name_left, BUFF_NAME_REGION.h * scale),
-        height,
-        max(0.0, -top),
-    )
+    def region(self, game: Rect) -> Region:
+        """Área lida: a caixa, com folga acima e abaixo."""
+        scale = self.scale(game)
+        left, right = self.box.x, self.box.x + self.box.w
+        if self.box == BUFF_BOX:  # padrão: medido a partir da borda direita, onde o HUD fica preso
+            right = 1 - BUFF_RIGHT * scale / game.width
+            left = right - BUFF_WIDTH * scale / game.width
+        top = self.box.y - BUFF_ABOVE * scale / game.height
+        bottom = self.box.y + self.box.h + BUFF_BELOW * scale / game.height
+        return _inside(left, top, right - left, bottom - top)
 
 
 def _inside(x: float, y: float, w: float, h: float) -> Region:
@@ -117,8 +111,7 @@ class Profile:
 
     @property
     def buffs(self) -> BuffLayout:
-        box = self.boxes.get("buffs")
-        return buff_layout(box) if box else BuffLayout()
+        return BuffLayout(self.box("buffs"))
 
     @property
     def reward_label_y(self) -> float:

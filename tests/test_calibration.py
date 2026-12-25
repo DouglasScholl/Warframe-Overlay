@@ -10,22 +10,16 @@ from PySide6.QtCore import QEvent, QPointF, QRectF, Qt
 from PySide6.QtGui import QKeyEvent, QMouseEvent
 
 from config import Region
-from core.buffs import BuffReader, Effect, Registry, find_slots, normalize_row
+from core.buffs import BuffReader, Effect, Registry
 from core.calibration import (
     AREAS,
-    BUFF_BOX,
-    BUFF_NAME_REGION,
-    BUFF_ROW_REGION,
     BuffLayout,
     CalibrationStore,
     Profile,
-    buff_layout,
 )
 from core.calibration_preview import CalibrationFrame, Preview, load_frame, preview
 from core.game_window import Rect
-from core.ocr import Preprocess, TextLine
-from core.screen import region_to_pixels
-from tests.test_buffs import blank, draw, line
+from tests.hud_scene import Engine, Scene, put
 from ui.calibration import CalibrationController, CalibrationWindow, drag_box
 
 BASE = Rect(0, 0, 1440, 900)
@@ -36,12 +30,15 @@ def close(a: Region, b: Region) -> bool:
     return np.allclose((a.x, a.y, a.w, a.h), (b.x, b.y, b.w, b.h), atol=1e-6)
 
 
-def test_default_box_gives_the_measured_regions() -> None:
-    layout = buff_layout(BUFF_BOX)
-    assert close(layout.row, BUFF_ROW_REGION) and close(layout.name, BUFF_NAME_REGION)
-    assert layout.scale(BASE) == pytest.approx(1) and layout.cut_top == 0
-    assert BuffLayout().scale(FULL_HD) == pytest.approx(1.2)
-    assert Profile().reward_label_y == 0.5
+def test_default_area_covers_the_measured_hud() -> None:
+    layout = BuffLayout()
+    assert layout.scale(BASE) == 1 and layout.scale(FULL_HD) == pytest.approx(1.2)
+    # Prints reais: buffs até x 1275 e y 77 em 1440x900; o placar começa em x ~1296.
+    area = layout.region(BASE)
+    assert (area.x * 1440, area.y, area.w * 1440, area.h * 900) == pytest.approx((646, 0, 640, 200), abs=0.5)
+    wide = layout.region(FULL_HD)  # presa à borda direita, qualquer que seja a proporção
+    assert (1 - wide.x - wide.w) * 1920 == pytest.approx(154 * 1.2, abs=0.5)
+    assert Profile().buffs == layout and Profile().reward_label_y == 0.5
 
 
 def test_store_keeps_one_profile_per_size_and_ignores_garbage(tmp_path: Path) -> None:
@@ -65,31 +62,6 @@ def test_store_keeps_one_profile_per_size_and_ignores_garbage(tmp_path: Path) ->
     assert json.loads(path.read_text()) == {}
 
 
-@pytest.mark.parametrize("scale", [0.8, 1.2, 1.6, 2.4])
-def test_buff_row_of_any_size_is_read_as_the_reference(scale: float) -> None:
-    row = blank(494, 63)
-    draw(row, 100, "box")
-    draw(row, 160, "cross")
-    big = cv2.resize(row, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
-    lines = [
-        TextLine(text, 0.9, Rect(*(round(v * scale) for v in (x, 48, 16, 8))))
-        for text, x in (("12,5", 102), ("x3", 162))
-    ]
-    game = Rect(0, 0, round(1440 * scale), round(900 * scale))
-    found = find_slots(*normalize_row(big, lines, BuffLayout(), game))
-    assert [value for *_, value in found] == ["12,5", "x3"]
-    for (x0, x1, _), (a, b) in zip(found, ((100, 120), (160, 180))):
-        assert abs(x0 - a) <= 2 and abs(x1 - b) <= 2
-
-
-def test_row_cut_by_the_top_of_the_screen_keeps_the_bands_in_place() -> None:
-    layout = buff_layout(Region(0.55, 5 / 900, 0.343, 37 / 900))  # ícones colados no alto
-    assert layout.row.y == 0 and layout.cut_top * 900 == pytest.approx(12.5)
-    height = region_to_pixels(layout.row, BASE).height
-    image, lines = normalize_row(blank(494, height), [line("12,5", 100, 30)], layout, BASE)
-    assert abs(image.shape[0] - 63) <= 1 and lines[0].box.top == 42
-
-
 class Grabber:
     def __init__(self, image: np.ndarray) -> None:
         self.frame = CalibrationFrame(image)
@@ -98,49 +70,16 @@ class Grabber:
         return self.frame.crop(region)
 
 
-class Engine:
-    """Lê o que o teste mandar, em pixels da tela inteira da fileira ou da faixa do nome."""
-
-    settings = Preprocess()
-
-    def __init__(self) -> None:
-        self.row: list[TextLine] = []
-        self.name: list[TextLine] = []
-        self.name_shape: tuple[int, int] = (0, 0)
-        self.text = ""
-
-    def read_preprocessed(self, image) -> list[TextLine]:
-        return self.name if image.shape[:2] == self.name_shape else self.row
-
-    def read_line(self, image) -> tuple[str, float]:
-        return "", 0.0
-
-    def read_text(self, image) -> str:
-        return self.text
-
-
 def hud(game: Rect, scale: float, left: int, top: int) -> tuple[np.ndarray, Engine, Profile]:
-    """Tela com dois ícones a partir de (left, top) e a caixa que o jogador desenharia."""
+    """Tela com dois ícones (o topo deles em `top`) e a caixa que o jogador desenharia."""
     screen = np.full((game.height, game.width, 3), 45, np.uint8)
-    row = blank(300, 63)
-    draw(row, 100, "box")
-    draw(row, 160, "cross")
-    part = cv2.resize(row[6:55], None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
-    screen[top : top + part.shape[0], left : left + part.shape[1]] = part
-    height = 37 * scale  # os ícones do desenho têm 20 px, como os do jogo
-    box = Region(left / game.width, top / game.height, 300 * scale / game.width, height / game.height)
-    profile = Profile({"buffs": box})
-    layout, engine = profile.buffs, Engine()
-    crop, name = region_to_pixels(layout.row, game), region_to_pixels(layout.name, game)
-    engine.row = [
-        TextLine(text, 0.9, Rect(round(left + x * scale) - crop.left, round(top + 26 * scale) - crop.top,
-                                 round(16 * scale), round(9 * scale)))
-        for text, x in (("12,5", 102), ("x3", 162))
-    ]
-    engine.name = [TextLine("Wellspring", 0.99, Rect(
-        round(left + 80 * scale) - name.left, 5, round(60 * scale), round(12 * scale)))]
-    engine.name_shape = (name.height, name.width)
-    return screen, engine, profile
+    engine = Engine()
+    engine.scene = Scene().row([(100, "box", "12,5"), (143, "cross", "x3")])
+    engine.scene.write_name("Wellspring", 100)
+    engine.scene.image = engine.scene.image[:, :300]
+    put(screen, engine.scene, left, top - 40 * scale, scale)
+    box = Region(left / game.width, top / game.height, 300 * scale / game.width, 37 * scale / game.height)
+    return screen, engine, Profile({"buffs": box})
 
 
 @pytest.mark.parametrize(("game", "scale"), [(FULL_HD, 1.2), (Rect(0, 0, 3440, 1440), 1.6), (FULL_HD, 0.9)])
@@ -156,8 +95,8 @@ def test_calibrated_hud_is_read_live_and_in_the_preview(game: Rect, scale: float
     result = preview(CalibrationFrame(screen), profile, "buffs", engine, None, None)
     assert result.ok and "2 ícones" in result.text and "12,5  x3" in result.text and "Wellspring" in result.text
     first = result.marks[0]
-    assert first.x * game.width == pytest.approx(game.width * 0.4 + 100 * scale, abs=4)
-    assert first.y * game.height == pytest.approx(60, abs=2)
+    assert first.x * game.width == pytest.approx(game.width * 0.4 + 90 * scale, abs=4)
+    assert first.y * game.height == pytest.approx(60 - 4 * scale, abs=3)
 
 
 def test_recalibrating_live_starts_the_list_again() -> None:
@@ -169,7 +108,7 @@ def test_recalibrating_live_starts_the_list_again() -> None:
     )
     reader.step(FULL_HD)
     assert len(shown[-1]) == 1
-    layouts[0], engine.row, engine.name = BuffLayout(), [], []
+    layouts[0] = BuffLayout(Region(0, 0.5, 0.3, 45 / 1080))  # caixa num lugar sem buffs
     now[0] += 2
     reader.step(FULL_HD)
     assert shown[-1] == []

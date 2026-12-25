@@ -9,7 +9,8 @@ Overlay passivo para **Warframe** no Windows. Ele lê a tela, o `EE.log` e dados
 - **Buffs em missão**: uma grade com os buffs ativos, em colunas NOME, STACKS, BÔNUS, ATRIBUTO e DURAÇÃO.
   - Arcanos e habilidades são reconhecidos pelo desenho do ícone.
   - Mods e focus são reconhecidos pelo nome que o jogo escreve quando o buff entra.
-  - O tempo é contado pelo próprio overlay.
+  - O tempo é contado pelo próprio overlay, e buff sem prazo aparece com ∞.
+  - Só entram os seus: os do companheiro e do esquadrão, menores e logo abaixo, são ignorados.
   - Cada buff fica sempre na mesma linha, e quando acaba a linha fica cinza.
 - **Avaliador de riven**: dá nota ao card na tela de mods. Na tela de reroll, compara as duas opções. A fórmula está em [docs/RIVEN.md](docs/RIVEN.md).
 - **Recompensas de relíquia**: preço no warframe.market e ducats embaixo de cada item.
@@ -32,24 +33,28 @@ Ele também procura sozinho ao abrir, no máximo uma vez por dia, e avisa na ban
 
 Também há um `.zip` portátil: extraia e abra `WFOverlay.exe`. Ele avisa quando há versão nova, mas a troca é manual. Preferências, cadastro de buffs e log ficam em `%LOCALAPPDATA%\wf-overlay`.
 
-**Requisitos:** Windows, jogo **em inglês** e janela **borderless** ou **windowed**. As regiões de tela foram medidas em 1440x900 (16:10); em outras resoluções, use a calibração abaixo se algo não for lido.
+**Requisitos:** Windows, jogo **em inglês** e janela **borderless** ou **windowed**. As regiões de tela foram medidas em 1440x900 (16:10); nas outras, a escala é automática.
+
+### Resolução
+
+O overlay usa o tamanho da janela do jogo. Se ele não acertar (por exemplo, com faixas pretas em volta da imagem), escolha a resolução do jogo na lista em **Configurações → Resolução do jogo**. Vale ao salvar.
 
 ### Calibrar a leitura da tela
 
-Se buffs, rivens ou preços não aparecem (outra resolução, ultrawide ou escala de HUD diferente), calibre:
+Só é preciso se, mesmo com a resolução certa, buffs, rivens ou preços não aparecem (ultrawide ou escala de HUD diferente):
 
 1. No jogo, deixe na tela o que quer ajustar. Para buffs, esteja em missão com alguns ativos.
 2. No menu da bandeja, escolha **Calibrar leitura da tela…** e volte ao jogo. A captura acontece em 5 segundos. Também dá para usar um print salvo da tela inteira, no botão **Abrir print…**.
 3. Escolha a área e ajuste a caixa dourada com o mouse ou com as setas. O overlay mostra na hora o que conseguiu ler.
 4. Clique em **Salvar**. Vale na hora, e cada resolução guarda o seu ajuste.
 
-Nos buffs, a caixa deve ir do topo dos ícones ao pé dos números, bem justa: dessa altura sai a escala da leitura. A calibração trabalha sobre a imagem parada e não interage com o jogo.
+Nos buffs, a altura da caixa deve ser a de **um** ícone com o número dele, bem justa: dela sai a escala da leitura. A fileira é inclinada, então os outros ícones podem passar da caixa. A calibração trabalha sobre a imagem parada e não interage com o jogo.
 
 ### Buffs
 
-O painel mostra os buffs cadastrados na janela **Buffs…** (menu da bandeja). O botão **Completar com o catálogo** adiciona cerca de 650 arcanos, mods e habilidades, com o atributo e o bônus por stack tirados das descrições do WFCD quando dá. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. Só aparece em vermelho o que estiver marcado como debuff.
+O painel mostra os buffs cadastrados na janela **Buffs…** (menu da bandeja). O botão **Completar com o catálogo** adiciona cerca de 650 arcanos, mods e habilidades, com o atributo e o bônus por stack tirados das descrições do WFCD quando dá. Depois de atualizar o overlay, use o botão de novo para receber os buffs novos do catálogo, como os motes da Wisp. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. Só aparece em vermelho o que estiver marcado como debuff.
 
-Se algo sair errado, use **Salvar diagnóstico do HUD** no menu da bandeja durante a missão. Ele grava só a faixa dos buffs, sem os nomes do esquadrão, e o que o leitor viu.
+Se algo sair errado, use **Salvar diagnóstico do HUD** no menu da bandeja durante a missão. Ele grava só a área dos buffs, sem os nomes do esquadrão, e o que o leitor viu.
 
 ## Como funciona e privacidade
 

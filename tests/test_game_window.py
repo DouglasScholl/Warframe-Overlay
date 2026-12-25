@@ -2,7 +2,7 @@ import sys
 
 import pytest
 
-from core.game_window import Rect, ScreenInfo, find_game_rect, to_logical
+from core.game_window import Rect, ScreenInfo, find_game_rect, game_area, to_logical
 
 
 def test_no_scaling_keeps_rect() -> None:
@@ -30,3 +30,13 @@ def test_without_screens_returns_rect() -> None:
 @pytest.mark.skipif(sys.platform == "win32", reason="fora do Windows não há janela do jogo")
 def test_find_game_rect_outside_windows() -> None:
     assert find_game_rect("Warframe") is None
+
+
+def test_chosen_resolution_gives_the_picture_inside_the_window() -> None:
+    window = Rect(100, 0, 1920, 1200)
+    assert game_area(window) == window
+    assert game_area(window, "1280x800") == window  # mesma proporção: a imagem enche a janela
+    assert game_area(window, "1920x1080") == Rect(100, 60, 1920, 1080)  # faixas em cima e embaixo
+    assert game_area(Rect(0, 0, 3440, 1440), "2560x1440") == Rect(440, 0, 2560, 1440)  # e dos lados
+    assert game_area(Rect(0, 0, 1366, 768), "1920x1080") == Rect(0, 0, 1366, 768)
+    assert game_area(window, "lixo") == window

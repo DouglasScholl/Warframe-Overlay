@@ -88,3 +88,23 @@ def test_rewards_can_be_turned_off(qapp) -> None:
     overlay.set_panel_enabled("rewards", False)
     overlay.rewards.set_tags([RewardTag("X", ItemPrice("X", 3), 15, 0.5, 0.5)])
     assert overlay.rewards.texts() == []
+
+
+def test_resolution_is_chosen_from_the_list(qapp, tmp_path: Path) -> None:
+    from core.game_window import RESOLUTIONS, Rect
+    from ui.settings import SettingsWindow
+
+    path = tmp_path / "s.json"
+    path.write_text('{"resolution": "7x7"}', encoding="utf-8")
+    assert load_settings(path).resolution == ""  # fora da lista: automático
+    saved = []
+    window = SettingsWindow(UserSettings(), lambda key, on: None)
+    window.saved.connect(saved.append)
+    assert window.resolution.count() == len(RESOLUTIONS) + 1 and window.current().resolution == ""
+    window.set_window(Rect(0, 0, 1920, 1200))
+    assert window.resolution.itemText(0) == "Automática (janela de 1920 x 1200)"
+    window.resolution.setCurrentIndex(window.resolution.findData("1920x1080"))
+    window.save()
+    save_settings(saved[-1], path)
+    assert load_settings(path).resolution == "1920x1080"
+    assert SettingsWindow(load_settings(path), lambda key, on: None).resolution.currentData() == "1920x1080"
