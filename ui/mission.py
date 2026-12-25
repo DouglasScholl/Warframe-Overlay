@@ -25,7 +25,8 @@ class MissionController(QObject):
     Entradas (podem ser emitidas de outras threads):
         resources_loaded(ResourcesResult), table_loaded(DropTableResult),
         mission_detected(str), log_status_changed(LogStatus)
-    Saídas: signals.drops_changed e signals.drops_note_changed.
+    Saídas: signals.drops_changed e signals.drops_note_changed; mission_chosen(str)
+    quando o jogador escolhe a missão na janela.
 
     ask(missões, atual, escolher) abre a janela de escolha (ui/mission_window.py) e
     volta na hora; escolher é chamado se o jogador escolher.
@@ -37,6 +38,7 @@ class MissionController(QObject):
     table_loaded = Signal(object)
     mission_detected = Signal(str)
     log_status_changed = Signal(object)
+    mission_chosen = Signal(str)
 
     def __init__(
         self,
@@ -84,7 +86,12 @@ class MissionController(QObject):
     @Slot()
     def choose_manually(self) -> None:
         """Plano B: o usuário escolhe a missão em uma janela ("" = nenhuma)."""
-        self._ask(self._table.labels() if self._table else [], self._current_label(), self.set_mission)
+        self._ask(self._table.labels() if self._table else [], self._current_label(), self._choose)
+
+    def _choose(self, name: str) -> None:
+        self.set_mission(name)
+        if self._name:
+            self.mission_chosen.emit(self._name)
 
     def _current_label(self) -> str:
         mission = self._table.find(self._name) if self._table and self._name else None

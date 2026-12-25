@@ -257,6 +257,8 @@ def start_mission_tracking(
             # Com o EE.log, começa "fora de missão": o painel de buffs só liga quando
             # o log mostrar uma missão, nova ou já em andamento (por isso antes do start).
             on_new_mission(False)
+            # Escolher a missão à mão também conta: o log pode não ter mostrado a atual.
+            controller.mission_chosen.connect(lambda name: on_new_mission(True))
         watcher.start()
     return controller
 
