@@ -154,6 +154,7 @@ def start_mission_tracking(
     mission_window: MissionWindow,
     on_reward_screen: Callable[[bool], None] | None = None,
     on_new_mission: Callable[[bool], None] | None = None,
+    game_open: Callable[[], bool] = lambda: False,
 ) -> MissionController:
     """Liga mapa atual e recursos: dados em segundo plano, EE.log se calibrado."""
     matcher = MissionMatcher(config.eelog_mission_pattern, config.eelog_mission_end_pattern)
@@ -203,13 +204,14 @@ def start_mission_tracking(
             on_mission,
             controller.log_status_changed.emit,
             toggles=toggles,
+            game_open=game_open,
         )
         app.aboutToQuit.connect(watcher.stop)
-        watcher.start()
         if on_new_mission is not None:
             # Com o EE.log, começa "fora de missão": o painel de buffs só liga quando
-            # o log mostrar uma missão (o overlay costuma abrir com o jogador na nave).
+            # o log mostrar uma missão, nova ou já em andamento (por isso antes do start).
             on_new_mission(False)
+        watcher.start()
     return controller
 
 
@@ -503,7 +505,8 @@ def main(argv: list[str] | None = None) -> int:
 
         tray.diagnostic_requested.connect(diagnostic)
         start_mission_tracking(
-            config, signals, tray, app, mission_window, screen.set_reward_screen, screen.reset_buffs
+            config, signals, tray, app, mission_window, screen.set_reward_screen, screen.reset_buffs,
+            game_open=lambda: locator.window() is not None,
         )
         if config.trade_hotkey:
             capture_windows.append(start_trade(config, signals, app, market, images))

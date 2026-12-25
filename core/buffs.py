@@ -44,7 +44,7 @@ ANCHOR_SCORE = 0.65  # buff conhecido: ícone da fileira ao menos isso parecido 
 ANCHOR_MARGIN = 0.05  # e mais parecido que o 2º ícone da fileira por essa folga
 AUTO_SCORE = 0.85  # buff entra sozinho, sem nome, só com essa semelhança...
 AUTO_MARGIN = 0.12  # ...e essa folga para o 2º buff do banco (falsos nos prints: até 0,83 / 0,11)
-TIME_SLACK = 1.5  # s: diferença tolerada entre o tempo lido e o previsto pelo relógio
+TIME_SLACK = 1.5  # s: duas leituras fora do previsto que diferem até isso contam a mesma história
 READ_INTERVAL = 0.5  # s entre leituras; o tempo mostrado é contado pelo relógio
 JITTER = 0.3  # s: diferença de tempo que é só atraso da leitura
 BLANKS_TO_CLEAR = 6  # leituras sem número até a linha perder stacks/duração
@@ -319,20 +319,18 @@ class _Tracked:
         self.value, self.value_blanks = _hold(value, self.value, self.value_blanks)
 
     def _read_time(self, seconds: float, now: float) -> None:
-        """Aceita o tempo lido se bate com o previsto; se não, só quando a próxima confirma.
+        """Se o tempo lido bate com o previsto, o relógio segue; se não, só muda quando a
+        próxima leitura confirma.
 
-        Fora do previsto pode ser o buff renovado ou um dígito errado ("19,3" lido
-        "1,3" ou "49,3"): duas leituras que contam a mesma história não são erro.
+        Fora do previsto pode ser o buff renovado ou um dígito errado ("18,3" lido
+        "17,3" ou "1,3"): duas leituras que contam a mesma história não são erro.
         """
         ends = now + seconds
-        if self.expires is None or (self.jump is not None and abs(ends - self.jump) <= TIME_SLACK):
+        if self.expires is None or (self.jump is not None and abs(ends - self.jump) <= TIME_SLACK
+                                    and abs(ends - self.expires) > JITTER):
             self.expires, self.jump = ends, None
-        elif abs(ends - self.expires) > TIME_SLACK:
-            self.jump = ends
         else:
-            self.jump = None
-            if abs(ends - self.expires) > JITTER:
-                self.expires = ends
+            self.jump = ends if abs(ends - self.expires) > JITTER else None
 
     def wake(self) -> None:
         """Voltou a aparecer: o que foi lido antes de acabar não vale mais."""
