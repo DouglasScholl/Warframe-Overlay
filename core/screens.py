@@ -42,6 +42,7 @@ from core.riven_card import parse_cards
 from core.riven_data import RivenData
 from core.screen import ChangeDetector, ScreenGrabber, region_to_pixels
 from core.screen_kind import Screen, classify_header
+from core.unknown_buffs import UNKNOWN_FILE, UnknownBuffs
 
 log = logging.getLogger(__name__)
 
@@ -418,6 +419,7 @@ class ScreenWorker(threading.Thread):
                 grabber, engine, Registry(with_limits(read_effects_table(self._buff_folder / EFFECTS_FILE))),
                 self._on_buffs, save_sample=sample_saver(self._buff_folder / "samples"),
                 layout=lambda game: self._profile(game).buffs, on_unnamed=self._on_unnamed,
+                on_unknown=UnknownBuffs(self._buff_folder / UNKNOWN_FILE).saw,
             )
         reader = ScreenReader(
             self._config, grabber, engine, self._locate, self._cursor,

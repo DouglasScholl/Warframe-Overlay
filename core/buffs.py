@@ -455,6 +455,7 @@ class BuffReader:
     save_sample(nome, imagem da fileira, imagem do nome) guarda amostras para calibrar.
     on_unnamed recebe quantos buffs estão na tela sem que nenhum tenha sido reconhecido;
     0 = nenhum, ou já há algum com nome.
+    on_unknown recebe o nome lido que não está no cadastro, a cada leitura.
     """
 
     def __init__(
@@ -469,7 +470,9 @@ class BuffReader:
         icons: IconBank | None = None,
         layout: Callable[[Rect], BuffLayout] = lambda game: BuffLayout(),
         on_unnamed: Callable[[int], None] = lambda count: None,
+        on_unknown: Callable[[str], None] = lambda name: None,
     ) -> None:
+        self._on_unknown = on_unknown
         self._layout_for = layout
         self._place: tuple[BuffLayout, int, int] | None = None  # caixa e tamanho da janela em uso
         self._found: BuffLayout | None = None  # onde a fileira foi achada, com o tamanho medido
@@ -800,6 +803,7 @@ class BuffReader:
         text, left, right = read
         found = self.registry.match(text)
         if found is None:
+            self._on_unknown(text)
             return
         name, effect = found
         # Lido só o começo do nome ("Galvanize" de "Galvanized Chamber"): estima a

@@ -28,6 +28,7 @@ from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from config import DEFAULT_CONFIG, Config
+from core.buff_catalog import sync_catalog
 from core.buffs import BuffView
 from core.calibration import CALIBRATION_FILE, CalibrationStore
 from core.codex import CodexClient, CodexContext, CodexLookup
@@ -391,6 +392,17 @@ def start_images(signals: OverlaySignals, app: QApplication) -> ImageStore:
     return store
 
 
+def bring_new_buffs(folder: Path) -> None:
+    """Depois de atualizar, os buffs novos do catálogo já entram no cadastro."""
+    try:
+        added = sync_catalog(folder)
+    except OSError as exc:
+        logging.warning("não foi possível trazer os buffs novos do catálogo: %s", exc)
+        return
+    if added:
+        logging.info("%d buffs novos do catálogo entraram no cadastro", added)
+
+
 def buff_folder() -> Path:
     """Pasta dos buffs aprendidos, do efeitos.json e do índice da wiki."""
     return default_cache_dir().parent / "buffs"
@@ -541,6 +553,8 @@ def main(argv: list[str] | None = None) -> int:
     tray = TrayIcon(overlay)
     tray.settings_requested.connect(lambda: settings_window.set_window(locator.window()))
     tray.settings_requested.connect(settings_window.open)
+    if not demo:
+        bring_new_buffs(buff_folder())
     buff_editor = BuffEditorWindow(buff_folder(), lambda: None)
     tray.buffs_requested.connect(buff_editor.open)
     tray.fissures_requested.connect(fissures_window.open)

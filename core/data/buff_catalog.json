@@ -1,6 +1,7 @@
 {
  "Ability Strength": {
-  "attribute": "Seus poderes ficam mais fortes"
+  "attribute": "Seus poderes ficam mais fortes",
+  "since": 2
  },
  "Absorb": {
   "attribute": "Absorve dano; depois, Weapon Damage",
@@ -11,13 +12,16 @@
  "Accelerating Volley": {
   "attribute": "Fire Rate",
   "per_stack": "20%",
-  "max_stacks": 5
+  "max_stacks": 5,
+  "since": 2
  },
  "Accumulating Whipclaw": {
-  "attribute": "Whipclaw mais forte a cada uso"
+  "attribute": "Whipclaw mais forte a cada uso",
+  "since": 2
  },
  "Accuracy": {
-  "attribute": "Tiros mais precisos"
+  "attribute": "Tiros mais precisos",
+  "since": 2
  },
  "Acidic Spittle": {
   "attribute": "Cospe ácido que cega o alvo"
@@ -28,7 +32,8 @@
   "max_stacks": 9
  },
  "Adaptive Armor": {
-  "attribute": "Resiste ao dano que mais recebe"
+  "attribute": "Resiste ao dano que mais recebe",
+  "since": 2
  },
  "Aegis Storm": {
   "attribute": "Voa; inimigos suspensos dão Energy",
@@ -37,31 +42,39 @@
   ]
  },
  "Aerial Ace": {
-  "attribute": "Salto duplo de volta no ar"
+  "attribute": "Salto duplo de volta no ar",
+  "since": 2
  },
  "Aerial Bond": {
   "attribute": "Campo de Cold enquanto você voa"
  },
  "Aero Agility": {
-  "attribute": "Reload Speed no ar"
+  "attribute": "Reload Speed no ar",
+  "since": 2
  },
  "Aerodynamic": {
-  "attribute": "Damage Reduction no ar"
+  "attribute": "Damage Reduction no ar",
+  "since": 2
  },
  "Affinity Range": {
-  "attribute": "Affinity do time chega mais longe"
+  "attribute": "Affinity do time chega mais longe",
+  "since": 2
  },
  "Affinity Spike": {
-  "attribute": "Affinity extra no melee"
+  "attribute": "Affinity extra no melee",
+  "since": 2
  },
  "Agile Aim": {
-  "attribute": "Movement Speed ao mirar"
+  "attribute": "Movement Speed ao mirar",
+  "since": 2
  },
  "Agile Executor": {
-  "attribute": "Ammo Efficiency no ar e ao deslizar"
+  "attribute": "Ammo Efficiency no ar e ao deslizar",
+  "since": 2
  },
  "Agility Drift": {
-  "attribute": "Damage Reduction no ar"
+  "attribute": "Damage Reduction no ar",
+  "since": 2
  },
  "Airburst": {
   "attribute": "Empurra ou puxa os inimigos"
@@ -85,7 +98,8 @@
   "attribute": "Toxin Damage do companheiro"
  },
  "Anticipation": {
-  "attribute": "Imune a queda e tropeço"
+  "attribute": "Imune a queda e tropeço",
+  "since": 2
  },
  "Antimatter Drop": {
   "attribute": "Partícula que explode ao tocar"
@@ -112,7 +126,8 @@
   "attribute": "Damage"
  },
  "Arcane Barricade": {
-  "attribute": "Damage Reduction"
+  "attribute": "Damage Reduction",
+  "since": 2
  },
  "Arcane Barrier": {
   "attribute": "Chance de encher o Shields",
@@ -195,7 +210,8 @@
   ]
  },
  "Arcane Excision": {
-  "attribute": "Health Regeneration"
+  "attribute": "Health Regeneration",
+  "since": 2
  },
  "Arcane Expertise": {
   "attribute": "Max Shields",
@@ -207,7 +223,8 @@
   "attribute": "Melee Damage"
  },
  "Arcane Glacier": {
-  "attribute": "Ability Damage"
+  "attribute": "Ability Damage",
+  "since": 2
  },
  "Arcane Grace": {
   "attribute": "Health Regeneration"
@@ -248,7 +265,8 @@
   ]
  },
  "Arcane Investment": {
-  "attribute": "Max Energy"
+  "attribute": "Max Energy",
+  "since": 2
  },
  "Arcane Liquid": {
   "attribute": "Chance de resistir a Gas"
@@ -299,7 +317,8 @@
   "attribute": "Damage"
  },
  "Arcane Rapport": {
-  "attribute": "Dano da arma do companheiro"
+  "attribute": "Dano da arma do companheiro",
+  "since": 2
  },
  "Arcane Reaper": {
   "attribute": "Health Regen, Armor",
@@ -346,10 +365,12 @@
  "Arcane Thermodynamic": {
   "attribute": "Cold ou Heat Damage nas armas",
   "per_stack": "24%",
-  "max_stacks": 10
+  "max_stacks": 10,
+  "since": 2
  },
  "Arcane Transposition": {
-  "attribute": "Vida acima de 1000 vira Energy"
+  "attribute": "Vida acima de 1000 vira Energy",
+  "since": 2
  },
  "Arcane Trickery": {
   "attribute": "Invisibility",
@@ -385,22 +406,26 @@
   "attribute": "Esfera que dá choque em volta"
  },
  "Ardent Trigger": {
-  "attribute": "Fire Rate"
+  "attribute": "Fire Rate",
+  "since": 2
  },
  "Argon Scope": {
   "attribute": "Critical Chance"
  },
  "Armor": {
-  "attribute": "Você perde menos vida por golpe"
+  "attribute": "Você perde menos vida por golpe",
+  "since": 2
  },
  "Armored Finisher": {
-  "attribute": "Finisher Damage"
+  "attribute": "Finisher Damage",
+  "since": 2
  },
  "Artemis Bow": {
   "attribute": "Arco com rajada de flechas"
  },
  "Assassin's Rush": {
-  "attribute": "Parkour Velocity"
+  "attribute": "Parkour Velocity",
+  "since": 2
  },
  "Astral Bond": {
   "attribute": "Void Damage no companheiro",
@@ -415,7 +440,8 @@
   "attribute": "Congela os inimigos em volta"
  },
  "Aviator": {
-  "attribute": "Damage Reduction no ar"
+  "attribute": "Damage Reduction no ar",
+  "since": 2
  },
  "Axios Javelin": {
   "attribute": "Dardo que puxa os inimigos"
@@ -424,13 +450,15 @@
   "attribute": "Canhão que gasta Shields"
  },
  "Ballistarii Might": {
-  "attribute": "Reload Speed, Fire Rate, menos recuo"
+  "attribute": "Reload Speed, Fire Rate, menos recuo",
+  "since": 2
  },
  "Ballistic Battery": {
   "attribute": "Guarda dano para o próximo tiro"
  },
  "Ballistic Bullseye": {
-  "attribute": "Critical Chance do próximo tiro"
+  "attribute": "Critical Chance do próximo tiro",
+  "since": 2
  },
  "Banish": {
   "attribute": "Joga o alvo para dentro do Rift",
@@ -442,7 +470,8 @@
   "attribute": "Prende inimigos e rouba Armor"
  },
  "Berserker": {
-  "attribute": "Attack Speed"
+  "attribute": "Attack Speed",
+  "since": 2
  },
  "Berserker Fury": {
   "attribute": "Attack Speed",
@@ -450,10 +479,12 @@
   "max_stacks": 2
  },
  "Between the Eyes": {
-  "attribute": "Damage"
+  "attribute": "Damage",
+  "since": 2
  },
  "Bind": {
-  "attribute": "Morto puxa os inimigos perto"
+  "attribute": "Morto puxa os inimigos perto",
+  "since": 2
  },
  "Biotic Rounds": {
   "attribute": "Viral, Magnetic, Status Chance",
@@ -468,7 +499,8 @@
   "attribute": "Critical Damage"
  },
  "Blast": {
-  "attribute": "Explode depois de um instante"
+  "attribute": "Explode depois de um instante",
+  "since": 2
  },
  "Blaze Artillery": {
   "attribute": "Torreta que fere mais a cada alvo"
@@ -476,16 +508,19 @@
  "Blazing Barrel": {
   "attribute": "Multishot",
   "per_stack": "0.05",
-  "max_stacks": 5
+  "max_stacks": 5,
+  "since": 2
  },
  "Blazing Chakram": {
   "attribute": "Alvo em chamas leva mais dano"
  },
  "Blazing Glory": {
-  "attribute": "Melee Heat Damage, Fire Rate"
+  "attribute": "Melee Heat Damage, Fire Rate",
+  "since": 2
  },
  "Bleeding Key": {
-  "attribute": "-75% de vida"
+  "attribute": "-75% de vida",
+  "since": 2
  },
  "Blessing": {
   "attribute": "Cura e reduz o dano recebido",
@@ -494,7 +529,8 @@
   ]
  },
  "Blight": {
-  "attribute": "Movement Speed"
+  "attribute": "Movement Speed",
+  "since": 2
  },
  "Blinding Reave": {
   "attribute": "Reave cega os inimigos"
@@ -506,13 +542,16 @@
   ]
  },
  "Blood Anointed": {
-  "attribute": "Heavy Attack Efficiency"
+  "attribute": "Heavy Attack Efficiency",
+  "since": 2
  },
  "Blood Gambit": {
-  "attribute": "Dano vira Slash; Multishot e Life Steal"
+  "attribute": "Dano vira Slash; Multishot e Life Steal",
+  "since": 2
  },
  "Blood Rush": {
-  "attribute": "Critical Chance conforme o combo"
+  "attribute": "Critical Chance conforme o combo",
+  "since": 2
  },
  "Bloodletting": {
   "attribute": "Troca vida por Energy, limpa status",
@@ -521,7 +560,8 @@
   ]
  },
  "Bounce Back": {
-  "attribute": "Poder devolve parte da Energy"
+  "attribute": "Poder devolve parte da Energy",
+  "since": 2
  },
  "Brain Storm": {
   "attribute": "Munição infinita"
@@ -530,33 +570,40 @@
   "attribute": "Inimigos soltam faíscas ao levar dano"
  },
  "Breacher's Opportunity": {
-  "attribute": "Damage"
+  "attribute": "Damage",
+  "since": 2
  },
  "Brief Respite": {
-  "attribute": "Energy gasta vira Shields"
+  "attribute": "Energy gasta vira Shields",
+  "since": 2
  },
  "Brigand's Frenzy": {
-  "attribute": "Attack Speed"
+  "attribute": "Attack Speed",
+  "since": 2
  },
  "Brightbonnet": {
   "attribute": "Energy, Ability Strength"
  },
  "Brimon's Nerve": {
-  "attribute": "Ability Strength no próximo poder"
+  "attribute": "Ability Strength no próximo poder",
+  "since": 2
  },
  "Brimstone": {
   "attribute": "Anel de fogo que cresce"
  },
  "Brutal Efficiency": {
-  "attribute": "Heavy Attack Efficiency"
+  "attribute": "Heavy Attack Efficiency",
+  "since": 2
  },
  "Bullet Jump": {
-  "attribute": "Salto mais forte"
+  "attribute": "Salto mais forte",
+  "since": 2
  },
  "Bullseye Reload": {
   "attribute": "Reload Speed",
   "per_stack": "25%",
-  "max_stacks": 2
+  "max_stacks": 2,
+  "since": 2
  },
  "Bunraku": {
   "attribute": "Aplica vários status nos inimigos"
@@ -568,7 +615,8 @@
   ]
  },
  "Cantare Chorale": {
-  "attribute": "Reload Speed"
+  "attribute": "Reload Speed",
+  "since": 2
  },
  "Cascadia Accuracy": {
   "attribute": "Critical Chance"
@@ -612,7 +660,8 @@
   "attribute": "Critical Chance, Energy"
  },
  "Caustic Strike": {
-  "attribute": "Tira Armor dos inimigos"
+  "attribute": "Tira Armor dos inimigos",
+  "since": 2
  },
  "Celestial Clash": {
   "attribute": "Duelo no céu com dano em área",
@@ -627,10 +676,12 @@
   ]
  },
  "Chained Sling": {
-  "attribute": "Void Sling gasta menos Energy"
+  "attribute": "Void Sling gasta menos Energy",
+  "since": 2
  },
  "Chamber Cascade": {
-  "attribute": "Munição infinita"
+  "attribute": "Munição infinita",
+  "since": 2
  },
  "Champion's Blessing": {
   "attribute": "Critical Chance das armas",
@@ -642,7 +693,8 @@
   "attribute": "Inimigos atacam uns aos outros"
  },
  "Charm": {
-  "attribute": "Smeeta sorteia um bônus"
+  "attribute": "Smeeta sorteia um bônus",
+  "since": 2
  },
  "Chilling Globe": {
   "attribute": "Quem entra no globo congela"
@@ -653,7 +705,8 @@
  "Clip Delegation": {
   "attribute": "Status Chance, Multishot",
   "per_stack": "15%",
-  "max_stacks": 15
+  "max_stacks": 15,
+  "since": 2
  },
  "Cloud Walker": {
   "attribute": "Vira nuvem: invisível e se curando",
@@ -662,16 +715,19 @@
   ]
  },
  "Cogron Tauron Strike": {
-  "attribute": "Martelo com ondas de choque"
+  "attribute": "Martelo com ondas de choque",
+  "since": 2
  },
  "Coil Horizon": {
   "attribute": "Esfera que implode e puxa inimigos"
  },
  "Cold": {
-  "attribute": "Você anda e ataca mais devagar"
+  "attribute": "Você anda e ataca mais devagar",
+  "since": 2
  },
  "Cold Front": {
-  "attribute": "Snow Globe anda com você"
+  "attribute": "Snow Globe anda com você",
+  "since": 2
  },
  "Collective Curse": {
   "attribute": "Dano em um passa para todos os presos"
@@ -689,7 +745,8 @@
   ]
  },
  "Condition Overload": {
-  "attribute": "Melee Damage por status no alvo"
+  "attribute": "Melee Damage por status no alvo",
+  "since": 2
  },
  "Conjunction Voltage": {
   "attribute": "Reload Speed",
@@ -706,25 +763,31 @@
   "attribute": "Alvos levam mais dano do operador"
  },
  "Cooldown": {
-  "attribute": "Espera para usar de novo"
+  "attribute": "Espera para usar de novo",
+  "since": 2
  },
  "Corecracker": {
-  "attribute": "Revólver Exalted; abates soltam Tau"
+  "attribute": "Revólver Exalted; abates soltam Tau",
+  "since": 2
  },
  "Coronal Ejection": {
   "attribute": "Foice de fogo que recolhe itens"
  },
  "Corrosive": {
-  "attribute": "Você fica com menos Armor"
+  "attribute": "Você fica com menos Armor",
+  "since": 2
  },
  "Corrosive Grit": {
-  "attribute": "Armor"
+  "attribute": "Armor",
+  "since": 2
  },
  "Corruption": {
-  "attribute": "Bônus do Void por abrir a relíquia"
+  "attribute": "Bônus do Void por abrir a relíquia",
+  "since": 2
  },
  "Cosmic Armour": {
-  "attribute": "Invulnerability"
+  "attribute": "Invulnerability",
+  "since": 2
  },
  "Counter Pulse": {
   "attribute": "Trava armas inimigas"
@@ -738,28 +801,36 @@
  "Crimson Overture": {
   "attribute": "Ammo Efficiency",
   "per_stack": "25%",
-  "max_stacks": 3
+  "max_stacks": 3,
+  "since": 2
  },
  "Critical Chance": {
-  "attribute": "Mais chance de crítico"
+  "attribute": "Mais chance de crítico",
+  "since": 2
  },
  "Critical Chance Bonus": {
-  "attribute": "Critical Chance de 200%"
+  "attribute": "Critical Chance de 200%",
+  "since": 2
  },
  "Critical Damage": {
-  "attribute": "Críticos mais fortes"
+  "attribute": "Críticos mais fortes",
+  "since": 2
  },
  "Critical Flow": {
-  "attribute": "Critical Chance das secundárias"
+  "attribute": "Critical Chance das secundárias",
+  "since": 2
  },
  "Critical Mutation": {
-  "attribute": "Critical Chance, Critical Damage"
+  "attribute": "Critical Chance, Critical Damage",
+  "since": 2
  },
  "Critical Precision": {
-  "attribute": "Critical Chance"
+  "attribute": "Critical Chance",
+  "since": 2
  },
  "Critical Roll": {
-  "attribute": "Critical Damage"
+  "attribute": "Critical Damage",
+  "since": 2
  },
  "Critical Surge": {
   "attribute": "Critical Chance das primárias",
@@ -774,7 +845,8 @@
   "attribute": "Esmaga os inimigos em volta"
  },
  "Crushing Verdict": {
-  "attribute": "Follow Through"
+  "attribute": "Follow Through",
+  "since": 2
  },
  "Crystallize": {
   "attribute": "Inimigo cristalizado leva mais crítico",
@@ -783,10 +855,12 @@
   ]
  },
  "Damage": {
-  "attribute": "Suas armas causam mais dano"
+  "attribute": "Suas armas causam mais dano",
+  "since": 2
  },
  "Damage Reduction": {
-  "attribute": "Você recebe menos dano"
+  "attribute": "Você recebe menos dano",
+  "since": 2
  },
  "Danse Macabre": {
   "attribute": "Feixes em volta; dano vira Overshields",
@@ -795,28 +869,35 @@
   ]
  },
  "Daring Reverie": {
-  "attribute": "Damage, Ammo Efficiency"
+  "attribute": "Damage, Ammo Efficiency",
+  "since": 2
  },
  "Dark Verse": {
   "attribute": "Slash nos inimigos em volta"
  },
  "Deadly Maneuvers": {
-  "attribute": "Critical Chance em headshot"
+  "attribute": "Critical Chance em headshot",
+  "since": 2
  },
  "Deadly Momentum": {
-  "attribute": "Damage enquanto se move"
+  "attribute": "Damage enquanto se move",
+  "since": 2
  },
  "Deadly Pace": {
-  "attribute": "Fire Rate"
+  "attribute": "Fire Rate",
+  "since": 2
  },
  "Deadman's Hand": {
-  "attribute": "Leque de cartas com Electricity"
+  "attribute": "Leque de cartas com Electricity",
+  "since": 2
  },
  "Death Knell": {
-  "attribute": "Munição infinita, Critical Damage"
+  "attribute": "Munição infinita, Critical Damage",
+  "since": 2
  },
  "Decaying Key": {
-  "attribute": "-75% de Shields"
+  "attribute": "-75% de Shields",
+  "since": 2
  },
  "Decoy": {
   "attribute": "Cópia que atrai os tiros",
@@ -860,7 +941,8 @@
  "Devastation Cascade": {
   "attribute": "Critical Chance, Critical Damage",
   "per_stack": "5%",
-  "max_stacks": 50
+  "max_stacks": 50,
+  "since": 2
  },
  "Discharge": {
   "attribute": "Choque que paralisa em volta"
@@ -881,7 +963,8 @@
   ]
  },
  "Distilled Contamination": {
-  "attribute": "Alvos levam ainda mais dano"
+  "attribute": "Alvos levam ainda mais dano",
+  "since": 2
  },
  "Diversified Denial": {
   "attribute": "Cria três cópias que lutam"
@@ -890,7 +973,8 @@
   "attribute": "Lanças que prendem os inimigos"
  },
  "Dominus Temper": {
-  "attribute": "Damage em troca de vida"
+  "attribute": "Damage em troca de vida",
+  "since": 2
  },
  "Doom": {
   "attribute": "Alvo leva de novo parte do dano"
@@ -908,27 +992,33 @@
   "attribute": "Não morre por alguns segundos"
  },
  "Dreadful Killshot": {
-  "attribute": "Damage, Status Chance"
+  "attribute": "Damage, Status Chance",
+  "since": 2
  },
  "Dreadful Reach": {
   "attribute": "Range",
   "per_stack": "0.1",
-  "max_stacks": 20
+  "max_stacks": 20,
+  "since": 2
  },
  "Duality": {
   "attribute": "Sua outra metade luta com você"
  },
  "Dueler's Outburst": {
-  "attribute": "Attack Speed"
+  "attribute": "Attack Speed",
+  "since": 2
  },
  "Duelist's Advantage": {
-  "attribute": "Damage no primeiro tiro"
+  "attribute": "Damage no primeiro tiro",
+  "since": 2
  },
  "Duplex Bond": {
-  "attribute": "Cópias do companheiro"
+  "attribute": "Cópias do companheiro",
+  "since": 2
  },
  "Dust": {
-  "attribute": "Inimigos erram mais"
+  "attribute": "Inimigos erram mais",
+  "since": 2
  },
  "Eclipse": {
   "attribute": "Damage Reduction ou Weapon Damage",
@@ -937,7 +1027,8 @@
   ]
  },
  "Edge Of Justice": {
-  "attribute": "Attack Speed"
+  "attribute": "Attack Speed",
+  "since": 2
  },
  "Effigy": {
   "attribute": "Sentinela de fogo; você fica sem Armor"
@@ -949,7 +1040,8 @@
   ]
  },
  "Electricity": {
-  "attribute": "Choque: paralisa e fere em volta"
+  "attribute": "Choque: paralisa e fere em volta",
+  "since": 2
  },
  "Elemental Ward": {
   "attribute": "Bônus conforme o elemento do Chroma",
@@ -963,7 +1055,8 @@
  "Elusive Retribution": {
   "attribute": "Attack Speed, Critical Damage",
   "per_stack": "5%",
-  "max_stacks": 6
+  "max_stacks": 6,
+  "since": 2
  },
  "Embedded Catalyzer": {
   "attribute": "Status Chance"
@@ -990,22 +1083,27 @@
   "attribute": "Ability Strength no próximo poder"
  },
  "Empowered Quiver": {
-  "attribute": "Critical Damage, ou imune a status"
+  "attribute": "Critical Damage, ou imune a status",
+  "since": 2
  },
  "Energized Munitions": {
   "attribute": "Ammo Efficiency"
  },
  "Energy Channel": {
-  "attribute": "Damage no próximo golpe"
+  "attribute": "Damage no próximo golpe",
+  "since": 2
  },
  "Energy Conversion": {
-  "attribute": "Ability Strength no próximo poder"
+  "attribute": "Ability Strength no próximo poder",
+  "since": 2
  },
  "Energy Pulse": {
-  "attribute": "Energy Regen"
+  "attribute": "Energy Regen",
+  "since": 2
  },
  "Energy Refund": {
-  "attribute": "Poderes devolvem a Energy"
+  "attribute": "Poderes devolvem a Energy",
+  "since": 2
  },
  "Energy Vampire": {
   "attribute": "Energy em pulsos para o time",
@@ -1014,7 +1112,8 @@
   ]
  },
  "Enough for Everyone": {
-  "attribute": "Ammo Efficiency"
+  "attribute": "Ammo Efficiency",
+  "since": 2
  },
  "Enraged": {
   "attribute": "Damage, Critical Chance",
@@ -1026,7 +1125,8 @@
   "attribute": "Prende o alvo e quem chega perto"
  },
  "Entangle": {
-  "attribute": "Inimigos lentos em volta"
+  "attribute": "Inimigos lentos em volta",
+  "since": 2
  },
  "Enthrall": {
   "attribute": "Inimigo vira seu servo",
@@ -1035,19 +1135,22 @@
   ]
  },
  "Entropy": {
-  "attribute": "Max Energy"
+  "attribute": "Max Energy",
+  "since": 2
  },
  "Enveloping Cloud": {
   "attribute": "Invisibility"
  },
  "Envious Economy": {
-  "attribute": "Próximo poder pode sair de graça"
+  "attribute": "Próximo poder pode sair de graça",
+  "since": 2
  },
  "Escape Velocity": {
   "attribute": "Speed"
  },
  "Essence Siphon": {
-  "attribute": "Munição com dano elemental"
+  "attribute": "Munição com dano elemental",
+  "since": 2
  },
  "Eternal Eradicate": {
   "attribute": "Damage"
@@ -1071,16 +1174,19 @@
   "attribute": "Hound foge e desvia de tiros"
  },
  "Evasive Recovery": {
-  "attribute": "Armor, Health Regen"
+  "attribute": "Armor, Health Regen",
+  "since": 2
  },
  "Evensong Devotion": {
-  "attribute": "Multishot"
+  "attribute": "Multishot",
+  "since": 2
  },
  "Event Horizon": {
   "attribute": "Buraco negro que prende inimigos"
  },
  "Exact Penance": {
-  "attribute": "Chance de recarregar na hora"
+  "attribute": "Chance de recarregar na hora",
+  "since": 2
  },
  "Exalted Blade": {
   "attribute": "Espada de luz em uso"
@@ -1098,7 +1204,8 @@
   ]
  },
  "Executioner's Fortune": {
-  "attribute": "Chance de recarregar na hora"
+  "attribute": "Chance de recarregar na hora",
+  "since": 2
  },
  "Exodia Brave": {
   "attribute": "Energy Regen",
@@ -1139,10 +1246,12 @@
   "attribute": "Critical Chance"
  },
  "Extended Volley": {
-  "attribute": "Magazine Capacity"
+  "attribute": "Magazine Capacity",
+  "since": 2
  },
  "Extinguished Key": {
-  "attribute": "-75% de dano"
+  "attribute": "-75% de dano",
+  "since": 2
  },
  "Fangs Of Raksh": {
   "attribute": "Vários status no alvo, ou resistência"
@@ -1154,21 +1263,25 @@
   ]
  },
  "Fear Sense": {
-  "attribute": "Damage do companheiro"
+  "attribute": "Damage do companheiro",
+  "since": 2
  },
  "Fearsome Bonanza": {
-  "attribute": "Damage por inimigo com status"
+  "attribute": "Damage por inimigo com status",
+  "since": 2
  },
  "Feast": {
   "attribute": "Engole inimigos e gasta Energy"
  },
  "Feather of Justice": {
-  "attribute": "Ammo Efficiency no ar e ao deslizar"
+  "attribute": "Ammo Efficiency no ar e ao deslizar",
+  "since": 2
  },
  "Fevered Frenzy": {
   "attribute": "Multishot",
   "per_stack": "5%",
-  "max_stacks": 20
+  "max_stacks": 20,
+  "since": 2
  },
  "Final Act": {
   "attribute": "Ability Strength"
@@ -1186,7 +1299,8 @@
   ]
  },
  "Financial Stress": {
-  "attribute": "Menos vida e Shields; perde Energy"
+  "attribute": "Menos vida e Shields; perde Energy",
+  "since": 2
  },
  "Fire Blast": {
   "attribute": "Anel de fogo que tira Armor"
@@ -1204,16 +1318,19 @@
   "attribute": "Heat Damage da arma"
  },
  "Firewall": {
-  "attribute": "Damage Reduction ao hackear"
+  "attribute": "Damage Reduction ao hackear",
+  "since": 2
  },
  "Firing Line": {
   "attribute": "Prende inimigos na sua frente"
  },
  "Fleet-footed": {
-  "attribute": "Movement Speed"
+  "attribute": "Movement Speed",
+  "since": 2
  },
  "Flux Overdrive": {
-  "attribute": "Status Chance"
+  "attribute": "Status Chance",
+  "since": 2
  },
  "Forced Perspective": {
   "attribute": "Invulnerável ao cruzar o quadro",
@@ -1222,10 +1339,12 @@
   ]
  },
  "Forte": {
-  "attribute": "Melee Damage"
+  "attribute": "Melee Damage",
+  "since": 2
  },
  "Fortified Will": {
-  "attribute": "Ability Strength conforme o Armor"
+  "attribute": "Ability Strength conforme o Armor",
+  "since": 2
  },
  "Fractalized Reset": {
   "attribute": "Reload Speed"
@@ -1252,21 +1371,25 @@
   "attribute": "Cold Damage"
  },
  "Frenzy": {
-  "attribute": "Fire Rate, Toxin e munição infinita"
+  "attribute": "Fire Rate, Toxin e munição infinita",
+  "since": 2
  },
  "Fresh Havoc": {
   "attribute": "Damage",
   "per_stack": "6",
-  "max_stacks": 2
+  "max_stacks": 2,
+  "since": 2
  },
  "Full Moon": {
-  "attribute": "Companheiro mais forte"
+  "attribute": "Companheiro mais forte",
+  "since": 2
  },
  "Furious Javelin": {
   "attribute": "Melee Damage"
  },
  "Fury": {
-  "attribute": "Weapon Damage"
+  "attribute": "Weapon Damage",
+  "since": 2
  },
  "Fusion Strike": {
   "attribute": "Raio que tira Armor e Shields",
@@ -1275,7 +1398,8 @@
   ]
  },
  "Gale Force": {
-  "attribute": "Munição infinita"
+  "attribute": "Munição infinita",
+  "since": 2
  },
  "Galvanized Acceleration": {
   "attribute": "Projectile Speed",
@@ -1338,19 +1462,24 @@
   "max_stacks": 4
  },
  "Gas": {
-  "attribute": "Nuvem tóxica fere em volta"
+  "attribute": "Nuvem tóxica fere em volta",
+  "since": 2
  },
  "Gastroparesis": {
-  "attribute": "Gas Damage por inimigo engolido"
+  "attribute": "Gas Damage por inimigo engolido",
+  "since": 2
  },
  "Gathering Momentum": {
-  "attribute": "Movement Speed conforme o combo"
+  "attribute": "Movement Speed conforme o combo",
+  "since": 2
  },
  "Geoluminesence": {
-  "attribute": "Health Regen"
+  "attribute": "Health Regen",
+  "since": 2
  },
  "Ghost": {
-  "attribute": "Invisível enquanto não ataca"
+  "attribute": "Invisível enquanto não ataca",
+  "since": 2
  },
  "Gloom": {
   "attribute": "Inimigos lentos; atacar cura",
@@ -1368,7 +1497,8 @@
   "attribute": "Fire Rate"
  },
  "Gourmand": {
-  "attribute": "Armor por inimigo engolido"
+  "attribute": "Armor por inimigo engolido",
+  "since": 2
  },
  "Grasp Of Lohk": {
   "attribute": "Armas roubadas atiram por você"
@@ -1389,7 +1519,8 @@
   ]
  },
  "Greedy Heal": {
-  "attribute": "Abates curam"
+  "attribute": "Abates curam",
+  "since": 2
  },
  "Grenade Fan": {
   "attribute": "Corta inimigos ou recarrega Shields",
@@ -1404,7 +1535,8 @@
   "attribute": "Necramech parado: mais fogo e defesa"
  },
  "Guardian": {
-  "attribute": "Enche o Shields quando zera"
+  "attribute": "Enche o Shields quando zera",
+  "since": 2
  },
  "Guardian Break": {
   "attribute": "Shields voltam mais rápido",
@@ -1419,10 +1551,12 @@
   ]
  },
  "Guardian's Might": {
-  "attribute": "Damage"
+  "attribute": "Damage",
+  "since": 2
  },
  "Guardian's Promise": {
-  "attribute": "Heavy Attack Efficiency"
+  "attribute": "Heavy Attack Efficiency",
+  "since": 2
  },
  "Guided Ordnance": {
   "attribute": "Accuracy"
@@ -1430,13 +1564,15 @@
  "Gun and Blade": {
   "attribute": "Initial Combo",
   "per_stack": "1",
-  "max_stacks": 100
+  "max_stacks": 100,
+  "since": 2
  },
  "Hakchum": {
   "attribute": "Salto que esfria e deixa vulnerável"
  },
  "Hall Of Malevolence": {
-  "attribute": "Dano das cópias"
+  "attribute": "Dano das cópias",
+  "since": 2
  },
  "Hall Of Mirrors": {
   "attribute": "Cópias que atiram e distraem"
@@ -1445,22 +1581,27 @@
   "attribute": "Chão que fere e protege de status"
  },
  "Hallowed Reckoning": {
-  "attribute": "Armor perto dos alvos"
+  "attribute": "Armor perto dos alvos",
+  "since": 2
  },
  "Hammer of Retribution": {
-  "attribute": "Attack Speed"
+  "attribute": "Attack Speed",
+  "since": 2
  },
  "Hardened Wellspring": {
-  "attribute": "Ability Strength"
+  "attribute": "Ability Strength",
+  "since": 2
  },
  "Harmonic Resonance": {
-  "attribute": "Status Duration"
+  "attribute": "Status Duration",
+  "since": 2
  },
  "Haste Mote": {
   "attribute": "Attack Speed, Movement Speed"
  },
  "Hata-Satya": {
-  "attribute": "Critical Chance"
+  "attribute": "Critical Chance",
+  "since": 2
  },
  "Haven": {
   "attribute": "Shields aos aliados; fere quem chega",
@@ -1469,29 +1610,36 @@
   ]
  },
  "Haven Foray": {
-  "attribute": "Damage"
+  "attribute": "Damage",
+  "since": 2
  },
  "Headcracker": {
   "attribute": "Fire Rate",
   "per_stack": "7.5%",
-  "max_stacks": 10
+  "max_stacks": 10,
+  "since": 2
  },
  "Health Conversion": {
   "attribute": "Armor",
   "per_stack": "450",
-  "max_stacks": 3
+  "max_stacks": 3,
+  "since": 2
  },
  "Hearty Nourishment": {
-  "attribute": "Imune a status"
+  "attribute": "Imune a status",
+  "since": 2
  },
  "Heat": {
-  "attribute": "Queimando: perde vida e Armor"
+  "attribute": "Queimando: perde vida e Armor",
+  "since": 2
  },
  "Heavenly Cloak": {
-  "attribute": "Invisibility"
+  "attribute": "Invisibility",
+  "since": 2
  },
  "Heavy Insight": {
-  "attribute": "Damage, Attack Speed"
+  "attribute": "Damage, Attack Speed",
+  "since": 2
  },
  "Hideous Resistance": {
   "attribute": "Status Immunity"
@@ -1500,34 +1648,41 @@
   "attribute": "Parkour Speed"
  },
  "Hobbled Key": {
-  "attribute": "-50% de velocidade"
+  "attribute": "-50% de velocidade",
+  "since": 2
  },
  "Hok-Kaal": {
-  "attribute": "Damage do próximo tiro do Amp"
+  "attribute": "Damage do próximo tiro do Amp",
+  "since": 2
  },
  "Holster Amp": {
   "attribute": "Weapon Damage"
  },
  "Hoplite": {
-  "attribute": "Critical Chance conforme o Shields"
+  "attribute": "Critical Chance conforme o Shields",
+  "since": 2
  },
  "Hoplite Virtue": {
-  "attribute": "Damage"
+  "attribute": "Damage",
+  "since": 2
  },
  "Howl": {
   "attribute": "Uivo que assusta os inimigos"
  },
  "Hungering Blades": {
-  "attribute": "Espadas golpeiam duas vezes"
+  "attribute": "Espadas golpeiam duas vezes",
+  "since": 2
  },
  "Hunter Adrenaline": {
-  "attribute": "Dano na vida vira Energy"
+  "attribute": "Dano na vida vira Energy",
+  "since": 2
  },
  "Hunter Command": {
   "attribute": "Companheiro ataca quem sangra"
  },
  "Hunter's Mantra": {
-  "attribute": "Punch Through, Accuracy"
+  "attribute": "Punch Through, Accuracy",
+  "since": 2
  },
  "Hydraulic Crosshairs": {
   "attribute": "Critical Chance"
@@ -1542,16 +1697,19 @@
   "attribute": "Parkour Velocity"
  },
  "Iatric Mycelium": {
-  "attribute": "Esporos que curam"
+  "attribute": "Esporos que curam",
+  "since": 2
  },
  "Ice Wave": {
   "attribute": "Onda de gelo que fere"
  },
  "Icy Avalanche": {
-  "attribute": "Overguard por inimigo atingido"
+  "attribute": "Overguard por inimigo atingido",
+  "since": 2
  },
  "Immolated Radiance": {
-  "attribute": "Damage Reduction"
+  "attribute": "Damage Reduction",
+  "since": 2
  },
  "Immolation": {
   "attribute": "Reduz o dano; cheia, gasta Energy",
@@ -1560,19 +1718,24 @@
   ]
  },
  "Impact": {
-  "attribute": "Inimigo cambaleia; em você, nada"
+  "attribute": "Inimigo cambaleia; em você, nada",
+  "since": 2
  },
  "Impaler's Ferocity": {
-  "attribute": "Damage"
+  "attribute": "Damage",
+  "since": 2
  },
  "Incarnon Form": {
-  "attribute": "Arma transformada"
+  "attribute": "Arma transformada",
+  "since": 2
  },
  "Incarnon Resilience": {
-  "attribute": "Damage Reduction"
+  "attribute": "Damage Reduction",
+  "since": 2
  },
  "Inciting Incident": {
-  "attribute": "Punch Through"
+  "attribute": "Punch Through",
+  "since": 2
  },
  "Infernalis": {
   "attribute": "Aura de fogo que fere em volta"
@@ -1587,27 +1750,34 @@
   ]
  },
  "Infused Shots": {
-  "attribute": "Damage"
+  "attribute": "Damage",
+  "since": 2
  },
  "Inner Might": {
-  "attribute": "Poder sem gastar Energy"
+  "attribute": "Poder sem gastar Energy",
+  "since": 2
  },
  "Inspiration": {
-  "attribute": "Energy Regen"
+  "attribute": "Energy Regen",
+  "since": 2
  },
  "Inspiring Execution": {
-  "attribute": "Combo Count Chance"
+  "attribute": "Combo Count Chance",
+  "since": 2
  },
  "Instant Reload": {
-  "attribute": "Próxima recarga na hora"
+  "attribute": "Próxima recarga na hora",
+  "since": 2
  },
  "Intrepid Stand": {
-  "attribute": "Overguard por dardo acertado"
+  "attribute": "Overguard por dardo acertado",
+  "since": 2
  },
  "Invigorated": {
   "attribute": "Max Health",
   "per_stack": "5%",
-  "max_stacks": 5
+  "max_stacks": 5,
+  "since": 2
  },
  "Invisibility": {
   "attribute": "Invisibility"
@@ -1622,36 +1792,43 @@
   "attribute": "Radiation nos desarmados"
  },
  "Irresistible Bombardment": {
-  "attribute": "Fire Rate"
+  "attribute": "Fire Rate",
+  "since": 2
  },
  "Jade Stars": {
   "attribute": "Estrelas atacam quem você ataca"
  },
  "Jade's Ensemble": {
-  "attribute": "Multishot ou Reload Speed"
+  "attribute": "Multishot ou Reload Speed",
+  "since": 2
  },
  "Jade's Judgment": {
   "attribute": "Luz extra fere quem está no poço"
  },
  "Jet Stream": {
-  "attribute": "Movement Speed, Projectile Speed"
+  "attribute": "Movement Speed, Projectile Speed",
+  "since": 2
  },
  "Justice": {
-  "attribute": "Armor"
+  "attribute": "Armor",
+  "since": 2
  },
  "Kexat's Pounce": {
-  "attribute": "Damage no ar"
+  "attribute": "Damage no ar",
+  "since": 2
  },
  "Kill Joy": {
   "attribute": "Attack Speed",
   "per_stack": "10%",
-  "max_stacks": 5
+  "max_stacks": 5,
+  "since": 2
  },
  "Kill Switch": {
   "attribute": "Reload Speed"
  },
  "Killer's Confidence": {
-  "attribute": "Abates dão Overguard"
+  "attribute": "Abates dão Overguard",
+  "since": 2
  },
  "Killer's Rush": {
   "attribute": "Critical Chance"
@@ -1681,7 +1858,8 @@
   "attribute": "Critical Chance"
  },
  "Last Gasp": {
-  "attribute": "Mate 3 para levantar o warframe"
+  "attribute": "Mate 3 para levantar o warframe",
+  "since": 2
  },
  "Leaded Gas": {
   "attribute": "Gas Damage"
@@ -1689,10 +1867,12 @@
  "Lethal Impetus": {
   "attribute": "Attack Speed",
   "per_stack": "15%",
-  "max_stacks": 3
+  "max_stacks": 3,
+  "since": 2
  },
  "Lethal Lance": {
-  "attribute": "Punch Through"
+  "attribute": "Punch Through",
+  "since": 2
  },
  "Lethal Levitation": {
   "attribute": "Weapon Damage"
@@ -1706,12 +1886,14 @@
  "Lethal Rearmament": {
   "attribute": "Reload Speed",
   "per_stack": "30%",
-  "max_stacks": 3
+  "max_stacks": 3,
+  "since": 2
  },
  "Lex Talionis": {
   "attribute": "Accuracy",
   "per_stack": "20%",
-  "max_stacks": 4
+  "max_stacks": 4,
+  "since": 2
  },
  "Light Verse": {
   "attribute": "Overguard e cura",
@@ -1732,10 +1914,12 @@
   ]
  },
  "Lightning Dash": {
-  "attribute": "Bola elétrica no caminho"
+  "attribute": "Bola elétrica no caminho",
+  "since": 2
  },
  "Lingering Judgement": {
-  "attribute": "Headshot Damage"
+  "attribute": "Headshot Damage",
+  "since": 2
  },
  "Lingering Transmutation": {
   "attribute": "Sonda fica parada por perto"
@@ -1747,16 +1931,19 @@
   "attribute": "Fire Rate"
  },
  "Lone Blade": {
-  "attribute": "Follow Through"
+  "attribute": "Follow Through",
+  "since": 2
  },
  "Lone Enforcer": {
-  "attribute": "Multishot sem inimigos perto"
+  "attribute": "Multishot sem inimigos perto",
+  "since": 2
  },
  "Longbow Sharpshot": {
   "attribute": "Damage no próximo tiro"
  },
  "Lorak Tauron Strike": {
-  "attribute": "Raio que faz soltar Energy"
+  "attribute": "Raio que faz soltar Energy",
+  "since": 2
  },
  "Loyal Companion": {
   "attribute": "Damage Reduction"
@@ -1774,7 +1961,8 @@
   "attribute": "Corrida que atropela e dá bateria"
  },
  "Magnetic": {
-  "attribute": "Perde Energy; HUD embaralhado"
+  "attribute": "Perde Energy; HUD embaralhado",
+  "since": 2
  },
  "Magnetic Blast": {
   "attribute": "Void Blast aplica Magnetize"
@@ -1849,7 +2037,8 @@
   ]
  },
  "Magus Phase": {
-  "attribute": "Alvos com Impact ferem em volta"
+  "attribute": "Alvos com Impact ferem em volta",
+  "since": 2
  },
  "Magus Repair": {
   "attribute": "Cura os warframes perto",
@@ -1882,7 +2071,8 @@
   "attribute": "Atrai tiros e devolve o dano"
  },
  "Marauder's Nerve": {
-  "attribute": "Damage Reduction"
+  "attribute": "Damage Reduction",
+  "since": 2
  },
  "Mark Of The Beast": {
   "attribute": "Status"
@@ -1891,13 +2081,16 @@
   "attribute": "Próximo golpe se espalha em volta"
  },
  "Marksman's Gain": {
-  "attribute": "Ammo Efficiency"
+  "attribute": "Ammo Efficiency",
+  "since": 2
  },
  "Marrow": {
-  "attribute": "Dano recebido vai para o alvo"
+  "attribute": "Dano recebido vai para o alvo",
+  "since": 2
  },
  "Martyr Symbiosis": {
-  "attribute": "Companheiro cai para curar você"
+  "attribute": "Companheiro cai para curar você",
+  "since": 2
  },
  "Mass Vitrify": {
   "attribute": "Anel de vidro que prende inimigos",
@@ -1906,7 +2099,8 @@
   ]
  },
  "Master's Flourish": {
-  "attribute": "Health Regen"
+  "attribute": "Health Regen",
+  "since": 2
  },
  "Master's Summons": {
   "attribute": "Cura e chama o companheiro",
@@ -1917,7 +2111,8 @@
  "Mauler's Magazine": {
   "attribute": "Critical Damage",
   "per_stack": "1x",
-  "max_stacks": 2
+  "max_stacks": 2,
+  "since": 2
  },
  "Meathook": {
   "attribute": "Segura o alvo e rouba vida",
@@ -1929,7 +2124,8 @@
   "attribute": "Armor"
  },
  "Medi-Ray": {
-  "attribute": "Cura aos poucos"
+  "attribute": "Cura aos poucos",
+  "since": 2
  },
  "Melee Afflictions": {
   "attribute": "Derrubados ganham mais stacks"
@@ -1979,7 +2175,8 @@
   ]
  },
  "Melee Scourge": {
-  "attribute": "Chance de 7 status aleatórios"
+  "attribute": "Chance de 7 status aleatórios",
+  "since": 2
  },
  "Melee Vortex": {
   "attribute": "Alvo com Magnetic puxa os outros"
@@ -2006,7 +2203,8 @@
   ]
  },
  "Mesmer Shield": {
-  "attribute": "Cargas de Mesmer Skin no time"
+  "attribute": "Cargas de Mesmer Skin no time",
+  "since": 2
  },
  "Mesmer Skin": {
   "attribute": "Anula golpes e atordoa quem ataca",
@@ -2039,7 +2237,8 @@
   ]
  },
  "Mind Haze": {
-  "attribute": "Inimigos demoram a ver você"
+  "attribute": "Inimigos demoram a ver você",
+  "since": 2
  },
  "Minelayer": {
   "attribute": "Mina que puxa, ou rampa com Damage",
@@ -2089,10 +2288,12 @@
   "attribute": "Dano elemental do companheiro"
  },
  "Monkey Luck": {
-  "attribute": "Inimigos soltam mais itens"
+  "attribute": "Inimigos soltam mais itens",
+  "since": 2
  },
  "Morale Boost": {
-  "attribute": "Energy Regen com vida cheia"
+  "attribute": "Energy Regen com vida cheia",
+  "since": 2
  },
  "Mortal Conduct": {
   "attribute": "Bloqueio reflete o dano",
@@ -2109,21 +2310,25 @@
  "Mounting Avalanche": {
   "attribute": "Initial Combo",
   "per_stack": "15",
-  "max_stacks": 4
+  "max_stacks": 4,
+  "since": 2
  },
  "Mounting Momentum": {
   "attribute": "Fire Rate",
   "per_stack": "10%",
-  "max_stacks": 99
+  "max_stacks": 99,
+  "since": 2
  },
  "Movement Speed": {
-  "attribute": "Você anda mais rápido"
+  "attribute": "Você anda mais rápido",
+  "since": 2
  },
  "Muzzle Flash": {
   "attribute": "Próximo tiro cega em volta"
  },
  "Mystic Bond": {
-  "attribute": "Próximo poder sem gastar Energy"
+  "attribute": "Próximo poder sem gastar Energy",
+  "since": 2
  },
  "Nano-Applicator": {
   "attribute": "Status Chance"
@@ -2144,13 +2349,16 @@
   "attribute": "Poça que freia os inimigos"
  },
  "Necrophagic Vigor": {
-  "attribute": "Critical Chance, Critical Damage"
+  "attribute": "Critical Chance, Critical Damage",
+  "since": 2
  },
  "Negate": {
-  "attribute": "Bloqueia um status a cada 5 s"
+  "attribute": "Bloqueia um status a cada 5 s",
+  "since": 2
  },
  "Negation Armor": {
-  "attribute": "Escapa da morte e se cura"
+  "attribute": "Escapa da morte e se cura",
+  "since": 2
  },
  "Neote": {
   "attribute": "Estocada de gelo que junta Ice"
@@ -2161,7 +2369,8 @@
   "max_stacks": 15
  },
  "Neurotoxin": {
-  "attribute": "Toxin Damage"
+  "attribute": "Toxin Damage",
+  "since": 2
  },
  "Neutralize": {
   "attribute": "Inimigos soltam as armas"
@@ -2170,7 +2379,8 @@
   "attribute": "Vórtice de água que fere"
  },
  "Nimble Gunner": {
-  "attribute": "Ammo Efficiency"
+  "attribute": "Ammo Efficiency",
+  "since": 2
  },
  "No Quarter": {
   "attribute": "Energy Regen do operador",
@@ -2188,7 +2398,8 @@
   ]
  },
  "Nocturne": {
-  "attribute": "Invisibility"
+  "attribute": "Invisibility",
+  "since": 2
  },
  "Nourish": {
   "attribute": "Cura, Viral e mais Energy dos orbes",
@@ -2197,7 +2408,8 @@
   ]
  },
  "Nourished Strike": {
-  "attribute": "Viral Damage"
+  "attribute": "Viral Damage",
+  "since": 2
  },
  "Null Audit": {
   "attribute": "Hound copia a aura do Eximus"
@@ -2232,7 +2444,8 @@
   "attribute": "Combo em dobro"
  },
  "Opera": {
-  "attribute": "Multishot"
+  "attribute": "Multishot",
+  "since": 2
  },
  "Ophanim Eyes": {
   "attribute": "Olhar que freia e tira Armor",
@@ -2253,12 +2466,14 @@
   ]
  },
  "Overpressured Rounds": {
-  "attribute": "Buckshot chega mais longe"
+  "attribute": "Buckshot chega mais longe",
+  "since": 2
  },
  "Overwhelming Attrition": {
   "attribute": "Damage",
   "per_stack": "400%",
-  "max_stacks": 3
+  "max_stacks": 3,
+  "since": 2
  },
  "Overwhelming Power": {
   "attribute": "Ability Strength"
@@ -2280,7 +2495,8 @@
  "Paragon Essence": {
   "attribute": "Fire Rate",
   "per_stack": "5%",
-  "max_stacks": 6
+  "max_stacks": 6,
+  "since": 2
  },
  "Paralysis": {
   "attribute": "Inimigos lentos; mais dano melee",
@@ -2301,7 +2517,8 @@
   "attribute": "Ability Strength, Weapon Damage"
  },
  "Parasitic Vitality": {
-  "attribute": "Max Health"
+  "attribute": "Max Health",
+  "since": 2
  },
  "Path Of Statues": {
   "attribute": "Rastro que petrifica"
@@ -2319,7 +2536,8 @@
   "attribute": "Accuracy no ar, menos recuo"
  },
  "Peaceful Provocation": {
-  "attribute": "Ability Strength"
+  "attribute": "Ability Strength",
+  "since": 2
  },
  "Peacemaker": {
   "attribute": "Pistolas Regulator em uso"
@@ -2334,7 +2552,8 @@
   ]
  },
  "Persistent Attrition": {
-  "attribute": "Alvo leva mais dano a cada tiro"
+  "attribute": "Alvo leva mais dano a cada tiro",
+  "since": 2
  },
  "Perspicacity": {
   "attribute": "Próximo hack sai sozinho"
@@ -2346,10 +2565,12 @@
   ]
  },
  "Phoenix Renewal": {
-  "attribute": "Evita a morte uma vez"
+  "attribute": "Evita a morte uma vez",
+  "since": 2
  },
  "Photon Repeater": {
-  "attribute": "Próximo poder sem gastar Energy"
+  "attribute": "Próximo poder sem gastar Energy",
+  "since": 2
  },
  "Photon Strike": {
   "attribute": "Laser do céu na mira"
@@ -2357,7 +2578,8 @@
  "Piercing Stature": {
   "attribute": "Status Chance",
   "per_stack": "20%",
-  "max_stacks": 5
+  "max_stacks": 5,
+  "since": 2
  },
  "Pillage": {
   "attribute": "Rouba Shields e Armor; limpa status",
@@ -2381,7 +2603,8 @@
   "attribute": "Imune a queda, tropeço e lentidão"
  },
  "Poison Parasite": {
-  "attribute": "Health Regen"
+  "attribute": "Health Regen",
+  "since": 2
  },
  "Polarize": {
   "attribute": "Tira Armor inimiga; devolve Shields",
@@ -2390,10 +2613,12 @@
   ]
  },
  "Power Drain": {
-  "attribute": "Ability Strength no próximo poder"
+  "attribute": "Ability Strength no próximo poder",
+  "since": 2
  },
  "Power Spike": {
-  "attribute": "Combo cai aos poucos, não some"
+  "attribute": "Combo cai aos poucos, não some",
+  "since": 2
  },
  "Power Transfer": {
   "attribute": "Critical Damage, Casting Speed"
@@ -2404,10 +2629,12 @@
  "Precision's Payoff": {
   "attribute": "Damage",
   "per_stack": "20",
-  "max_stacks": 3
+  "max_stacks": 3,
+  "since": 2
  },
  "Predator's Lurk": {
-  "attribute": "Invisibility"
+  "attribute": "Invisibility",
+  "since": 2
  },
  "Preserving Shell": {
   "attribute": "Damage Reduction que vai caindo"
@@ -2416,13 +2643,15 @@
   "attribute": "Fire Rate"
  },
  "Primal Forces": {
-  "attribute": "Dano elemental"
+  "attribute": "Dano elemental",
+  "since": 2
  },
  "Primal Fury": {
   "attribute": "Bastão de ferro em uso"
  },
  "Primal Rage": {
-  "attribute": "Critical Chance"
+  "attribute": "Critical Chance",
+  "since": 2
  },
  "Primary Blight": {
   "attribute": "Critical Damage",
@@ -2444,7 +2673,8 @@
   "max_stacks": 10
  },
  "Primary Darkshot": {
-  "attribute": "Critical Chance"
+  "attribute": "Critical Chance",
+  "since": 2
  },
  "Primary Deadhead": {
   "attribute": "Damage",
@@ -2505,12 +2735,14 @@
   ]
  },
  "Proficient Fighter": {
-  "attribute": "Ability Efficiency"
+  "attribute": "Ability Efficiency",
+  "since": 2
  },
  "Prolific Perforation": {
   "attribute": "Critical Chance",
   "per_stack": "10%",
-  "max_stacks": 8
+  "max_stacks": 8,
+  "since": 2
  },
  "Protect": {
   "attribute": "Shields seus e do companheiro",
@@ -2525,10 +2757,12 @@
   ]
  },
  "Proton Jet": {
-  "attribute": "Status Chance, Critical Chance"
+  "attribute": "Status Chance, Critical Chance",
+  "since": 2
  },
  "Proton Pulse": {
-  "attribute": "Bullet Jump"
+  "attribute": "Bullet Jump",
+  "since": 2
  },
  "Proton Snap": {
   "attribute": "Toxin Damage, Status Chance",
@@ -2555,10 +2789,12 @@
   ]
  },
  "Puncture": {
-  "attribute": "Você causa menos dano"
+  "attribute": "Você causa menos dano",
+  "since": 2
  },
  "Purity": {
-  "attribute": "Max Health"
+  "attribute": "Max Health",
+  "since": 2
  },
  "Pyrotechnics": {
   "attribute": "Pilares de fogo nos alvos"
@@ -2582,36 +2818,44 @@
   "attribute": "Dardos com Slash em volta"
  },
  "Radiation": {
-  "attribute": "Você e aliados podem se ferir"
+  "attribute": "Você e aliados podem se ferir",
+  "since": 2
  },
  "Raging Drift": {
-  "attribute": "Attack Speed ao deslizar"
+  "attribute": "Attack Speed ao deslizar",
+  "since": 2
  },
  "Rain Of Arrows": {
-  "attribute": "Flechas extras ao causar dano"
+  "attribute": "Flechas extras ao causar dano",
+  "since": 2
  },
  "Rain of Vitality": {
-  "attribute": "Armor ao pegar orbe de vida"
+  "attribute": "Armor ao pegar orbe de vida",
+  "since": 2
  },
  "Rakhali's Cavalry": {
   "attribute": "Cavalos que tiram as defesas"
  },
  "Rakhali's Charge": {
-  "attribute": "Max Health, Life Steal"
+  "attribute": "Max Health, Life Steal",
+  "since": 2
  },
  "Rally Point": {
   "attribute": "Energy, Shields"
  },
  "Range": {
-  "attribute": "Golpes alcançam mais longe"
+  "attribute": "Golpes alcançam mais longe",
+  "since": 2
  },
  "Rapid Conclusion": {
   "attribute": "Parkour Velocity",
   "per_stack": "2.5%",
-  "max_stacks": 16
+  "max_stacks": 16,
+  "since": 2
  },
  "Raptor's Chase": {
-  "attribute": "Movement Speed ao mirar"
+  "attribute": "Movement Speed ao mirar",
+  "since": 2
  },
  "Ravenous": {
   "attribute": "Health Regen; larvas atacam em volta"
@@ -2638,13 +2882,15 @@
   "attribute": "Speed, Fire Rate"
  },
  "Ready Retaliation": {
-  "attribute": "Reload Speed"
+  "attribute": "Reload Speed",
+  "since": 2
  },
  "Reap": {
   "attribute": "Sombra solta ferindo inimigos"
  },
  "Reaper's Plenty": {
-  "attribute": "Ammo Efficiency"
+  "attribute": "Ammo Efficiency",
+  "since": 2
  },
  "Reave": {
   "attribute": "Atravessa e rouba vida e Shields",
@@ -2655,7 +2901,8 @@
  "Reaver's Rapture": {
   "attribute": "Damage",
   "per_stack": "20%",
-  "max_stacks": 5
+  "max_stacks": 5,
+  "since": 2
  },
  "Rebuild Shields": {
   "attribute": "Shields"
@@ -2679,13 +2926,15 @@
   "attribute": "Heal Rate"
  },
  "Red Right Hand": {
-  "attribute": "Critical Damage no primeiro golpe"
+  "attribute": "Critical Damage no primeiro golpe",
+  "since": 2
  },
  "Redline": {
   "attribute": "Fire Rate, Attack Speed"
  },
  "Reflect": {
-  "attribute": "Devolve dano ao inimigo"
+  "attribute": "Devolve dano ao inimigo",
+  "since": 2
  },
  "Reflex Draw": {
   "attribute": "Accuracy"
@@ -2703,16 +2952,19 @@
   ]
  },
  "Reified Bane": {
-  "attribute": "Damage"
+  "attribute": "Damage",
+  "since": 2
  },
  "Reinforced Bond": {
-  "attribute": "Fire Rate"
+  "attribute": "Fire Rate",
+  "since": 2
  },
  "Reinforced Return": {
   "attribute": "Invulnerability"
  },
  "Reinforced Shields": {
-  "attribute": "Bloqueia o próximo golpe"
+  "attribute": "Bloqueia o próximo golpe",
+  "since": 2
  },
  "Relentless Assault": {
   "attribute": "Energy Rate"
@@ -2724,13 +2976,15 @@
   ]
  },
  "Rend": {
-  "attribute": "Morto pode soltar vida e Energy"
+  "attribute": "Morto pode soltar vida e Energy",
+  "since": 2
  },
  "Renewal": {
   "attribute": "Armor, Healing"
  },
  "Renewed Horror": {
-  "attribute": "Campo de dano dura o dobro"
+  "attribute": "Campo de dano dura o dobro",
+  "since": 2
  },
  "Repeater Clip": {
   "attribute": "Fire Rate"
@@ -2759,7 +3013,8 @@
  "Resonant Restore": {
   "attribute": "Magazine Capacity",
   "per_stack": "5",
-  "max_stacks": 7
+  "max_stacks": 7,
+  "since": 2
  },
  "Resonator": {
   "attribute": "Bola que atrai os inimigos"
@@ -2771,7 +3026,8 @@
   "attribute": "Munição com dano elemental"
  },
  "Resurgence Burden": {
-  "attribute": "Menos vida e Shields; perde Energy"
+  "attribute": "Menos vida e Shields; perde Energy",
+  "since": 2
  },
  "Rhino Charge": {
   "attribute": "Investida que atropela"
@@ -2780,15 +3036,18 @@
   "attribute": "Inimigos suspensos no ar"
  },
  "Rhythm Guard": {
-  "attribute": "Overguard por poder no ritmo"
+  "attribute": "Overguard por poder no ritmo",
+  "since": 2
  },
  "Riddled Target": {
   "attribute": "Multishot",
   "per_stack": "25%",
-  "max_stacks": 4
+  "max_stacks": 4,
+  "since": 2
  },
  "Rift Haven": {
-  "attribute": "Cura dentro do Rift"
+  "attribute": "Cura dentro do Rift",
+  "since": 2
  },
  "Rift Surge": {
   "attribute": "Inimigos no Rift explodem ao morrer",
@@ -2797,16 +3056,19 @@
   ]
  },
  "Rift Torrent": {
-  "attribute": "Damage dentro do Rift"
+  "attribute": "Damage dentro do Rift",
+  "since": 2
  },
  "Righteous Negation": {
-  "attribute": "Bloqueia os próximos golpes"
+  "attribute": "Bloqueia os próximos golpes",
+  "since": 2
  },
  "Rip Line": {
   "attribute": "Gancho que puxa você ao alvo"
  },
  "Ripper Rounds": {
-  "attribute": "Punch Through"
+  "attribute": "Punch Through",
+  "since": 2
  },
  "Ripper's Wail": {
   "attribute": "Invulnerável, cura; Heat nas armas",
@@ -2823,28 +3085,33 @@
   "max_stacks": 15
  },
  "Rising Agony": {
-  "attribute": "Critical Damage"
+  "attribute": "Critical Damage",
+  "since": 2
  },
  "Rising Vendetta": {
-  "attribute": "Status Chance nos próximos golpes"
+  "attribute": "Status Chance nos próximos golpes",
+  "since": 2
  },
  "Roar": {
   "attribute": "Damage"
  },
  "Rogue Readiness": {
-  "attribute": "Chance de recarregar na hora"
+  "attribute": "Chance de recarregar na hora",
+  "since": 2
  },
  "Rolling Guard": {
   "attribute": "Invulnerability"
  },
  "Ronin's Rush": {
-  "attribute": "Attack Speed"
+  "attribute": "Attack Speed",
+  "since": 2
  },
  "Rotorswell": {
   "attribute": "Críticos soltam descarga elétrica"
  },
  "Royal Wrath": {
-  "attribute": "Critical Chance"
+  "attribute": "Critical Chance",
+  "since": 2
  },
  "Rumblers": {
   "attribute": "Dois golens lutam por você",
@@ -2856,19 +3123,23 @@
   "attribute": "Sprint Speed"
  },
  "Ruptured Plentitude": {
-  "attribute": "Ammo Efficiency"
+  "attribute": "Ammo Efficiency",
+  "since": 2
  },
  "Safeguard": {
-  "attribute": "Anel de Nezha protege você"
+  "attribute": "Anel de Nezha protege você",
+  "since": 2
  },
  "Safeguard Switch": {
   "attribute": "Invulnerability"
  },
  "Sage's Resolve": {
-  "attribute": "Multishot"
+  "attribute": "Multishot",
+  "since": 2
  },
  "Sanctuary": {
-  "attribute": "Escudo ao reviver aliado"
+  "attribute": "Escudo ao reviver aliado",
+  "since": 2
  },
  "Sandstorm": {
   "attribute": "Vira tempestade e se cura",
@@ -2877,7 +3148,8 @@
   ]
  },
  "Sangodae": {
-  "attribute": "Cold Damage nas armas"
+  "attribute": "Cold Damage nas armas",
+  "since": 2
  },
  "Scarab Shell": {
   "attribute": "Armor; protege de status",
@@ -2892,7 +3164,8 @@
   ]
  },
  "Scorn": {
-  "attribute": "Armor"
+  "attribute": "Armor",
+  "since": 2
  },
  "Sea Snares": {
   "attribute": "Bolhas prendem; alvo leva mais dano",
@@ -2904,7 +3177,8 @@
   "attribute": "Puncture espalha Cold em volta"
  },
  "Secondary Dauntless": {
-  "attribute": "Gasta Overguard por Damage"
+  "attribute": "Gasta Overguard por Damage",
+  "since": 2
  },
  "Secondary Deadhead": {
   "attribute": "Damage",
@@ -2949,7 +3223,8 @@
   ]
  },
  "Secondary Targe": {
-  "attribute": "Abates no ponto fraco dão Shields"
+  "attribute": "Abates no ponto fraco dão Shields",
+  "since": 2
  },
  "Secondary Wind": {
   "attribute": "Reload Speed"
@@ -2973,16 +3248,19 @@
   "attribute": "Garras nos alvos; mais Slash"
  },
  "Seismic Bond": {
-  "attribute": "Onda nos golpes do companheiro"
+  "attribute": "Onda nos golpes do companheiro",
+  "since": 2
  },
  "Seismic Impact": {
-  "attribute": "Ondas nos próximos slams"
+  "attribute": "Ondas nos próximos slams",
+  "since": 2
  },
  "Self Portrait": {
   "attribute": "Boneco de tinta absorve o dano"
  },
  "Sentient Surge": {
-  "attribute": "Status Chance, Critical Chance"
+  "attribute": "Status Chance, Critical Chance",
+  "since": 2
  },
  "Sentient Wrath": {
   "attribute": "Ergue inimigos; levam mais dano",
@@ -2991,18 +3269,21 @@
   ]
  },
  "Sequence": {
-  "attribute": "Max Shields"
+  "attribute": "Max Shields",
+  "since": 2
  },
  "Sequential Skullbuster": {
   "attribute": "Headshot Damage",
   "per_stack": "30%",
-  "max_stacks": 4
+  "max_stacks": 4,
+  "since": 2
  },
  "Serene Storm": {
   "attribute": "Punhos do vento em uso"
  },
  "Shadow Haze": {
-  "attribute": "Critical Chance nos marcados"
+  "attribute": "Critical Chance nos marcados",
+  "since": 2
  },
  "Shadowgraph": {
   "attribute": "Desenhos que viram ferramentas"
@@ -3023,7 +3304,8 @@
   "attribute": "Golpe de vidro à frente"
  },
  "Shelter": {
-  "attribute": "Escudo ao reviver aliado"
+  "attribute": "Escudo ao reviver aliado",
+  "since": 2
  },
  "Shield Charger": {
   "attribute": "Shields"
@@ -3035,10 +3317,12 @@
   ]
  },
  "Shield Of Shadows": {
-  "attribute": "Sombras levam o dano por você"
+  "attribute": "Sombras levam o dano por você",
+  "since": 2
  },
  "Shieldmaiden's Rush": {
-  "attribute": "Combo Count Chance ao bloquear"
+  "attribute": "Combo Count Chance ao bloquear",
+  "since": 2
  },
  "Shock": {
   "attribute": "Raio que atordoa e salta"
@@ -3050,13 +3334,15 @@
   "attribute": "Electricity Damage"
  },
  "Shocking Speed": {
-  "attribute": "Correr dá choque em volta"
+  "attribute": "Correr dá choque em volta",
+  "since": 2
  },
  "Shooting Gallery": {
   "attribute": "Damage; trava armas inimigas"
  },
  "Shotgun Chipflip": {
-  "attribute": "Critical Chance ou Critical Damage"
+  "attribute": "Critical Chance ou Critical Damage",
+  "since": 2
  },
  "Shotgun Vendetta": {
   "attribute": "Multishot"
@@ -3091,10 +3377,12 @@
  "Slam Capacitor": {
   "attribute": "Slam Damage",
   "per_stack": "250%",
-  "max_stacks": 5
+  "max_stacks": 5,
+  "since": 2
  },
  "Slash": {
-  "attribute": "Sangrando: perde vida aos poucos"
+  "attribute": "Sangrando: perde vida aos poucos",
+  "since": 2
  },
  "Slash Dash": {
   "attribute": "Corre cortando os inimigos"
@@ -3102,7 +3390,8 @@
  "Slayer's Nerve": {
   "attribute": "Accuracy",
   "per_stack": "6%",
-  "max_stacks": 10
+  "max_stacks": 10,
+  "since": 2
  },
  "Sleight Of Hand": {
   "attribute": "Joia que cega ou explode"
@@ -3111,10 +3400,12 @@
   "attribute": "Ability Strength"
  },
  "Sling Stun": {
-  "attribute": "Próximo Void Sling mais largo"
+  "attribute": "Próximo Void Sling mais largo",
+  "since": 2
  },
  "Sly Alchemy": {
-  "attribute": "Orbes rendem 4x mais"
+  "attribute": "Orbes rendem 4x mais",
+  "since": 2
  },
  "Sly Devolution": {
   "attribute": "Inimigos erram mais"
@@ -3132,7 +3423,8 @@
   "attribute": "Invisibility"
  },
  "Smoke Shadow": {
-  "attribute": "Invisível, com Critical Chance"
+  "attribute": "Invisível, com Critical Chance",
+  "since": 2
  },
  "Snow Globe": {
   "attribute": "Globo que bloqueia tiros",
@@ -3141,7 +3433,8 @@
   ]
  },
  "Soaring Strike": {
-  "attribute": "Fire Rate no ar"
+  "attribute": "Fire Rate no ar",
+  "since": 2
  },
  "Soft Hands": {
   "attribute": "Accuracy"
@@ -3186,16 +3479,19 @@
   "attribute": "Espadas atacam junto com você"
  },
  "Spectral Pages": {
-  "attribute": "Ability Strength e Duration"
+  "attribute": "Ability Strength e Duration",
+  "since": 2
  },
  "Spectral Scream": {
   "attribute": "Sopro do elemento escolhido"
  },
  "Spectral Serration": {
-  "attribute": "Damage enquanto invisível"
+  "attribute": "Damage enquanto invisível",
+  "since": 2
  },
  "Spectral Spirit": {
-  "attribute": "Forma espectral: não morre"
+  "attribute": "Forma espectral: não morre",
+  "since": 2
  },
  "Spectrorage": {
   "attribute": "Espelhos que prendem inimigos"
@@ -3207,13 +3503,15 @@
   ]
  },
  "Speeding Bullet": {
-  "attribute": "Projectile Speed"
+  "attribute": "Projectile Speed",
+  "since": 2
  },
  "Spellbind": {
   "attribute": "Status Immunity"
  },
  "Spellbound Harvest": {
-  "attribute": "Alcance do próximo Spellbind"
+  "attribute": "Alcance do próximo Spellbind",
+  "since": 2
  },
  "Splinter Storm": {
   "attribute": "Damage Reduction; alvo leva mais dano",
@@ -3244,19 +3542,24 @@
   "attribute": "Health Regen do time"
  },
  "Stable Stance": {
-  "attribute": "Resiste a quedas"
+  "attribute": "Resiste a quedas",
+  "since": 2
  },
  "Stalk": {
-  "attribute": "Você e o kubrow invisíveis"
+  "attribute": "Você e o kubrow invisíveis",
+  "since": 2
  },
  "Stalker's Resentment": {
-  "attribute": "Damage, Fire Rate"
+  "attribute": "Damage, Fire Rate",
+  "since": 2
  },
  "Stalwart Oak": {
-  "attribute": "Combo Count Chance ao bloquear"
+  "attribute": "Combo Count Chance ao bloquear",
+  "since": 2
  },
  "Stand United": {
-  "attribute": "Armor"
+  "attribute": "Armor",
+  "since": 2
  },
  "Stasis": {
   "attribute": "Para inimigos e tiros no Rift"
@@ -3265,16 +3568,19 @@
   "attribute": "Tiros inimigos lentos e fracos"
  },
  "Status Chance": {
-  "attribute": "Mais chance de status"
+  "attribute": "Mais chance de status",
+  "since": 2
  },
  "Steadfast Grit": {
-  "attribute": "Critical Damage"
+  "attribute": "Critical Damage",
+  "since": 2
  },
  "Stinkbrain": {
   "attribute": "Cogumelo com Viral; faz dormir"
  },
  "Storm Caller": {
-  "attribute": "Electricity Damage por bala"
+  "attribute": "Electricity Damage por bala",
+  "since": 2
  },
  "Storm Of Ukko": {
   "attribute": "Chuva de adagas na área"
@@ -3285,10 +3591,12 @@
  "Stormburst": {
   "attribute": "Multishot",
   "per_stack": "0.4",
-  "max_stacks": 3
+  "max_stacks": 3,
+  "since": 2
  },
  "Stormpath": {
-  "attribute": "Tornado do Boltace recarregando"
+  "attribute": "Tornado do Boltace recarregando",
+  "since": 2
  },
  "Strain Consume": {
   "attribute": "Max Health, Health Regen",
@@ -3297,10 +3605,12 @@
   ]
  },
  "Strain Fever": {
-  "attribute": "Damage do companheiro"
+  "attribute": "Damage do companheiro",
+  "since": 2
  },
  "Strain Infection": {
-  "attribute": "Critical Damage por cisto"
+  "attribute": "Critical Damage por cisto",
+  "since": 2
  },
  "Strangledome": {
   "attribute": "Redoma que prende inimigos"
@@ -3308,31 +3618,38 @@
  "Striking Succession": {
   "attribute": "Damage",
   "per_stack": "15",
-  "max_stacks": 4
+  "max_stacks": 4,
+  "since": 2
  },
  "Sudden Justice": {
   "attribute": "Fire Rate"
  },
  "Sunshower": {
-  "attribute": "Finisher Damage"
+  "attribute": "Finisher Damage",
+  "since": 2
  },
  "Surging Blades": {
-  "attribute": "Dano das Aquablades"
+  "attribute": "Dano das Aquablades",
+  "since": 2
  },
  "Surging Dash": {
-  "attribute": "Onda ao usar o Void Sling"
+  "attribute": "Onda ao usar o Void Sling",
+  "since": 2
  },
  "Survival Instinct": {
   "attribute": "Inimigos perdem você de vista"
  },
  "Swift Deliverance": {
-  "attribute": "Projectile Speed"
+  "attribute": "Projectile Speed",
+  "since": 2
  },
  "Swift Punishment": {
-  "attribute": "Direct Damage por status no alvo"
+  "attribute": "Direct Damage por status no alvo",
+  "since": 2
  },
  "Swift Sawblades": {
-  "attribute": "Fire Rate"
+  "attribute": "Fire Rate",
+  "since": 2
  },
  "Switch Teleport": {
   "attribute": "Troca de lugar com o alvo"
@@ -3340,19 +3657,23 @@
  "Swooping Lunge": {
   "attribute": "Melee Damage",
   "per_stack": "50%",
-  "max_stacks": 3
+  "max_stacks": 3,
+  "since": 2
  },
  "Swordsman's Flourish": {
-  "attribute": "Combo Count Chance"
+  "attribute": "Combo Count Chance",
+  "since": 2
  },
  "Symphony Of Mercy": {
   "attribute": "Ability Strength, Weapon Damage"
  },
  "Synergist Surety": {
-  "attribute": "Status Damage"
+  "attribute": "Status Damage",
+  "since": 2
  },
  "Synth Charge": {
-  "attribute": "Damage no último tiro"
+  "attribute": "Damage no último tiro",
+  "since": 2
  },
  "Synth Fiber": {
   "attribute": "Armor do companheiro",
@@ -3364,10 +3685,12 @@
   "attribute": "Bullet Jump"
  },
  "Sythel's Outburst": {
-  "attribute": "Electricity e alcance no melee"
+  "attribute": "Electricity e alcance no melee",
+  "since": 2
  },
  "Tactical Repositioning": {
-  "attribute": "Rolar recupera a vida perdida"
+  "attribute": "Rolar recupera a vida perdida",
+  "since": 2
  },
  "Tactical Retreat": {
   "attribute": "Mobility"
@@ -3376,13 +3699,15 @@
   "attribute": "Paira ou avança no ar"
  },
  "Takedown": {
-  "attribute": "Laika prende; dano se divide entre eles"
+  "attribute": "Laika prende; dano se divide entre eles",
+  "since": 2
  },
  "Talsek-An": {
   "attribute": "Imune a queda; ativa o Void Mode"
  },
  "Tamm's Fortune": {
-  "attribute": "Armor"
+  "attribute": "Armor",
+  "since": 2
  },
  "Tandem Bond": {
   "attribute": "Damage"
@@ -3390,7 +3715,8 @@
  "Target Analysis": {
   "attribute": "Critical Chance, Status Chance",
   "per_stack": "4%",
-  "max_stacks": 5
+  "max_stacks": 5,
+  "since": 2
  },
  "Target Fixation": {
   "attribute": "Damage do Tail Wind"
@@ -3399,7 +3725,8 @@
   "attribute": "Accuracy"
  },
  "Tau": {
-  "attribute": "Você pega status mais fácil"
+  "attribute": "Você pega status mais fácil",
+  "since": 2
  },
  "Tear Gas": {
   "attribute": "Smoke Screen cega em volta"
@@ -3417,7 +3744,8 @@
   "attribute": "Kavat pode ignorar a morte"
  },
  "Tek Collateral": {
-  "attribute": "Critical Damage na área marcada"
+  "attribute": "Critical Damage na área marcada",
+  "since": 2
  },
  "Teleport": {
   "attribute": "Teleporta e finaliza o alvo",
@@ -3431,16 +3759,19 @@
  "Tempered Benison": {
   "attribute": "Armor",
   "per_stack": "450",
-  "max_stacks": 5
+  "max_stacks": 5,
+  "since": 2
  },
  "Tempest Barrage": {
   "attribute": "Chuva de água na área"
  },
  "Templar's Wrath": {
-  "attribute": "Heavy Attack Efficiency"
+  "attribute": "Heavy Attack Efficiency",
+  "since": 2
  },
  "Temporal Acceleration": {
-  "attribute": "Movement Speed"
+  "attribute": "Movement Speed",
+  "since": 2
  },
  "Temporal Anchor": {
   "attribute": "Volta no tempo com sua vida e Energy"
@@ -3449,13 +3780,16 @@
   "attribute": "Inimigos lentos"
  },
  "Tenacious Bond": {
-  "attribute": "Critical Damage"
+  "attribute": "Critical Damage",
+  "since": 2
  },
  "Tenno Affinity": {
-  "attribute": "Affinity do time por perto"
+  "attribute": "Affinity do time por perto",
+  "since": 2
  },
  "Tenno Targeting": {
-  "attribute": "Punch Through"
+  "attribute": "Punch Through",
+  "since": 2
  },
  "Tentacle Swarm": {
   "attribute": "Tentáculos agarram inimigos"
@@ -3470,13 +3804,15 @@
   "attribute": "Drones que dão choque"
  },
  "Thane's Wrath": {
-  "attribute": "Damage"
+  "attribute": "Damage",
+  "since": 2
  },
  "Thara Tauron Strike": {
   "attribute": "Chuva de flechas explosivas"
  },
  "Tharros Lethality": {
-  "attribute": "Critical Damage nos atingidos"
+  "attribute": "Critical Damage nos atingidos",
+  "since": 2
  },
  "Tharros Strike": {
   "attribute": "Cura por alvo; tira as defesas",
@@ -3520,10 +3856,12 @@
   ]
  },
  "Thorns": {
-  "attribute": "Reduz e devolve o dano recebido"
+  "attribute": "Reduz e devolve o dano recebido",
+  "since": 2
  },
  "Thrall Pact": {
-  "attribute": "Primary Damage"
+  "attribute": "Primary Damage",
+  "since": 2
  },
  "Thurible": {
   "attribute": "Abates dão Energy ao time",
@@ -3538,13 +3876,15 @@
   "attribute": "Tornados que prendem inimigos"
  },
  "Total Eclipse": {
-  "attribute": "Eclipse vale para o time"
+  "attribute": "Eclipse vale para o time",
+  "since": 2
  },
  "Toxic Lash": {
   "attribute": "Toxin extra nos ataques"
  },
  "Toxin": {
-  "attribute": "Veneno: fere a vida, ignora Shields"
+  "attribute": "Veneno: fere a vida, ignora Shields",
+  "since": 2
  },
  "Trample": {
   "attribute": "Melee Damage do companheiro",
@@ -3553,10 +3893,12 @@
   ]
  },
  "Transference Static": {
-  "attribute": "Operador caiu: vida máxima menor"
+  "attribute": "Operador caiu: vida máxima menor",
+  "since": 2
  },
  "Transfigured Momentum": {
-  "attribute": "Heavy Attack Efficiency"
+  "attribute": "Heavy Attack Efficiency",
+  "since": 2
  },
  "Transmutation Probe": {
   "attribute": "Orbes viram vida e Energy",
@@ -3571,16 +3913,20 @@
   "attribute": "Damage"
  },
  "Tripled Affinity": {
-  "attribute": "Affinity em triplo"
+  "attribute": "Affinity em triplo",
+  "since": 2
  },
  "Triumph": {
-  "attribute": "Max Health; abates dão Overguard"
+  "attribute": "Max Health; abates dão Overguard",
+  "since": 2
  },
  "Trusty Sidearm": {
-  "attribute": "Ammo Efficiency"
+  "attribute": "Ammo Efficiency",
+  "since": 2
  },
  "Truth": {
-  "attribute": "Parkour Velocity"
+  "attribute": "Parkour Velocity",
+  "since": 2
  },
  "Truth's Flame": {
   "attribute": "Tennokai Damage"
@@ -3604,19 +3950,23 @@
   "attribute": "Operator Damage"
  },
  "Undying Rampage": {
-  "attribute": "Melee Damage em troca de vida"
+  "attribute": "Melee Damage em troca de vida",
+  "since": 2
  },
  "Unseen Dread": {
-  "attribute": "Invisível, com Critical Damage"
+  "attribute": "Invisível, com Critical Damage",
+  "since": 2
  },
  "Untraceable": {
   "attribute": "Invisibility"
  },
  "Upsurge": {
-  "attribute": "Health Regen"
+  "attribute": "Health Regen",
+  "since": 2
  },
  "Valence Block": {
-  "attribute": "Imune a status"
+  "attribute": "Imune a status",
+  "since": 2
  },
  "Valence Formation": {
   "attribute": "Elemento do poder nas armas"
@@ -3630,7 +3980,8 @@
  "Velox Conclusion": {
   "attribute": "Ability Strength",
   "per_stack": "0.6%",
-  "max_stacks": 100
+  "max_stacks": 100,
+  "since": 2
  },
  "Venari": {
   "attribute": "Kavat: ataca, protege ou cura",
@@ -3639,7 +3990,8 @@
   ]
  },
  "Vengeance": {
-  "attribute": "Damage do operador"
+  "attribute": "Damage do operador",
+  "since": 2
  },
  "Venom Dose": {
   "attribute": "Corrosive Damage"
@@ -3651,7 +4003,8 @@
   ]
  },
  "Vexoric Tauron Strike": {
-  "attribute": "Espada com onda; dá combo"
+  "attribute": "Espada com onda; dá combo",
+  "since": 2
  },
  "Vial Rush": {
   "attribute": "Investida que deixa Cold"
@@ -3660,13 +4013,16 @@
   "attribute": "Damage"
  },
  "Vinquibus Ferocity": {
-  "attribute": "Munição infinita na primária"
+  "attribute": "Munição infinita na primária",
+  "since": 2
  },
  "Vinquibus Precision": {
-  "attribute": "Melee Damage"
+  "attribute": "Melee Damage",
+  "since": 2
  },
  "Viral": {
-  "attribute": "Dano na vida aumenta"
+  "attribute": "Dano na vida aumenta",
+  "since": 2
  },
  "Virtuos Forge": {
   "attribute": "Void do Amp vira Heat"
@@ -3714,22 +4070,28 @@
   ]
  },
  "Vivace": {
-  "attribute": "Movement Speed"
+  "attribute": "Movement Speed",
+  "since": 2
  },
  "Void Aegis": {
-  "attribute": "Escudo no Void Mode"
+  "attribute": "Escudo no Void Mode",
+  "since": 2
  },
  "Void Chrysalis": {
-  "attribute": "Damage Reduction dos aliados"
+  "attribute": "Damage Reduction dos aliados",
+  "since": 2
  },
  "Void Fuel": {
-  "attribute": "Ammo Efficiency"
+  "attribute": "Ammo Efficiency",
+  "since": 2
  },
  "Void Hunter": {
-  "attribute": "Vê inimigos pela parede"
+  "attribute": "Vê inimigos pela parede",
+  "since": 2
  },
  "Void Levitation": {
-  "attribute": "Inimigos suspensos no ar"
+  "attribute": "Inimigos suspensos no ar",
+  "since": 2
  },
  "Void Radiance": {
   "attribute": "Gasta Energy e cega inimigos",
@@ -3738,22 +4100,28 @@
   ]
  },
  "Void Regen": {
-  "attribute": "Health Regen"
+  "attribute": "Health Regen",
+  "since": 2
  },
  "Void Shadow": {
-  "attribute": "Aliados invisíveis"
+  "attribute": "Aliados invisíveis",
+  "since": 2
  },
  "Void Singularity": {
-  "attribute": "Void Mode puxa inimigos"
+  "attribute": "Void Mode puxa inimigos",
+  "since": 2
  },
  "Void Snare": {
-  "attribute": "Armadilha que prende inimigos"
+  "attribute": "Armadilha que prende inimigos",
+  "since": 2
  },
  "Void Stalker": {
-  "attribute": "Melee Critical Chance"
+  "attribute": "Melee Critical Chance",
+  "since": 2
  },
  "Void Static": {
-  "attribute": "Void Mode fere em volta"
+  "attribute": "Void Mode fere em volta",
+  "since": 2
  },
  "Void Strike": {
   "attribute": "Gasta Energy por Damage",
@@ -3782,16 +4150,19 @@
   "attribute": "Anel de fogo que absorve dano"
  },
  "Warding Thurible": {
-  "attribute": "Damage Reduction"
+  "attribute": "Damage Reduction",
+  "since": 2
  },
  "Webbed Embrace": {
   "attribute": "Teia prende; alvo leva mais dano"
  },
  "Weeping Wounds": {
-  "attribute": "Status Chance conforme o combo"
+  "attribute": "Status Chance conforme o combo",
+  "since": 2
  },
  "Weighted Impetus": {
-  "attribute": "Heavy Attack mais rápido"
+  "attribute": "Heavy Attack mais rápido",
+  "since": 2
  },
  "Well Of Life": {
   "attribute": "Atacar o alvo cura os aliados",
@@ -3802,7 +4173,8 @@
  "Well Rehearsed": {
   "attribute": "Damage",
   "per_stack": "5",
-  "max_stacks": 3
+  "max_stacks": 3,
+  "since": 2
  },
  "Wellspring": {
   "attribute": "Energy Regen",
@@ -3820,7 +4192,8 @@
   "attribute": "Cópia que distrai; você teleporta"
  },
  "Wordwarden": {
-  "attribute": "Cópias do Noctua atacam com você"
+  "attribute": "Cópias do Noctua atacam com você",
+  "since": 2
  },
  "Wormhole": {
   "attribute": "Portal de teleporte"
@@ -3844,6 +4217,7 @@
   "attribute": "Void extra nos tiros"
  },
  "Zazvat-Kar": {
-  "attribute": "Ammo Efficiency no ar"
+  "attribute": "Ammo Efficiency no ar",
+  "since": 2
  }
 }

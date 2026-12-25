@@ -17,9 +17,10 @@ import re
 from dataclasses import replace
 from pathlib import Path
 
-from core.buffs import Effect, _effect, _key
+from core.buffs import EFFECTS_FILE, Effect, _effect, _key, read_effects_table, save_effects
 
 CATALOG_FILE = Path(__file__).parent / "data" / "buff_catalog.json"
+EDITION_FILE = "catalogo.json"  # na pasta dos buffs: a última edição que o jogador recebeu
 
 # Tipos do WFCD sem buff no HUD da missão a pé.
 SKIP_TYPES = {"Plexus Mod", "Archwing Mod", "K-Drive Mod", "Necramech Mod", "Arch-Gun Mod"}
@@ -204,8 +205,20 @@ def old_attributes(path: Path = CATALOG_FILE) -> dict[str, set[str]]:
     return {_key(name): set(value["was"]) for name, value in raw.items() if isinstance(value, dict) and value.get("was")}
 
 
+def editions(path: Path = CATALOG_FILE) -> dict[str, int]:
+    """Chave do buff -> edição do catálogo em que ele entrou. 1 = a primeira."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {_key(name): value.get("since", 1) for name, value in raw.items() if isinstance(value, dict)}
+
+
 def save_catalog(path: Path, catalog: dict[str, Effect]) -> None:
-    """Grava o catálogo. O atributo que mudou fica em "was", para corrigir quem já importou o antigo."""
+    """Grava o catálogo. O atributo que mudou fica em "was", para corrigir quem já importou o antigo;
+    o buff que entrou agora ganha a edição em "since", para chegar sozinho a quem atualizar."""
+    born = editions(path)
+    newest = max(born.values(), default=0) + 1
     before = {_key(name): effect.attribute for name, effect in load_catalog(path)}
     was = old_attributes(path)
     data = {}
@@ -216,6 +229,7 @@ def save_catalog(path: Path, catalog: dict[str, Effect]) -> None:
             **({"per_stack": e.per_stack} if e.per_stack else {}),
             **({"max_stacks": e.max_stacks} if e.max_stacks else {}),
             **({"was": sorted(old)} if old else {}),
+            **({"since": since} if (since := born.get(_key(name), newest)) > 1 else {}),
         }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -264,3 +278,54 @@ def with_limits(rows: list[tuple[str, Effect]], catalog: list[tuple[str, Effect]
             )
         out.append((name, effect))
     return out
+
+
+# --- buffs novos entram sozinhos ---
+
+
+def _edition_noted(folder: Path) -> int | None:
+    try:
+        value = json.loads((folder / EDITION_FILE).read_text(encoding="utf-8"))["edition"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return value if isinstance(value, int) else None
+
+
+def note_edition(folder: Path) -> None:
+    """O jogador já recebeu o catálogo de hoje: o que ele apagar daqui em diante não volta sozinho."""
+    newest = max(editions().values(), default=0)
+    (folder / EDITION_FILE).write_text(json.dumps({"edition": newest}), encoding="utf-8")
+
+
+def _edition_in(rows: list[tuple[str, Effect]], born: dict[str, int]) -> int | None:
+    """Edição já trazida pelo botão antes de o overlay anotar isso: a mais nova da qual o
+    cadastro tem ao menos metade dos nomes. None = lista feita à mão, sem o catálogo."""
+    have = {_key(name) for name, _ in rows}
+    for edition in sorted(set(born.values()), reverse=True):
+        names = [key for key, since in born.items() if since == edition]
+        if 2 * sum(key in have for key in names) >= len(names):
+            return edition
+    return None
+
+
+def sync_catalog(folder: Path) -> int:
+    """Põe no cadastro os buffs que entraram no catálogo desde a última vez e diz quantos foram.
+
+    Instalação nova recebe o catálogo inteiro. O que o jogador apagou não volta, e
+    lista curta feita à mão, cadastro esvaziado ou arquivo quebrado ficam como estão.
+    """
+    effects, catalog, born = folder / EFFECTS_FILE, load_catalog(), editions()
+    rows = read_effects_table(effects)
+    if not catalog or (effects.exists() and not rows):
+        return 0
+    last = _edition_noted(folder) if rows else 0
+    if last is None:
+        last = _edition_in(rows, born)
+    if last is None:
+        return 0
+    merged, added = merge(rows, [(name, e) for name, e in catalog if born[_key(name)] > last])
+    if added:
+        save_effects(effects, merged)
+    if _edition_noted(folder) != max(born.values()):
+        note_edition(folder)
+    return added

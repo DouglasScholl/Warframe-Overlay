@@ -194,9 +194,11 @@ Nos buffs, a caixa só diz onde olhar, e não precisa ser justa: o overlay mede 
 <details>
 <summary><b>Cadastrar buffs</b></summary>
 
-O painel mostra os buffs cadastrados na janela **Meus buffs** (menu da bandeja). O botão **Trazer do catálogo** adiciona cerca de 1.000 buffs: arcanos, mods, habilidades, passivas, status, evoluções Incarnon, bônus de companheiros, Focus e decretos de Duviri. Cada um traz o atributo que aumenta ou, quando não aumenta nada, uma descrição curta do que está causando.
+O painel mostra os buffs cadastrados na janela **Meus buffs** (menu da bandeja). Ela já vem com o catálogo do overlay, cerca de 1.000 buffs: arcanos, mods, habilidades, passivas, status, evoluções Incarnon, bônus de companheiros, Focus e decretos de Duviri. Cada um traz o atributo que aumenta ou, quando não aumenta nada, uma descrição curta do que está causando.
 
-Depois de atualizar o overlay, use o botão de novo para receber os buffs novos do catálogo; a janela avisa quantos faltam. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. Só aparece na cor de alerta, além do que está acabando, o que estiver marcado como debuff.
+Quando o overlay atualiza, os buffs novos do catálogo entram sozinhos. Os que você removeu não voltam, a menos que você clique em **Trazer do catálogo**. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. A busca procura pelo nome e pelo que o buff faz. Só aparece na cor de alerta, além do que está acabando, o que estiver marcado como debuff.
+
+Se o jogo mostrar o nome de um buff que não está na lista, a janela oferece esse nome para adicionar com um clique, ou para ignorar. Esses nomes ficam só no seu computador.
 
 </details>
 
