@@ -1,4 +1,4 @@
-"""Ciclos do mundo e Baro Ki'Teer via warframestat.us (API pública).
+"""Ciclos do mundo, Baro Ki'Teer e fendas do Void via warframestat.us (API pública).
 
 Uma única requisição por atualização, com cache de 30 a 60 segundos, timeout e
 erros traduzidos em mensagens curtas para o overlay. Falhas também ficam em
@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
+from core.fissures import Fissure, parse_fissures
 from core.http import HttpError, http_get
 
 API_URL = "https://api.warframestat.us/pc?language=en"
@@ -66,7 +67,7 @@ class WorldState:
     """Resultado para o overlay.
 
     error: mensagem curta quando a última atualização falhou; nesse caso
-        cycles/baro são os últimos dados bons (ou vazios).
+        o resto são os últimos dados bons (ou vazios).
     updated_at: quando os dados exibidos foram obtidos.
     """
 
@@ -74,6 +75,7 @@ class WorldState:
     baro: BaroStatus | None = None
     error: str | None = None
     updated_at: datetime | None = None
+    fissures: tuple[Fissure, ...] = ()
 
 
 def time_left(until: datetime, now: datetime) -> str:
@@ -178,7 +180,7 @@ def parse_worldstate(body: bytes, now: datetime) -> WorldState:
         baro = None
     if not cycles and baro is None:
         raise WorldStateError("resposta inesperada")
-    return WorldState(tuple(cycles), baro, None, now)
+    return WorldState(tuple(cycles), baro, None, now, parse_fissures(data.get("fissures")))
 
 
 class WorldStateClient:

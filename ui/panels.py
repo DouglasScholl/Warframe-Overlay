@@ -9,12 +9,14 @@ from __future__ import annotations
 import re
 from datetime import UTC, datetime, timedelta
 
-from PySide6.QtCore import QRectF, QSize, Signal, Slot
-from PySide6.QtGui import QPainter, QPaintEvent
+from PySide6.QtCore import QRectF, QSize, QTimer, Signal, Slot
+from PySide6.QtGui import QHideEvent, QPainter, QPaintEvent, QShowEvent
 from PySide6.QtWidgets import QWidget
 
 from core.buffs import BuffView
+from core.fissures import Fissure, FissureFilter, open_fissures
 from core.market import ItemPrice
+from core.notices import Notice
 from core.riven import RivenGrade, StatGrade
 from core.riven_value import compare, stat_value, usefulness
 from core.worldstate import BaroStatus, WorldCycle, fraction_left, time_left
@@ -294,6 +296,121 @@ class BaroPanel(Panel):
     @Slot(object)
     def update_baro(self, baro: BaroStatus | None) -> None:
         self.set_blocks(baro_blocks(baro, _now()) if baro else [])
+
+
+# --- fendas ---
+
+MAX_FISSURES = 4
+
+
+def fissure_blocks(fissures: list[Fissure], wanted: FissureFilter, now: datetime) -> list[Block]:
+    """As que duram mais, já filtradas, e quantas ficaram de fora."""
+    if not fissures:
+        return []  # a API ainda não respondeu
+    found = open_fissures(fissures, wanted, now)
+    if not found:
+        return [Note("Nenhuma fenda com o seu filtro", warns=False)]
+    rows: list[Block] = [
+        RingRow(
+            "storm" if f.storm else "fissure", fraction_left(f.starts_at, f.expires_at, now) or 0, f.name,
+            f.where, time_left(f.expires_at, now), pitch=50,
+        )
+        for f in found[:MAX_FISSURES]
+    ]
+    rest = len(found) - len(rows)
+    return rows + ([Note(f"e mais {rest}", warns=False)] if rest else [])
+
+
+class FissuresPanel(Panel):
+    """Fendas do Void abertas. Em missão dá lugar aos recursos do mapa."""
+
+    title = "Fendas"
+    width_1080 = 360
+    right = True
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._fissures: list[Fissure] = []
+        self._wanted = FissureFilter()
+        self._in_mission = False
+
+    @Slot(list)
+    def update_fissures(self, fissures: list[Fissure]) -> None:
+        self._fissures = fissures
+        self._show()
+
+    def set_filter(self, wanted: FissureFilter) -> None:
+        self._wanted = wanted
+        self._show()
+
+    @Slot(object)
+    def set_mission(self, loot: MissionLoot | None) -> None:
+        self._in_mission = loot is not None
+        self._show()
+
+    def _show(self) -> None:
+        self.set_blocks([] if self._in_mission else fissure_blocks(self._fissures, self._wanted, _now()))
+
+
+# --- avisos ---
+
+NOTICE_SECONDS = 8
+NOTICE_ICONS = {"baro": "baro", "cetus": "moon", "fissure": "fissure"}
+
+
+class NoticePanel(Panel):
+    """Um aviso por vez, por alguns segundos.
+
+    O tempo só conta com o aviso na tela: em combate, ou com o jogo minimizado, ele
+    espera. Do mesmo tipo só fica o mais novo, e o que venceu na espera é descartado.
+    """
+
+    title = "Aviso"
+    width_1080 = 420
+    right = True
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._waiting: dict[str, Notice] = {}
+        self._shown: Notice | None = None
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.setInterval(NOTICE_SECONDS * 1000)
+        self.timer.timeout.connect(self._next)
+
+    @Slot(object)
+    def add(self, notice: Notice) -> None:
+        self._waiting[notice.kind] = notice
+        if self._shown is None:
+            self._next()
+
+    def _next(self) -> None:
+        now = _now()
+        self._waiting = {kind: n for kind, n in self._waiting.items() if n.expires_at > now}
+        self._shown = self._waiting.pop(next(iter(self._waiting))) if self._waiting else None
+        self._draw(now)
+        if self.isVisible():
+            self.timer.start()
+
+    def _draw(self, now: datetime) -> None:
+        n = self._shown
+        self.set_blocks([RingRow(
+            NOTICE_ICONS[n.kind], fraction_left(n.starts_at, n.expires_at, now) or 0, n.title, n.detail,
+            time_left(n.expires_at, now) if n.timed else "",
+        )] if n else [])
+
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 (nome do Qt)
+        super().showEvent(event)
+        now = _now()
+        if self._shown and self._shown.expires_at <= now:
+            self._next()
+            return
+        self._draw(now)
+        self.timer.start()
+
+    def hideEvent(self, event: QHideEvent) -> None:  # noqa: N802 (nome do Qt)
+        super().hideEvent(event)
+        self.timer.stop()
 
 
 # --- buffs ---

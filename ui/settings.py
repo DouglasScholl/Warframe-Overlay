@@ -1,6 +1,6 @@
 """Janela de configurações, aberta pelo menu do ícone na bandeja.
 
-Os painéis ligam e desligam na hora. Comportamento e atalhos valem ao abrir o
+Os painéis ligam e desligam na hora, e os avisos ao salvar. Comportamento e atalhos valem ao abrir o
 overlay de novo (o aviso no rodapé diz isso). Tudo vai para settings.json.
 """
 
@@ -13,6 +13,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout
 
 from core.game_window import RESOLUTIONS, Rect
+from core.notices import NOTICES
 from core.settings import PANELS, UserSettings
 from ui.window import CardWindow, Check, Pick
 
@@ -65,6 +66,14 @@ class SettingsWindow(CardWindow):
             self.behavior_boxes[name] = box
             right.addWidget(box)
         right.addSpacing(self.px(18))
+        right.addWidget(self._section("Avisos no canto da tela"))
+        self.notice_boxes: dict[str, QCheckBox] = {}
+        for key, label in NOTICES.items():
+            box = Check(label, self.k)
+            box.setChecked(settings.notices.get(key, True))
+            self.notice_boxes[key] = box
+            right.addWidget(box)
+        right.addSpacing(self.px(18))
         right.addWidget(self._section("Resolução do jogo"))
         self.resolution = Pick(self.k)
         self.resolution.addItem("", "")
@@ -112,7 +121,7 @@ class SettingsWindow(CardWindow):
         footer = QHBoxLayout()
         footer.setSpacing(self.px(18))
         footer.addWidget(self.label(
-            "Painéis, resolução e prints mudam na hora. O resto vale ao abrir o overlay de novo.", "hint", wrap=True
+            "Painéis, avisos, resolução e prints mudam na hora. O resto vale ao abrir o overlay de novo.", "hint", wrap=True
         ), 1)
         footer.addWidget(self.button("Salvar", self.save, main=True))
         self.body.addLayout(footer)
@@ -132,6 +141,7 @@ class SettingsWindow(CardWindow):
         return replace(
             self._settings,
             panels={key: box.isChecked() for key, box in self.panel_boxes.items()},
+            notices={key: box.isChecked() for key, box in self.notice_boxes.items()},
             **{name: box.isChecked() for name, box in self.behavior_boxes.items()},
             check_updates=self.updates_box.isChecked(),
             resolution=self.resolution.currentData(),

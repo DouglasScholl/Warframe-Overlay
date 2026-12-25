@@ -18,6 +18,8 @@ Overlay passivo para **Warframe** no Windows. Ele lê a tela, o `EE.log` e dados
 - **Recompensas de relíquia**: preço no warframe.market e ducats embaixo de cada item; o mais valioso vem num círculo branco.
 - **Mapa atual**: recursos do planeta e do nó, lidos do `EE.log`. Também dá para escolher a missão à mão, numa busca.
 - **Ciclos do mundo** (Cetus, Vallis, Cambion, Zariman, Duviri) e **Baro Ki'Teer** (local, horário e itens à venda).
+- **Fendas do Void**: fora de missão, as quatro que duram mais. Em **Fendas do Void**, no menu da bandeja, você vê todas e filtra por relíquia, missão, Steel Path e tempestade.
+- **Avisos**: no canto superior direito, por 8 segundos, quando o Baro chega, quando anoitece em Cetus e, se você marcar na janela das fendas, quando abre uma do seu filtro. Em combate eles esperam a calma. Dá para desligar em **Configurações**.
 - **Consulta de compra** (Ctrl+Shift+M): vendedores online mais baratos no warframe.market e a taxa de troca. Clique num vendedor para copiar a mensagem e cole no chat do jogo. Só consulta: nada é anunciado nem comprado pelo programa.
 - **Codex** (Ctrl+Shift+I): ficha de armas, warframes, mods, arcanos, relíquias, recursos, inimigos e missões, com foto, peças, onde conseguir e preço.
 
