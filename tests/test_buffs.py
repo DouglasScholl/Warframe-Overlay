@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from core.buffs import (
     BuffReader,
@@ -10,29 +11,15 @@ from core.buffs import (
     Seen,
     clean_name,
     describe,
-    signature,
-    similarity,
     total_bonus,
 )
 from core.buff_icons import IconBank, reference_print
+from core.buff_look import SAME, likeness
 from core.game_window import Rect
-from tests.hud_scene import CYAN, WIDTH, Y, Engine, Scene, blank, shape_of
+from tests.hud_scene import WIDTH, Y, Engine, Scene, blank, shape_of
 
 GAME = Rect(0, 0, 1440, 900)
 LEFT = 200  # posição, na área capturada, do x = 0 dos testes
-
-
-def drawing(kind: str) -> np.ndarray:
-    image = blank(24, 24)
-    image[2:22, 2:22][shape_of(kind)] = CYAN
-    return image
-
-
-def test_signature_tells_icons_apart_and_matches_the_same_icon() -> None:
-    box, cross = signature(drawing("box")), signature(drawing("cross"))
-    assert similarity(box, signature(drawing("box")[1:, 1:])) > 0.99
-    assert similarity(box, cross) < 0.5
-    assert similarity(box, signature(None)) == 0
 
 
 def test_clean_name() -> None:
@@ -79,7 +66,7 @@ class Harness:
         for y, row in ((Y, icons), (Y + 48, below or [])):
             scene.row([(LEFT + x, kind, value) for x, kind, value in row], y=y)
         if name and under is not None:
-            scene.write_name(name, LEFT + under)
+            scene.write_name(name, LEFT + under, Y + 48 if below else Y)
         self.now += after
         scene.image[0, 0] = int(self.now * 2) % 250  # o cenário muda sempre
         self.engine.scene, self.grabber.image = scene, scene.image
@@ -237,7 +224,7 @@ def test_one_odd_reading_does_not_change_the_stacks() -> None:
 def test_buff_without_an_end_shows_infinite_until_the_clock_starts() -> None:
     from core.buffs import _Tracked
 
-    mote = _Tracked("Haste Mote", Effect("Attack Speed"), signature(None), 0.0)
+    mote = _Tracked("Haste Mote", Effect("Attack Speed"), None, 0.0)
 
     def shown(value: str, now: float) -> BuffView:
         mote.observe(value, "55%", now)
@@ -266,15 +253,164 @@ def test_stacks_above_the_game_limit_are_not_shown() -> None:
     assert view.stacks is None and view.total == ""
 
 
-def test_a_missed_ocr_number_does_not_blink_the_line() -> None:
+def test_the_number_stays_while_the_icon_is_there() -> None:
+    """No jogo todo ícone tem número: se o cenário claro o esconde, vale o último lido."""
     h = Harness()
     # Um buff sem cadastro ao lado muda o tempo, para a imagem mudar a cada leitura.
-    h.frame([(100, "diag", "9,0"), (200, "box", "x3")], name="Cat's Eye", under=200)
-    h.frame([(100, "diag", "8,0"), (200, "box", "")])  # o OCR não leu o número desta vez
-    assert h.shown[-1][0].stacks == 3
-    for left in ("7,0", "6,0", "5,0", "4,0", "3,0"):  # seis seguidas: aí sim fica sem número
-        h.frame([(100, "diag", left), (200, "box", "")])
-    assert h.shown[-1][0].stacks is None
+    h.frame([(100, "diag", "19,0"), (200, "box", "x3")], name="Cat's Eye", under=200)
+    for left in range(18, 6, -1):
+        h.frame([(100, "diag", f"{left},0"), (200, "box", "")])
+        assert h.shown[-1][0].stacks == 3
+    h.frame([(100, "diag", "6,0"), (200, "box", "x5")])
+    assert h.shown[-1][0].stacks == 5
+
+
+def test_endless_buff_survives_when_the_rows_change() -> None:
+    """Visto em jogo: o Molt Augmented "acabava" quando a fila virava duas linhas."""
+    h = Harness()
+    h.frame([(100, "cross", "60%"), (143, "grid", "x80")], name="Wellspring", under=143)
+    # A fila cresce, ele desce sozinho para a segunda linha e a cor só acha parte do desenho.
+    for n in range(4):
+        h.frame([(100, "blob", f"{9 - n},0"), (143, "cross", "60%")], below=[(143, "faint", f"x{81 + n}")], after=0.5)
+    # Volta para uma linha só, em outro lugar e ao lado de um buff novo.
+    for n in range(8):
+        h.frame([(57, "faint", f"x{85 + n}"), (100, "diag", f"{9 - n},0"), (143, "cross", "60%")], after=0.5)
+    assert h.shown[-1] == [BuffView("Wellspring", 92, "Energy Recovery")]
+
+
+def test_buff_alone_in_a_row_is_seen_even_without_its_number() -> None:
+    h = Harness()
+    h.frame([(100, "cross", "60%"), (143, "box", "x80")], name="Wellspring", under=143)
+    for n in range(10):  # o cenário claro atrás do número da segunda linha não deixa ler
+        h.frame([(100, "diag", f"{19 - n},0"), (143, "cross", "60%")], below=[(143, "box", "?")], after=0.5)
+    assert h.shown[-1] == [BuffView("Wellspring", 80, "Energy Recovery")]
+
+
+def test_another_buff_in_the_same_place_does_not_take_the_name() -> None:
+    h = Harness()
+    h.frame([(100, "cross", "60%"), (200, "box", "x3")], name="Wellspring", under=200)
+    for left in range(9, 1, -1):  # acabou, e um buff sem nome entrou no lugar dele
+        h.frame([(100, "cross", "60%"), (200, "diag", f"{left},0")], after=0.5)
+    assert [(v.name, v.active) for v in h.shown[-1]] == [("Wellspring", False)]
+
+
+def test_a_drawing_saved_at_a_bad_moment_is_replaced() -> None:
+    h = Harness()
+    h.frame([(100, "cross", "60%"), (143, "diag", "x3")], name="Wellspring", under=143)  # borrão ao entrar
+    for n in range(4):
+        h.frame([(100, "cross", "60%"), (143, "blob", f"x{4 + n}")], after=0.5)
+    for n in range(8):  # a fila anda: só o desenho certo o encontra
+        h.frame([(14, "blob", f"x{8 + n}"), (57, "box", f"{20 - n},0"), (100, "cross", "60%")], after=0.5)
+    assert [(v.name, v.active, v.stacks) for v in h.shown[-1]] == [("Wellspring", True, 15)]
+
+
+def test_a_similar_icon_that_was_already_there_is_not_the_buff() -> None:
+    h = Harness()
+    h.frame([(100, "grid", "60%"), (143, "cross", "8")])
+    h.frame([(57, "box", "x3"), (100, "grid", "60%"), (143, "cross", "8")], name="Wellspring", under=57)
+    assert likeness(h.reader._tracked[0].look, h.reader._icons[1].look) > SAME  # parecidos de propósito
+    for n in range(8):  # acabou; os outros dois continuam
+        h.frame([(100, "grid", "60%"), (143, "cross", f"{8 - n % 2}")], after=0.5)
+    assert [(v.name, v.active) for v in h.shown[-1]] == [("Wellspring", False)]
+
+
+def test_ended_buff_leaves_the_list_after_ten_seconds() -> None:
+    h = Harness()
+    h.frame([(200, "box", "3,5")], name="Cat's Eye", under=200)
+    h.frame([(157, "box", "2,5"), (200, "cross", "x19")], name="Wellspring", under=200)
+    while h.shown[-1][0].active:
+        h.frame([(200, "cross", "x19")], after=0.5)
+    ended = h.now
+    while h.now < ended + 9.5:
+        h.frame([(200, "cross", "x19")], after=0.5)
+        assert [v.name for v in h.shown[-1]] == ["Cat's Eye", "Wellspring"]
+    h.frame([(200, "cross", "x19")], after=0.5)
+    assert [v.name for v in h.shown[-1]] == ["Wellspring"]
+    # Renovado depois disso, sem o nome na tela: o desenho basta, e ele volta no lugar de antes.
+    h.frame([(157, "box", "14,0"), (200, "cross", "x20")])
+    assert [(v.name, v.active) for v in h.shown[-1]] == [("Cat's Eye", True), ("Wellspring", True)]
+
+
+def test_the_name_belongs_to_the_icon_that_just_arrived() -> None:
+    """Com duas linhas há um ícone embaixo do outro: o nome é do que entrou agora."""
+    for arrives_below in (True, False):
+        h = Harness()
+        row = [(100, "cross", "60%"), (143, "diag", "x2")]
+        if arrives_below:
+            before, after = (row, []), (row, [(143, "box", "9,0")])
+        else:
+            before, after = ([(100, "cross", "60%")], [(143, "diag", "x2")]), ([(100, "cross", "60%"), (143, "box", "9,0")], [(143, "diag", "x2")])
+        for _ in range(12):
+            h.frame(before[0], below=before[1], after=0.5)
+        h.frame(after[0], below=after[1], name="Cat's Eye", under=143)
+        assert [(v.name, v.duration) for v in h.shown[-1]] == [("Cat's Eye", "9,0s")]
+
+
+def test_the_name_on_screen_corrects_a_buff_recognized_by_its_drawing() -> None:
+    """Mods diferentes podem usar o mesmo desenho: quem manda é o nome que o jogo escreve."""
+    h = Harness()
+    h.frame([(100, "cross", "60%"), (143, "box", "2,0")], name="Cat's Eye", under=143)
+    for _ in range(16):
+        h.frame([(143, "cross", "60%")])
+    h.frame([(100, "cross", "60%"), (143, "box", "12,0")], name="Wellspring", under=143)
+    h.frame([(100, "cross", "60%"), (143, "box", "11,0")], name="Wellspring", under=143)
+    assert [(v.name, v.active, v.duration) for v in h.shown[-1]] == [("Wellspring", True, "11,0s")]
+
+
+@pytest.mark.parametrize("first, second", [
+    (("x3", "x4", "x5"), ("x40", "x41", "x42")),
+    (("60%", "60%", "60%"), ("104%", "104%", "104%")),
+    (("20,0", "19,0", "18,0"), ("9,0", "8,0", "7,0")),
+    (("x3", "x3", "x3"), ("x3", "x3", "x4")),  # nem o número separa: vale a ordem da fila
+])
+def test_buffs_with_the_same_drawing_do_not_trade_names(first, second) -> None:
+    """A fila anda uma casa, e o primeiro para onde o segundo estava."""
+    h = Harness()
+    h.frame([(143, "box", first[0])], name="Wellspring", under=143)
+    h.frame([(100, "box", first[1]), (143, "box", second[1])], name="Cat's Eye", under=143, after=1.0)
+    before = {v.name: (v.stacks, v.amount, v.duration) for v in h.shown[-1]}
+    assert before["Cat's Eye"] != before["Wellspring"] or first[1] == second[1]
+    h.frame([(57, "box", first[2]), (100, "box", second[2]), (143, "cross", "8")], after=1.0)
+    h.frame([(57, "box", first[2]), (100, "box", second[2]), (143, "cross", "7")], after=0.5)
+    icons = {icon.owner: icon.x for icon in h.reader._icons}
+    assert (icons["Wellspring"], icons["Cat's Eye"]) == (pytest.approx(LEFT + 57, abs=2), pytest.approx(LEFT + 100, abs=2))
+
+
+def test_half_a_name_is_not_a_short_name() -> None:
+    names = Registry([("Molt", Effect()), ("Shock Mote", Effect()), ("Roar", Effect())])
+    assert names.match("Mote") is None  # de "Shock Mote", lido pela metade
+    assert names.match("Molt")[0] == "Molt"
+    assert names.match("Rcar")[0] == "Roar"  # uma letra trocada ainda vale
+    names = Registry([("Blood Gambit", Effect()), ("Shock Mote", Effect()), ("Haste Mote", Effect())])
+    assert names.match("Gambit")[0] == "Blood Gambit"  # só o fim, mas só um termina assim
+    assert names.match("d Gambit")[0] == "Blood Gambit"
+    assert Registry([("Blood Gambit", Effect()), ("Dark Gambit", Effect())]).match("Gambit") is None
+
+
+def test_a_name_that_may_be_half_of_another_needs_its_icon() -> None:
+    """ "Shock Mote" lido só como "Shock" é igual ao nome de outro buff."""
+    registry = Registry([("Shock", Effect("Status")), ("Shock Mote", Effect("Choque")), ("Roar", Effect())])
+    bank = IconBank(["Shock", "Roar"], np.stack([reference("cross"), reference("diag")]))
+    h = Harness(registry, bank)
+    h.frame([(143, "box", "12,0")], name="Shock", under=143)
+    assert h.shown == []
+    h.frame([(100, "cross", "9,0"), (143, "box", "11,0")], name="Shock", under=100)
+    assert [v.name for v in h.shown[-1]] == ["Shock"]
+
+
+def test_the_name_finds_again_a_buff_whose_icon_was_lost() -> None:
+    h = Harness()
+    h.frame([(143, "box", "x3")], name="Wellspring", under=143)  # leu o nome, mas prendeu um borrão
+    h.frame([(100, "cross", "x4")], name="Wellspring", under=100)
+    h.frame([(100, "cross", "x5")])
+    assert [(v.name, v.active, v.stacks) for v in h.shown[-1]] == [("Wellspring", True, 5)]
+
+
+def test_name_is_tried_at_every_reading_while_an_icon_is_new() -> None:
+    h = Harness()
+    h.frame([(143, "box", "x3")], name="?", under=143, after=0.5)  # algo escrito, que o OCR não entendeu
+    h.frame([(143, "box", "x3")], name="Wellspring", under=143, after=0.5)
+    assert [v.name for v in h.shown[-1]] == ["Wellspring"]
 
 
 def test_plain_integer_under_icon_is_stacks() -> None:
@@ -429,6 +565,26 @@ def test_registered_buff_with_wfcd_icon_appears_without_its_name() -> None:
     assert [(v.name, v.duration) for v in h.shown[-1]] == [("Roar", "19,3s")]
 
 
+def test_almost_perfect_icon_beats_a_near_twin() -> None:
+    """Molt Augmented no print real: 0,95 com a imagem dele e 0,88 com a de outro arcano."""
+    box, cross = reference("box"), reference("cross")
+    twin = 0.93 * box + 0.36 * cross
+    h = Harness(ICON_REGISTRY, IconBank(["Roar", "Eclipse"], np.stack([box, twin / np.linalg.norm(twin)])))
+    h.frame([(200, "box", "x119")])
+    assert [(v.name, v.stacks) for v in h.shown[-1]] == [("Roar", 119)]
+
+
+def test_ended_twin_does_not_come_back_on_the_icon_of_the_other() -> None:
+    box, cross = reference("box"), reference("cross")
+    twin = 0.93 * box + 0.36 * cross
+    h = Harness(ICON_REGISTRY, IconBank(["Roar", "Eclipse"], np.stack([box, twin / np.linalg.norm(twin)])))
+    h.frame([(200, "diag", "1,0")], name="Eclipse", under=200)
+    for _ in range(4):
+        h.frame([(100, "blob", "9,0")])
+    h.frame([(100, "blob", "60%"), (143, "box", "x119")])
+    assert [(v.name, v.active) for v in h.shown[-1]] == [("Eclipse", False), ("Roar", True)]
+
+
 def test_icon_beats_a_name_read_under_the_wrong_icon() -> None:
     h = Harness(ICON_REGISTRY, ICONS)
     # O nome "Eclipse" aparece embaixo do quadrado, mas o desenho de Eclipse é a cruz.
@@ -442,6 +598,15 @@ def test_icon_finds_its_buff_again_after_any_shift() -> None:
     h.frame([(200, "cross", "x3")])
     h.frame([(20, "diag", "1,0"), (60, "diag", "2,0"), (100, "diag", "3,0"), (140, "cross", "x4")])
     assert [(v.name, v.stacks, v.active) for v in h.shown[-1]] == [("Eclipse", 4, True)]
+
+
+def test_blue_scenery_does_not_steal_a_buff() -> None:
+    """Uma mancha azul sem número lembrava a imagem do WFCD mais que o próprio ícone."""
+    h = Harness(ICON_REGISTRY, ICONS)
+    h.frame([(100, "diag", "60%"), (143, "blob", "x3")], name="Roar", under=143)
+    for n in range(8):
+        h.frame([(100, "diag", "60%"), (143, "blob", f"x{4 + n}")], below=[(20, "box", "?")], after=0.5)
+    assert [(v.name, v.stacks) for v in h.shown[-1]] == [("Roar", 11)]
 
 
 def test_reader_remembers_what_it_saw_last() -> None:

@@ -4,8 +4,8 @@ import cv2
 import numpy as np
 import pytest
 
-from core.buff_hud import INFINITE, icon_mask, is_infinite, name_strip, read_hud, read_number
-from tests.hud_scene import BACK, RED, Engine, Scene, blank
+from core.buff_hud import INFINITE, find_icons, icon_mask, is_infinite, name_strip, read_hud, read_number
+from tests.hud_scene import BACK, CYAN, RED, Engine, Scene, Y, blank
 
 SHAPES = ("box", "cross", "diag", "blob")
 
@@ -139,3 +139,20 @@ def test_name_strip_follows_the_lean() -> None:
     ys, xs = np.nonzero(strip.min(axis=2) > 200)
     assert np.ptp(ys) <= 9 and xs.min() + x0 == pytest.approx(500, abs=1)
     assert tuple(blank()[0, 0]) == BACK
+
+
+def test_name_strip_reaches_the_icons_of_every_row() -> None:
+    """Cinco em cima e um só embaixo: o nome pode ser do primeiro de cima."""
+    scene = Scene().row([(400, "box", "60%"), (443, "cross", "9,0"), (486, "diag", "x2"), (529, "blob", "7,0"), (572, "box", "x3")])
+    scene.row([(572, "cross", "5,0")], y=Y + 48)
+    scene.write_name("Cat's Eye", 400, Y + 48)
+    strip, left = name_strip(scene.image, 1.0, read(scene))
+    assert left <= 400 - 60 and left + strip.shape[1] >= 572 + 60
+
+
+def test_an_icon_as_wide_as_molt_augmented_is_found() -> None:
+    """O dele tem 40 px, mais o que a escala e o balanço do HUD somam; antes o limite era 40."""
+    scene = Scene().row([(300, "box", "60%"), (386, "cross", "9,0")])
+    scene.image[Y - 10 : Y + 10, 343 - 22 : 343 + 22] = CYAN
+    scene.image[Y - 6 : Y + 6, 343 - 18 : 343 + 18] = BACK
+    assert [round(icon.w) for icon in find_icons(scene.image)] == [20, 44, 20]

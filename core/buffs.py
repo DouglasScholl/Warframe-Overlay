@@ -5,8 +5,10 @@ do ícone ("Wellspring"). Esse nome é comparado, com tolerância aos erros do O
 ("Welispfing", "Momentous Bu"), com os buffs que o jogador cadastrou na janela
 "Meus buffs" (efeitos.json). Se bater, o buff passa a ser acompanhado pelo ícone
 logo acima do nome enquanto estiver na fileira, com stacks e duração lidos do
-HUD. Buffs não cadastrados, ou cujo nome não foi lido, não aparecem: nada de
-palpites pelo ícone (versões anteriores erravam nomes assim).
+HUD. Daí em diante quem diz qual é qual é o desenho (core/buff_look.py): os ícones
+mudam de lugar e de linha, e o nome de um buff sem prazo não aparece de novo.
+Buffs não cadastrados, ou cujo nome não foi lido, não aparecem: nada de palpites
+pelo ícone (versões anteriores erravam nomes assim).
 
 Só leitura de tela. Nenhuma imagem sai da máquina nem vai para o repositório.
 Achar os ícones e os números na tela é com core/buff_hud.py; aqui se decide de qual
@@ -16,6 +18,7 @@ buff é cada um e se estabiliza o que foi lido.
 from __future__ import annotations
 
 import difflib
+import itertools
 import json
 import logging
 import re
@@ -28,6 +31,7 @@ import numpy as np
 
 from config import Region
 from core.buff_hud import INFINITE, HudReading, HudSlot, icon_cell, is_buff_value, name_strip
+from core.buff_look import SAME, SURE, likeness
 from core.buff_search import Sight, look, search
 from core.calibration import BuffLayout
 from core.game_window import Rect
@@ -39,24 +43,31 @@ from core.screen import ChangeDetector, Image
 log = logging.getLogger(__name__)
 
 ROW_STEP = 10_000  # posição de um ícone na sequência = linha * ROW_STEP + x
-SIGNATURE_PX = 12
 POSITION_TOLERANCE = 10  # px: buff que estava aqui na leitura anterior é o mesmo
 NAME_INTERVAL = 1.0  # s: o nome fica alguns segundos na tela
+NAME_LIFE = 4.0  # s: com folga, o tempo que o nome fica escrito depois que o buff entra
 NAME_TOLERANCE = 30  # px: o nome fica centrado embaixo do ícone do buff que entrou
-ALIGN_SIMILARITY = 0.3  # par fora do lugar antigo, com contagem diferente: ícone ao menos isso parecido
-FOLLOW_SIMILARITY = 0.45  # acima disso a assinatura guardada é trocada pela nova
-REVIVE_SIMILARITY = 0.6  # buff acabado volta a acender sem nome só com ícone bem parecido
-ANCHOR_SCORE = 0.65  # buff conhecido: ícone da fileira ao menos isso parecido com a imagem dele
+CLEAN_LOOK = 0.8  # desenho lido assim tão bem substitui o guardado
+ODD_LOOKS = 3  # leituras seguidas, no lugar certo e com outro desenho: o guardado é que saiu ruim
+# Buffs diferentes podem ter o mesmo desenho. Na dúvida, o ícone é de quem...
+FOLLOW_BONUS = 0.3  # ...tinha um número que continua no que está escrito ali
+ACTIVE_BONUS = 0.2  # ...ainda não tinha acabado
+NEAR_BONUS = 0.1  # ...já estava ali
+ANCHOR_SCORE = 0.65  # nome lido: ícone da fileira ao menos isso parecido com a imagem dele
 ANCHOR_MARGIN = 0.05  # e mais parecido que o 2º ícone da fileira por essa folga
 AUTO_SCORE = 0.85  # buff entra sozinho, sem nome, só com essa semelhança...
 AUTO_MARGIN = 0.12  # ...e essa folga para o 2º buff do banco (falsos nos prints: até 0,83 / 0,11)
+TWIN_SCORE = 0.92  # quase perfeito: a folga pode ser menor, porque há arcanos quase iguais...
+TWIN_MARGIN = 0.05  # ...(Molt Augmented no print real: 0,95 / 0,07)
 TIME_SLACK = 1.5  # s: duas leituras fora do previsto que diferem até isso contam a mesma história
 READ_INTERVAL = 0.5  # s entre leituras; o tempo mostrado é contado pelo relógio
 SEARCH_INTERVAL = 3.0  # s entre procuras da fileira, enquanto o tamanho do HUD não estiver confirmado
 UNNAMED_AFTER = 4.0  # s com ícones e nenhum nome até avisar (o jogo escreve o nome no começo)
 JITTER = 0.3  # s: diferença de tempo que é só atraso da leitura
-BLANKS_TO_CLEAR = 6  # leituras sem número até a linha perder stacks/duração
+BLANKS_TO_CLEAR = 6  # leituras sem o selo até a linha perder o que estava nele
 MISSES_TO_END = 6  # leituras seguidas sem o ícone até o buff contar como acabado
+KEEP_ENDED = 10.0  # s: o que acabou e não foi renovado até aqui sai da lista
+SHORT_NAME = 6  # letras: abaixo disso o nome lido tem de ser quase igual
 EFFECTS_FILE = "efeitos.json"
 MAX_SAMPLES = 40
 _NAME = re.compile(r"^[A-Za-z][A-Za-z'’ -]{2,40}$")
@@ -79,7 +90,7 @@ class BuffView:
     duration: str = ""
     amount: str = ""
     debuff: bool = False
-    active: bool = True  # False: acabou; fica na lista, em cinza, até voltar
+    active: bool = True  # False: acabou; fica na lista, em cinza, por KEEP_ENDED segundos
 
 
 def _rescale(lines: list[TextLine], scale: float) -> list[TextLine]:
@@ -92,36 +103,6 @@ def _rescale(lines: list[TextLine], scale: float) -> list[TextLine]:
         ))
         for ln in lines
     ]
-
-
-# --- ícones ---
-
-
-def signature(drawing: Image | None) -> np.ndarray:
-    """Assinatura do ícone: intensidade do azul do HUD, recortada no desenho e reduzida a 12x12.
-
-    Contínua e com média por área, para aguentar o cenário e o brilho que mudam
-    atrás do ícone. Sem desenho, zeros: não se parece com nada.
-    """
-    import cv2
-
-    empty = np.zeros(SIGNATURE_PX * SIGNATURE_PX, np.float32)
-    if drawing is None or drawing.size == 0:
-        return empty
-    b, g, r = (drawing[:, :, n].astype(np.float32) for n in range(3))
-    cyan = np.clip((b - r - 30) / 120, 0, 1) * np.clip((g - 60) / 120, 0, 1)
-    ys, xs = np.nonzero(cyan > 0.3)
-    if not ys.size:
-        return empty
-    cyan = cyan[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
-    small = cv2.resize(cyan, (SIGNATURE_PX, SIGNATURE_PX), interpolation=cv2.INTER_AREA).ravel()
-    small -= small.mean()
-    norm = float(np.linalg.norm(small))
-    return small / norm if norm else empty
-
-
-def similarity(a: np.ndarray, b: np.ndarray) -> float:
-    return float(np.dot(a, b)) if a.shape == b.shape else 0.0
 
 
 # --- biblioteca local ---
@@ -244,19 +225,24 @@ class Registry:
     def match(self, text: str) -> tuple[str, Effect] | None:
         """Cadastro mais parecido com o nome lido, tolerando erros do OCR.
 
-        Aceita: igual sem espaços/maiúsculas; nome cortado no começo do cadastro
-        ("Momentous Bu" -> "Momentous Bulwark"); ou semelhança >= 0,75
-        ("Welispfing" -> "Wellspring"). Com dois candidatos parecidos demais, nada.
+        Aceita: igual sem espaços/maiúsculas; só o começo ou só o fim, se um único
+        nome for assim ("Momentous Bu", "Gambit" de "Blood Gambit"); ou semelhança >= 0,75
+        ("Welispfing" -> "Wellspring"). Nome curto só aceita uma letra trocada.
+        Com dois candidatos parecidos demais, nada.
         """
         key = _key(text)
         if len(key) < 3:
             return None
         if key in self._keys:
             return self._keys[key]
-        if len(key) >= 5:
-            prefixed = [k for k in self._keys if k.startswith(key)]
-            if len(prefixed) == 1:
-                return self._keys[prefixed[0]]
+        if len(key) < SHORT_NAME:
+            # Em nome curto a semelhança engana: "Mote", de "Shock Mote", tem 0,75 de "Molt".
+            near = [k for k in self._keys if len(k) == len(key) and sum(a != b for a, b in zip(k, key)) == 1]
+            return self._keys[near[0]] if len(near) == 1 else None
+        for part in (str.startswith, str.endswith):
+            whole = [k for k in self._keys if part(k, key)]
+            if len(whole) == 1:
+                return self._keys[whole[0]]
         scored = []
         for k in self._keys:
             pair = difflib.SequenceMatcher(None, key, k)
@@ -271,19 +257,31 @@ class Registry:
         return self._keys[scored[0][1]]
 
 
+    def may_be_half(self, name: str) -> bool:
+        """O nome é o começo ou o fim de outro ("Molt" e "Molt Augmented"): pode ter sido lido pela metade."""
+        words = name.casefold().split()
+        return any(
+            other != name and words in ((full := other.casefold().split())[: len(words)], full[-len(words) :])
+            for other, _ in self.rows
+        )
+
+
 @dataclass
 class _Tracked:
     name: str
     effect: Effect
-    sig: np.ndarray
-    x: float
+    look: np.ndarray | None  # desenho visto no HUD; None = não é ciano (ex.: debuff)
+    x: float  # linha * ROW_STEP + x
     value: str = ""
     badge: str = ""
     debuff: bool = False
     active: bool = True
+    ended: float = 0.0  # quando acabou, no relógio do overlay
+    guessed: float | None = None  # quando voltou só pelo desenho; o nome na tela ainda pode desmentir
+    seen: float = 0.0  # última vez que o ícone foi achado
+    odd: int = 0  # leituras seguidas em que o desenho não era o guardado
     misses: int = 0  # leituras seguidas sem achar o ícone
-    value_blanks: int = 0  # leituras seguidas com o ícone, mas sem o número de baixo
-    badge_blanks: int = 0  # idem para o selo de cima
+    badge_blanks: int = 0  # leituras seguidas com o ícone, mas sem o selo de cima
     # Tipo do número embaixo do ícone: "duration" (tempo) ou "stacks", pelas
     # leituras (o mais visto ganha; o selo de cima conta à parte). Fixado o tipo,
     # leitura do outro tipo é erro do OCR (ex.: "19,3" lido "193").
@@ -309,7 +307,7 @@ class _Tracked:
         if value == INFINITE:
             self.endless_reads += 1
             if self.expires is None or self.endless_reads >= 2:  # num buff com tempo, uma só pode ser erro
-                self.value, self.value_blanks = value, 0
+                self.value = value
                 self.expires = self.jump = None
             return
         if value:
@@ -328,7 +326,8 @@ class _Tracked:
         elif kind == "stacks" and _DURATION.match(value):
             value = ""  # tempo num buff de stacks: leitura errada
         value, self.value_doubt = _confirm(value, self.value, self.value_doubt)
-        self.value, self.value_blanks = _hold(value, self.value, self.value_blanks)
+        # No jogo todo ícone tem número: se não deu para ler, vale o último.
+        self.value = value or self.value
 
     def _read_time(self, seconds: float, now: float) -> None:
         """Se o tempo lido bate com o previsto, o relógio segue; se não, só muda quando a
@@ -344,12 +343,18 @@ class _Tracked:
         else:
             self.jump = ends if abs(ends - self.expires) > JITTER else None
 
-    def wake(self) -> None:
+    def wake(self, guessed: float | None = None) -> None:
         """Voltou a aparecer: o que foi lido antes de acabar não vale mais."""
         if not self.active:
-            self.active, self.misses = True, 0
+            self.active, self.misses, self.guessed = True, 0, guessed
             self.value = self.badge = ""
             self.expires = self.jump = None
+
+    def continues(self, value: str, now: float) -> bool:
+        """O número lido é a sequência do deste buff."""
+        if _DURATION.match(value):
+            return self.expires is not None and abs(now + float(value.replace(",", ".")) - self.expires) <= TIME_SLACK
+        return bool(value) and _is_close(value, self.value)
 
     def remaining(self, now: float) -> float | None:
         if self.kind != "duration" or self.expires is None:
@@ -359,13 +364,18 @@ class _Tracked:
 
 def _confirm(new: str, old: str, doubted: bool) -> tuple[str, bool]:
     """Leitura que destoa muito da mostrada ("x18" -> "x78") só vale se a seguinte também destoar."""
-    if not new or not old or new == old:
-        return new, False
-    a, b = (re.sub(r"\D", "", text) for text in (new, old))
-    same_kind = re.sub(r"[\d.,]", "", new) == re.sub(r"[\d.,]", "", old)
-    if same_kind and a and b and abs(int(a) - int(b)) <= max(5, int(b) // 4):
+    if not new or not old or _is_close(new, old):
         return new, False
     return (new, False) if doubted else (old, True)
+
+
+def _is_close(new: str, old: str) -> bool:
+    """Mesmo tipo de número, e perto do anterior."""
+    if new == old:
+        return True
+    a, b = (re.sub(r"\D", "", text) for text in (new, old))
+    same_kind = re.sub(r"[\d.,]", "", new) == re.sub(r"[\d.,]", "", old)
+    return bool(same_kind and a and b) and abs(int(a) - int(b)) <= max(5, int(b) // 4)
 
 
 def _hold(new: str, old: str, blanks: int) -> tuple[str, int]:
@@ -448,6 +458,20 @@ def _center_y(line: TextLine) -> float:
     return line.box.top + line.box.height / 2
 
 
+@dataclass(eq=False)
+class _Icon:
+    """Um ícone da leitura atual."""
+
+    x: float  # linha * ROW_STEP + x
+    look: np.ndarray | None
+    value: str
+    badge: str
+    since: float  # desde quando está na tela sem dono
+    print: np.ndarray | None = None  # impressão, para comparar com as imagens do WFCD
+    owner: str | None = None
+    silent: bool = False  # numa linha sem nenhum número lido: só vale se o desenho for conhecido
+
+
 @dataclass(frozen=True)
 class Seen:
     """O que o leitor viu por último na fileira. at: última vez com algum ícone; None = nunca."""
@@ -455,6 +479,11 @@ class Seen:
     at: float | None = None
     icons: int = 0
     named: int = 0
+
+
+def _is_certain(score: float, margin: float) -> bool:
+    """A imagem do WFCD basta para dizer que buff é, sem o nome."""
+    return (score >= AUTO_SCORE and margin >= AUTO_MARGIN) or (score >= TWIN_SCORE and margin >= TWIN_MARGIN)
 
 
 class BuffReader:
@@ -494,7 +523,6 @@ class BuffReader:
         # Impressões dos ícones do WFCD (arcanos e habilidades); None = as do programa.
         self._bank = load_bank() if icons is None else icons
         self._refs: dict[str, np.ndarray] = {}
-        self._prints: list[np.ndarray | None] = []  # impressão de cada ícone da leitura atual
         self._engine = engine
         self.registry = registry
         self._on_buffs = on_buffs
@@ -505,11 +533,7 @@ class BuffReader:
         self._hud = ColorLearner()  # vale até o overlay fechar: a cor não muda com a missão
         self._at = float("-inf")
         self._tracked: list[_Tracked] = []
-        self._slots: list[tuple[float, np.ndarray, str, str]] = []
-        # Modelo da fileira na última leitura, com TODOS os ícones (cadastrados ou
-        # não) e os buffs que sumiram há pouco: (x, assinatura, dono ou None, sumido).
-        self._row: list[tuple[float, np.ndarray, str | None, bool]] = []
-        self._owners: list[str | None] = []  # dono de cada ícone da leitura atual
+        self._icons: list[_Icon] = []  # os da última leitura, cadastrados ou não
         self._shown: list[BuffView] | None = None
         self._last_name: str | None = None
         self._name_at = float("-inf")
@@ -527,10 +551,7 @@ class BuffReader:
     def clear(self) -> None:
         """Missão nova, volta para a nave ou jogo fechado: lista vazia."""
         self._tracked = []
-        self._slots = []
-        self._row = []
-        self._owners = []
-        self._prints = []
+        self._icons = []
         self._last_name = None
         self._detector.forget("buffs")
         self._name_at = float("-inf")
@@ -553,8 +574,8 @@ class BuffReader:
                 item.name, item.effect = found
                 kept.append(item)
         self._tracked = kept
-        self._row = [(x, sig, renamed.get(owner) if owner else None, ghost) for x, sig, owner, ghost in self._row]
-        self._owners = [renamed.get(owner) if owner else None for owner in self._owners]
+        for icon in self._icons:
+            icon.owner = renamed.get(icon.owner) if icon.owner else None
         self._set_refs()
         self._publish(self._views(self._clock()))
 
@@ -575,9 +596,9 @@ class BuffReader:
         if self._detector.changed("buffs", image):
             sight = self._look(game, layout, image, now)
             self._learn_color(sight.image, sight.scale, sight.reading)
-            self._read_row(sight.reading.slots, now)
+            self._read_row(sight.reading, now)
             self._read_name(sight.image, sight.scale, sight.reading, now)
-            named = sum(owner is not None for owner in self._owners)
+            named = sum(icon.owner is not None for icon in self._icons)
             self.seen = Seen(self.seen.at, sight.read, min(named, sight.read))
         if self.seen.icons:
             self.seen = replace(self.seen, at=now)
@@ -598,7 +619,6 @@ class BuffReader:
         found = search(capture, self._engine, game, sight, self._hud.color)
         if found is not sight and found.layout != self._found:
             self._found = found.layout
-            self._row = []  # as posições guardadas eram de outra escala
             log.info(
                 "buffs: fileira achada com %d ícones, HUD em %.2f%s", found.read, found.scale,
                 "" if found.layout.box == layout.box else ", fora da caixa calibrada",
@@ -642,113 +662,161 @@ class BuffReader:
             if self._hud.color != known:
                 log.info("cor do HUD aprendida (azul, verde, vermelho): %s", self._hud.color)
 
-    def _read_row(self, found: list[HudSlot], now: float = 0.0) -> None:
-        """Atualiza os buffs acompanhados com os ícones da leitura atual; os que sumiram saem."""
-        self._slots = [
-            (slot.row * ROW_STEP + slot.x, signature(slot.drawing), slot.value, slot.badge) for slot in found
+    def _read_row(self, reading: HudReading, now: float) -> None:
+        """De quem é cada ícone da leitura atual, e quem sumiu."""
+        unnamed = [icon for icon in self._icons if icon.owner is None]
+        icons = [
+            _Icon(slot.row * ROW_STEP + slot.x, slot.look, slot.value, slot.badge, now,
+                  hud_print(slot.drawing) if self._refs and slot.drawing is not None else None, silent=silent)
+            for slots, silent in ((reading.slots, False), (reading.silent, True)) for slot in slots
         ]
-        self._prints = [
-            hud_print(slot.drawing) if self._refs and slot.drawing is not None else None for slot in found
-        ]
-        order = sorted(range(len(self._slots)), key=lambda j: self._slots[j][0])
-        self._slots = [self._slots[j] for j in order]
-        self._prints = [self._prints[j] for j in order]
         by_name = {item.name: item for item in self._tracked}
-        prev = [(x, sig) for x, sig, _, _ in self._row]
-        pairs = self._align(prev, [(x, sig) for x, sig, *_ in self._slots])
-        owners: list[str | None] = [None] * len(self._slots)
-        for p, j in pairs.items():
-            owner = self._row[p][2]
-            if owner in by_name and by_name[owner].active:
-                owners[j] = owner
-        self._anchor_by_icon(owners, by_name, now)
-        # Buff que mudou de linha ou que voltou sem mostrar o nome: só com o ícone bem parecido.
-        for item in self._tracked:
-            if item.name in owners:
+        self._own_by_look(icons, unnamed, now)
+        self._own_by_bank(icons, by_name, now)
+        self._own_by_place(icons, now)
+        self._icons = [icon for icon in icons if icon.owner or not icon.silent]
+        for icon in self._icons:
+            if icon.owner is None:
+                before = [old.since for old in unnamed if self._unnamed_likeness(old, icon) >= SAME]
+                icon.since = min(before, default=now)
                 continue
-            options = [
-                (similarity(item.sig, self._slots[j][1]), j)
-                for j in range(len(self._slots)) if owners[j] is None
-            ]
-            score, j = max(options, default=(0.0, -1))
-            if score >= REVIVE_SIMILARITY:
-                owners[j] = item.name
-                item.wake()
-        row: list[tuple[float, np.ndarray, str | None, bool]] = []
-        for j, (x, sig, value, badge) in enumerate(self._slots):
-            row.append((x, sig, owners[j], False))
-            item = by_name.get(owners[j]) if owners[j] else None
-            if item is None:
-                continue
-            if similarity(item.sig, sig) >= FOLLOW_SIMILARITY:
-                item.sig = sig  # acompanha mudanças pequenas do desenho
-            item.x, item.misses = x, 0
-            # O OCR às vezes não lê o número numa leitura: observe segura o
-            # último por algumas leituras, para a linha não ficar piscando.
-            item.observe(value, badge, now)
+            item = by_name[icon.owner]
+            if icon.look is not None:
+                same = likeness(item.look, icon.look, bool(item.badge or icon.badge))
+                item.odd = item.odd + 1 if same < SAME else 0
+                if item.look is None or same >= CLEAN_LOOK or item.odd >= ODD_LOOKS:
+                    item.look, item.odd = icon.look, 0  # acompanha mudanças pequenas do desenho
+            if not icon.silent:
+                item.x = icon.x
+            item.misses, item.seen = 0, now
+            item.observe(icon.value, icon.badge, now)
+        owners = {icon.owner for icon in self._icons}
         for item in self._tracked:
             if not item.active or item.name in owners:
                 continue
             left = item.remaining(now)
             if left is not None and left > TIME_SLACK:
-                # O relógio diz que o buff ainda não acabou: o ícone só não foi achado.
-                row.append((item.x, item.sig, item.name, True))
-                continue
+                continue  # o relógio diz que o buff ainda não acabou: o ícone só não foi achado
             item.misses += 1
             if (left is not None and left <= 0) or item.misses >= MISSES_TO_END:
-                item.active = False  # acabou: fica na lista, em cinza
-            else:  # pode ter sido só uma leitura ruim: continua no modelo da fileira
-                row.append((item.x, item.sig, item.name, True))
-        self._row = sorted(row, key=lambda entry: entry[0])
-        self._owners = owners
+                item.active, item.ended = False, now
 
-    def _anchor_by_icon(self, owners: list[str | None], by_name: dict[str, _Tracked], now: float) -> None:
-        """Usa o desenho do ícone (WFCD) para dizer qual ícone é de qual buff.
+    @staticmethod
+    def _unnamed_likeness(old: _Icon, new: _Icon) -> float:
+        """Sem desenho (debuff), só o lugar diz se é o mesmo."""
+        if old.look is None and new.look is None:
+            return 1.0 if abs(old.x - new.x) <= POSITION_TOLERANCE else 0.0
+        return likeness(old.look, new.look, bool(old.badge or new.badge))
 
-        Para cada buff conhecido com imagem, o ícone da fileira mais parecido com
-        ela é o dele, se for claramente o mais parecido: isso vale mais que o
-        acompanhamento por posição e reacende o buff que estava cinza. Ícone sem
-        dono que é um buff cadastrado com muita certeza entra na lista sozinho,
-        sem esperar o nome (limites altos: mods e focus não estão no banco e às
-        vezes lembram um arcano).
+    def _own_by_look(self, icons: list[_Icon], unnamed: list[_Icon], now: float) -> None:
+        """O ícone com o desenho de um buff conhecido é dele, em qualquer lugar da fila.
+
+        Vale também para o que tinha acabado: renovado sem o nome na tela, ele volta.
+        unnamed: ícones sem dono da leitura anterior. O que já esteve na tela junto com um
+        buff não é ele, por mais que os desenhos se pareçam.
         """
-        if not self._refs or not self._slots:
+        pairs = []
+        fits: dict[tuple[int, int], bool] = {}  # (buff, ícone) de mesmo desenho: o número continua?
+        for n, icon in enumerate(icons):
+            before = [(old, score) for old in unnamed if (score := self._unnamed_likeness(old, icon)) >= SAME]
+            for index, item in enumerate(self._tracked):
+                score = likeness(item.look, icon.look, bool(item.badge or icon.badge))
+                if score < (SAME if item.active and not icon.silent else SURE):
+                    continue
+                if any(old.since < item.seen and same > score for old, same in before):
+                    continue
+                near = abs(icon.x - item.x) <= POSITION_TOLERANCE
+                fits[index, n] = follows = item.active and item.continues(icon.value, now)
+                score += FOLLOW_BONUS * follows + ACTIVE_BONUS * item.active + NEAR_BONUS * near
+                pairs.append((score, n, index))
+        place: dict[int, int] = {}  # buff -> ícone
+        for _, n, index in sorted(pairs, reverse=True):
+            if index not in place and n not in place.values():
+                place[index] = n
+        # Dois de mesmo desenho e número parecido, trocados: a fila anda, mas mantém a ordem.
+        for a, b in itertools.combinations(sorted(place, key=lambda index: self._tracked[index].x), 2):
+            i, j = place[a], place[b]
+            swapped = (a, j) in fits and (b, i) in fits
+            if icons[i].x > icons[j].x and swapped and fits[a, j] + fits[b, i] >= fits[a, i] + fits[b, j]:
+                place[a], place[b] = j, i
+        for index, n in place.items():
+            icons[n].owner = self._tracked[index].name
+            self._tracked[index].wake(guessed=now)
+
+    def _own_by_bank(self, icons: list[_Icon], by_name: dict[str, _Tracked], now: float) -> None:
+        """Usa a imagem do WFCD para dizer qual ícone é de qual buff.
+
+        Serve para o buff cadastrado entrar na lista sozinho, sem esperar o nome, e
+        para corrigir um nome que ficou no ícone errado. Mods e focus não têm o
+        desenho do HUD no WFCD e às vezes lembram um arcano, e cenário azul também:
+        contra um desenho já visto na tela, a imagem só ganha com muita certeza.
+        """
+        icons = [icon for icon in icons if not icon.silent]
+        if not self._refs or not icons:
             return
         known = [
-            (score, j, name)
+            (score, n, name)
             for name, ref in self._refs.items()
             if name in by_name
-            for score, j, ok in [self._best_slot(ref)]
-            if ok
+            for score, n, ok in [self._best_icon(ref, icons)]
+            if ok and score >= AUTO_SCORE
         ]
         taken: set[int] = set()
-        for score, j, name in sorted(known, reverse=True):
-            if j in taken:
+        for score, n, name in sorted(known, reverse=True):
+            icon, item = icons[n], by_name[name]
+            if n in taken:
                 continue
-            taken.add(j)
-            for k, owner in enumerate(owners):
-                if owner == name:
-                    owners[k] = None
-            owners[j] = name
-            by_name[name].wake()
-        for j, sample in enumerate(self._prints):
-            if owners[j] is not None or sample is None:
+            taken.add(n)
+            if icon.owner == name or self._identify(icon.print)[0] != name:
+                continue  # já é dele, ou é um parecido: a imagem de outro combina mais
+            current = next((other for other in icons if other.owner == name), None)
+            if current is not None:
+                if current.print is not None and score - float(self._refs[name] @ current.print) < AUTO_MARGIN:
+                    continue
+                current.owner = None
+            icon.owner, item.look = name, icon.look
+            item.wake(guessed=now)
+        for icon in icons:
+            if icon.owner is not None or icon.print is None:
                 continue
-            name, score, margin = self._identify(sample)
-            if name is None or name in by_name or score < AUTO_SCORE or margin < AUTO_MARGIN:
+            name, score, margin = self._identify(icon.print)
+            if name is None or name in by_name or not _is_certain(score, margin):
                 continue
             found = self.registry.match(name)
             if found is None:
                 continue
-            x, sig, value, badge = self._slots[j]
-            item = _Tracked(found[0], found[1], sig, x)
+            item = _Tracked(found[0], found[1], icon.look, icon.x)
             self._tracked.append(item)
             by_name[item.name] = item
-            owners[j] = item.name
+            icon.owner = item.name
 
-    def _best_slot(self, ref: np.ndarray) -> tuple[float, int, bool]:
-        scores = [float(ref @ p) if p is not None else -1.0 for p in self._prints]
-        order = sorted(range(len(scores)), key=lambda j: scores[j], reverse=True)
+    def _own_by_place(self, icons: list[_Icon], now: float) -> None:
+        """Quem o desenho não achou (debuff, animação, número por cima): o ícone que está no
+        lugar esperado, se continua a mesma contagem ou também não tem desenho."""
+        owners = {icon.owner: icon for icon in icons if icon.owner is not None}
+        moves: dict[int, list[float]] = {}  # quanto cada linha andou desde a última leitura
+        for item in self._tracked:
+            icon = owners.get(item.name)
+            if icon is not None and icon.x // ROW_STEP == item.x // ROW_STEP:
+                moves.setdefault(int(item.x // ROW_STEP), []).append(icon.x - item.x)
+        for item in self._tracked:
+            if not item.active or item.name in owners:
+                continue
+            moved = item.x + float(np.median(moves.get(int(item.x // ROW_STEP), [0.0])))
+            options = [
+                (distance, n)
+                for n, icon in enumerate(icons)
+                if icon.owner is None and not icon.silent
+                and (distance := min(abs(icon.x - moved), abs(icon.x - item.x))) <= POSITION_TOLERANCE
+                and (item.continues(icon.value, now) or (icon.look is None and item.look is None))
+            ]
+            if options:
+                icons[min(options)[1]].owner = item.name
+
+    @staticmethod
+    def _best_icon(ref: np.ndarray, icons: list[_Icon]) -> tuple[float, int, bool]:
+        scores = [float(ref @ icon.print) if icon.print is not None else -1.0 for icon in icons]
+        order = sorted(range(len(scores)), key=lambda n: scores[n], reverse=True)
         best = order[0]
         second = scores[order[1]] if len(order) > 1 else -1.0
         ok = scores[best] >= ANCHOR_SCORE and scores[best] - second >= ANCHOR_MARGIN
@@ -761,55 +829,17 @@ class BuffReader:
         second = scores[1][0] if len(scores) > 1 else -1.0
         return scores[0][1], scores[0][0], scores[0][0] - second
 
-    @staticmethod
-    def _align(prev: list[tuple[float, np.ndarray]], new: list[tuple[float, np.ndarray]]) -> dict[int, int]:
-        """Casa os ícones da leitura anterior com os da nova, mantendo a ordem.
-
-        Os buffs entram ou saem e os outros andam para abrir ou fechar espaço (às
-        vezes mais de 50 px), quase sempre na mesma ordem. Por isso o casamento é um alinhamento de sequências (como um diff): cada par
-        vale 1 + semelhança do ícone (+ bônus se ficou no mesmo lugar), e o melhor
-        alinhamento em ordem ganha. Com o mesmo número de ícones, todos casam em
-        ordem mesmo com o desenho mudando (animação, número em cima), a não ser
-        que o ícone esteja claramente em outro lugar: aí ele mudou de posição.
-        """
-        n, m = len(prev), len(new)
-        same_count = n == m
-        moved = [max((similarity(sig, other) for _, other in new), default=0.0) >= REVIVE_SIMILARITY for _, sig in prev]
-
-        def score(i: int, j: int) -> float | None:
-            sim = similarity(prev[i][1], new[j][1])
-            if moved[i] and sim < ALIGN_SIMILARITY:
-                return None
-            near = abs(new[j][0] - prev[i][0]) <= POSITION_TOLERANCE
-            if not (same_count or near or sim >= ALIGN_SIMILARITY):
-                return None
-            return 1.0 + sim + (0.5 if near else 0.0)
-
-        best = [[0.0] * (m + 1) for _ in range(n + 1)]
-        for i in range(n - 1, -1, -1):
-            for j in range(m - 1, -1, -1):
-                options = [best[i + 1][j], best[i][j + 1]]
-                pair = score(i, j)
-                if pair is not None:
-                    options.append(best[i + 1][j + 1] + pair)
-                best[i][j] = max(options)
-        pairs: dict[int, int] = {}
-        i = j = 0
-        while i < n and j < m:
-            pair = score(i, j)
-            if pair is not None and abs(best[i][j] - (best[i + 1][j + 1] + pair)) < 1e-9:
-                pairs[i] = j
-                i, j = i + 1, j + 1
-            elif abs(best[i][j] - best[i + 1][j]) < 1e-9:
-                i += 1
-            else:
-                j += 1
-        return pairs
-
     def _read_name(self, image: Image, scale: float, reading: HudReading, now: float = 0.0) -> None:
         """Nome escrito embaixo dos buffs: se for um buff cadastrado, prende ao ícone de cima."""
-        if all(self._owners) or now - self._name_at < NAME_INTERVAL:
+        guessed = {
+            item.name for item in self._tracked
+            if item.active and item.guessed is not None and now - item.guessed <= NAME_LIFE
+        }
+        free = [icon for icon in self._icons if icon.owner is None or icon.owner in guessed]
+        if not free:
             return  # todos os ícones já têm dono: não há nome a descobrir
+        if now - self._name_at < NAME_INTERVAL and all(now - icon.since > NAME_LIFE for icon in free):
+            return  # nenhum ícone novo, que é quando o nome aparece: não precisa insistir
         found_strip = name_strip(image, scale, reading)
         if found_strip is None:
             self._last_name = None
@@ -826,62 +856,81 @@ class BuffReader:
             self._on_unknown(text)
             return
         name, effect = found
-        # Lido só o começo do nome ("Galvanize" de "Galvanized Chamber"): estima a
-        # largura do nome inteiro pela quantidade de letras, para achar o centro.
-        if _key(name).startswith(_key(text)) and len(_key(text)) < len(_key(name)):
-            right = left + (right - left) * len(name) / max(1, len(text))
+        # Lido só o começo do nome ("Galvanize" de "Galvanized Chamber") ou só o fim: estima
+        # a largura do nome inteiro pela quantidade de letras, para achar o centro.
+        if len(_key(text)) < len(_key(name)):
+            whole = (right - left) * len(name) / max(1, len(text))
+            if _key(name).startswith(_key(text)):
+                right = left + whole
+            elif _key(name).endswith(_key(text)):
+                left = right - whole
         center = strip_x + (left + right) / 2
         known = next((item for item in self._tracked if item.name == name), None)
-        if known is not None and known.active:
+        if known is not None and any(icon.owner == name for icon in self._icons):
+            known.guessed = None  # o nome confirmou
             return  # já acompanhado
-        # O nome fica centrado embaixo do ícone do buff que entrou.
-        slot = None
+        chosen = None
         if name in self._refs:  # com imagem no WFCD: o ícone diz qual é, a posição do nome não importa
-            score, j, ok = self._best_slot(self._refs[name])
-            if ok:
-                slot = self._slots[j]
-                for k, owner in enumerate(self._owners):
-                    if owner == name:
-                        self._owners[k] = None
-        if slot is None:
-            free = [
-                s for j, (s, owner) in enumerate(zip(self._slots, self._owners))
-                if owner is None and not self._looks_like_other(j, name)
-            ]
-            if not free:
+            score, n, ok = self._best_icon(self._refs[name], self._icons)
+            if ok and not self._icons[n].silent:
+                chosen = self._icons[n]
+            elif self.registry.may_be_half(name):
                 return
-            slot = min(free, key=lambda s: abs(s[0] % ROW_STEP - center))
-            if abs(slot[0] % ROW_STEP - center) > NAME_TOLERANCE:
-                return
-        x, sig, value, badge = slot
+        if chosen is None:
+            # O ícone de outro buff também serve se há um igual a ele sem dono: o dono é aquele.
+            twins = {
+                id(icon): twin for icon in self._icons if icon not in free
+                for twin in free if self._unnamed_likeness(icon, twin) >= SAME
+            }
+            options = [icon for icon in self._icons if icon in free or id(icon) in twins]
+            chosen = self._icon_above(center, [icon for icon in options if not self._looks_like_other(icon, name)], now)
+            if chosen is not None and chosen not in free:
+                twin, owner = twins[id(chosen)], next(item for item in self._tracked if item.name == chosen.owner)
+                twin.owner, chosen.owner, owner.x = owner.name, None, twin.x
+                owner.observe(twin.value, twin.badge, now)
+        if chosen is None:
+            return
+        other = next((item for item in self._tracked if item.name == chosen.owner), None)
+        if other is not None and other.name in guessed:
+            other.active = False  # tinha voltado só pelo desenho, e o nome diz que é outro
         if known is not None:  # voltou: acende no mesmo lugar da lista
             known.wake()
-            known.sig, known.x, known.effect = sig, x, effect
+            known.look, known.x, known.effect = chosen.look, chosen.x, effect
         else:
-            known = _Tracked(name, effect, sig, x)
+            known = _Tracked(name, effect, chosen.look, chosen.x)
             self._tracked.append(known)
-        known.observe(value, badge, now)
-        index = next(i for i, s in enumerate(self._slots) if s is slot)
-        self._owners[index] = name
-        self._row = [
-            (rx, rsig, name if abs(rx - x) < 1e-6 and not ghost else owner, ghost)
-            for rx, rsig, owner, ghost in self._row
-        ]
+        known.seen = now
+        known.observe(chosen.value, chosen.badge, now)
+        chosen.owner = name
         if self._save_sample is not None and text != self._last_name:
             self._save_sample(name, image, strip)
         self._last_name = text
 
-    def _looks_like_other(self, j: int, name: str) -> bool:
-        """O ícone j é, com certeza, de outro buff cadastrado (não pode receber este nome)."""
-        sample = self._prints[j] if j < len(self._prints) else None
-        if sample is None:
+    @staticmethod
+    def _icon_above(center: float, icons: list[_Icon], now: float) -> _Icon | None:
+        """O ícone do nome: ele fica centrado embaixo do buff que entrou.
+
+        Com duas linhas há um ícone embaixo do outro: ganha o que apareceu agora e, no
+        empate, o da linha mais perto do nome.
+        """
+        near = [icon for icon in icons if abs(icon.x % ROW_STEP - center) <= NAME_TOLERANCE]
+        return min(
+            near, default=None,
+            key=lambda icon: (now - icon.since > NAME_LIFE, -(icon.x // ROW_STEP), abs(icon.x % ROW_STEP - center)),
+        )
+
+    def _looks_like_other(self, icon: _Icon, name: str) -> bool:
+        """O ícone é, com certeza, de outro buff cadastrado (não pode receber este nome)."""
+        if icon.print is None:
             return False
-        other, score, margin = self._identify(sample)
-        return other is not None and other != name and score >= AUTO_SCORE and margin >= AUTO_MARGIN
+        other, score, margin = self._identify(icon.print)
+        return other is not None and other != name and _is_certain(score, margin)
 
     def _views(self, now: float = 0.0) -> list[BuffView]:
         views = []
         for item in self._tracked:
+            if not item.active and now - item.ended >= KEEP_ENDED:
+                continue  # acabou faz tempo; o desenho fica guardado, para ele poder voltar
             value = item.value
             left = item.remaining(now)
             if left is not None and left > 0:

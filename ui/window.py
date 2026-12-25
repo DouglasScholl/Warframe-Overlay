@@ -301,6 +301,7 @@ class RowView:
     dim: bool = False
 
 
+NUMBER_PX = 23
 VIEW_ROLE = Qt.ItemDataRole.UserRole + 1
 
 
@@ -335,12 +336,12 @@ class _RowPainter(QStyledItemDelegate):
             p.drawText(QPointF(x, middle + run.px * 0.35 * k), run.text)
 
         if view.number:
-            number = Run(view.number, 23, BODY if active else THIN, ink)
+            number = Run(view.number, NUMBER_PX, BODY if active else THIN, ink)
             write(number, left)
-            after = left + run_width([number], k) + 7 * k
             if view.icon:
+                after = left + run_width([number], k) + 7 * k
                 draw_icon(p, view.icon, QRectF(after, middle - 9 * k, 18 * k, 18 * k), ink)
-            left += max(94 * k, after - left + 36 * k)
+            left += self.parent().column
         if view.detail:
             detail = Run(view.detail, 15, BODY, soft)
             wide = run_width([detail], k)
@@ -351,9 +352,12 @@ class _RowPainter(QStyledItemDelegate):
 
 
 class RowList(QListWidget):
-    """Lista em que só a linha sob o mouse (ou escolhida no teclado) fica branca."""
+    """Lista em que só a linha sob o mouse (ou escolhida no teclado) fica branca.
 
-    PITCH = 44
+    column: espaço do número, igual em todas as linhas, para os nomes começarem juntos.
+    """
+
+    PITCH, COLUMN = 44, 94
 
     def __init__(self, k: float) -> None:
         super().__init__()
@@ -364,8 +368,20 @@ class RowList(QListWidget):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.itemEntered.connect(self.setCurrentItem)
+        self.column = self.COLUMN * k
+
+    def clear(self) -> None:
+        super().clear()
+        self.column = self.COLUMN * self._k
 
     def add(self, view: RowView, data: object) -> None:
+        if view.number:
+            # Na linha escolhida o número é mais grosso, e mais largo.
+            wide = max(run_width([Run(view.number, NUMBER_PX, family)], self._k) for family in (THIN, BODY))
+            needed = wide + (43 if view.icon else 18) * self._k
+            if needed > self.column:
+                self.column = needed
+                self.viewport().update()  # as linhas de cima também andam
         row = QListWidgetItem()
         row.setData(Qt.ItemDataRole.UserRole, data)
         row.setData(VIEW_ROLE, view)

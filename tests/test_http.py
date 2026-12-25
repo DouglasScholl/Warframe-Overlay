@@ -32,6 +32,19 @@ def test_message_tells_the_reason(monkeypatch, caplog, error: Exception, text: s
         assert "api.exemplo.com" in caplog.text and "segredo" not in caplog.text
 
 
+@pytest.mark.parametrize(("error", "status"), [
+    (urllib.error.HTTPError("https://x", 404, "", {}, None), 404), (ConnectionResetError(), None),
+])
+def test_failure_carries_the_status_of_the_site(monkeypatch, error: Exception, status: int | None) -> None:
+    def fail(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(urllib.request, "urlopen", fail)
+    with pytest.raises(HttpError) as caught:
+        http_get("https://x", 1)
+    assert caught.value.status == status
+
+
 def test_empty_system_store_still_has_roots_and_verification(monkeypatch) -> None:
     empty = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     assert not empty.get_ca_certs()

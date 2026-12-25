@@ -40,6 +40,17 @@ def shape_of(kind: str) -> np.ndarray:
             mask[i, i : i + 4] = True
     elif kind == "blob":  # não se parece com nenhum dos outros
         mask[0:5, 0:5] = mask[15:20, 0:5] = mask[7:13, 14:20] = mask[4:16, 2:4] = mask[9:11, 2:18] = True
+    elif kind == "worn":  # a "box" com um cenário claro engolindo dois lados: o recorte muda de tamanho
+        mask[:] = shape_of("box")
+        mask[:, 13:] = mask[:4, :] = False
+    elif kind == "grid":  # quadradinhos, como o ícone largo do Molt Augmented
+        for top, left in ((0, 0), (0, 11), (11, 0), (11, 11)):
+            mask[top : top + 9, left : left + 9] = True
+            mask[top + 3 : top + 6, left + 3 : left + 6] = False
+    elif kind == "faint":  # a "grid" quando a cor só pega parte dos traços
+        mask[:] = shape_of("grid")
+        mask[:6, :] = False
+        mask[:, 18:] = False
     return mask
 
 

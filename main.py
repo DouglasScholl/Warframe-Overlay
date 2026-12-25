@@ -721,7 +721,7 @@ def main(argv: list[str] | None = None) -> int:
             monitor.world = state
             publish_world(signals, state, watcher, datetime.now(UTC))
 
-        poller = WorldStatePoller(WorldStateClient(names=lambda: names.current), on_world)
+        poller = WorldStatePoller(WorldStateClient(names=lambda: names.current, cache_dir=default_cache_dir()), on_world)
         app.aboutToQuit.connect(poller.stop)
         poller.start()
         market = MarketClient(default_cache_dir())  # um cliente só: limite de 3 req/s no total

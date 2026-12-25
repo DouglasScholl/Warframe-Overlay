@@ -19,6 +19,7 @@ from ui.images import ImageStore
 from ui.signals import OverlaySignals
 from ui.overlay import READ_BOTTOM, OverlayWindow
 from ui.panels import buff_icon, buff_row, seconds_of
+from ui.window import RowList, RowView
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,6 +48,24 @@ def test_colors_live_only_in_the_theme() -> None:
 def test_no_text_smaller_than_the_minimum() -> None:
     style = theme.window_style(1.0) + theme.menu_style(1.0)
     assert min(int(px) for px in re.findall(r"font-size: (\d+)px", style)) >= theme.MIN_TEXT
+
+
+@pytest.mark.parametrize("icon", ["", "plat"])
+@pytest.mark.parametrize("numbers", [("42m", "1h 35m"), ("1h 35m", "42m"), ("5", "123456")])
+def test_names_of_a_list_start_at_the_same_place(qapp, icon: str, numbers: tuple[str, str]) -> None:
+    rows = RowList(1.0)
+    rows.setStyleSheet("background: black; border: 0")
+    rows.resize(600, 200)
+    for number in numbers:
+        rows.add(RowView("Lith, Capture", "", number, icon), None)
+    image = rows.viewport().grab().toImage().convertToFormat(QImage.Format.Format_RGBA8888)
+    pixels = np.frombuffer(image.constBits(), np.uint8).reshape(image.height(), image.bytesPerLine() // 4, 4)[..., :3]
+    names = [pixels[i * RowList.PITCH : (i + 1) * RowList.PITCH, round(18 + rows.column):] for i in range(2)]
+    assert np.ptp(names[0]) > 100 and np.array_equal(*names)
+
+    rows.clear()
+    rows.add(RowView("Lith, Capture", "", "5", icon), None)
+    assert rows.column == 94  # o número comprido que saiu da lista não deixa um buraco
 
 
 def test_pills_stay_round_at_every_scale(qapp) -> None:

@@ -106,6 +106,10 @@ def test_apis_with_error_keep_showing_the_old_data() -> None:
     world = item(replace(GOOD, world_error="sem conexão", world_ago=720.0), "world")
     assert (world.level, world.text, world.fix) == (
         Level.PROBLEM, "warframestat.us: sem conexão.", "O que aparece é de 12m atrás.")
+    down = item(replace(GOOD, world_error="warframestat.us fora do ar, tentando de novo", world_ago=7200.0), "world")
+    assert (down.text, down.fix) == ("warframestat.us fora do ar, tentando de novo.", "O que aparece é de 2h 00m atrás.")
+    empty = item(replace(GOOD, world_error="warframestat.us fora do ar, tentando de novo", world_ago=None), "world")
+    assert empty.fix == "Quando ele voltar, aparece sozinho."
     assert item(replace(GOOD, world_ago=None), "world").level is Level.WAIT
     assert item(replace(GOOD, lists_ready=False), "lists").level is Level.WAIT
     note = item(replace(GOOD, lists_note="sem lista de itens (sem conexão)"), "lists")

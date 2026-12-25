@@ -111,9 +111,9 @@ class NoticeWatcher:
 
     def _fissures(self, state: WorldState, now: datetime) -> list[Notice]:
         opened = [f for f in state.fissures if f.is_open(now)]
-        if not opened:
-            return []
         first, seen = self._seen is None, self._seen or {}
+        if not opened or (first and state.error):  # lista guardada: não diz o que abriu depois dela
+            return []
         new = [f for f in opened if f.id not in seen]
         self._seen = {i: end for i, end in seen.items() if end > now} | {f.id: f.expires_at for f in new}
         wanted = [f for f in new if self.fissures.accepts(f)]

@@ -34,12 +34,13 @@ O anel mostra quanto falta, e o número grande, quanto o buff está dando. Nos �
 <summary><b>Como os buffs são lidos</b></summary>
 
 - Arcanos e habilidades são reconhecidos pelo desenho do ícone. Mods e focus, pelo nome que o jogo escreve quando o buff entra.
+- Depois de reconhecido, o buff é acompanhado pelo desenho, mesmo quando a fila muda de ordem ou vira duas linhas.
 - Se você trocou a cor do HUD no jogo, o overlay aprende a cor sozinho em um ou dois segundos de buffs com tempo ou stacks na tela.
 - O tamanho do HUD é medido pelos próprios ícones, a partir de dois buffs na tela.
 - Se há buffs na tela e nenhum foi reconhecido, o painel avisa quantos são, em vez de ficar vazio.
 - Pode abrir o overlay no meio da missão: ele acha a missão em andamento no `EE.log`.
 - O tempo é contado pelo próprio overlay, e buff sem prazo aparece com ∞. O anel mede pelo maior tempo já visto.
-- Cada buff fica sempre na mesma linha, e quando acaba a linha se apaga. A cor de alerta marca só debuffs e o que está nos últimos 3 segundos.
+- Cada buff fica sempre na mesma linha, e quando acaba a linha se apaga. Se ele não for renovado em 10 segundos, ela sai da lista. A cor de alerta marca só debuffs e o que está nos últimos 3 segundos.
 
 </details>
 
@@ -230,6 +231,13 @@ Abra **Saúde do overlay** no menu da bandeja. Ela diz se o jogo foi achado, se 
 Se está tudo certo lá e nada aparece por cima do jogo, ele está em tela cheia: troque para **borderless** ou **windowed**. Em combate, os painéis de menu somem de propósito.
 
 O botão **Copiar resumo** serve para pedir ajuda e não leva nada da sua conta. **Passo a passo** abre de novo o guia da primeira vez.
+
+</details>
+
+<details>
+<summary><b>Apareceu "warframestat.us fora do ar"</b></summary>
+
+É o site que informa ciclos, Baro e fendas, e não o seu computador nem a sua conta. O overlay tenta de novo a cada minuto. Enquanto isso, ele mostra o que ainda vale da última resposta, mesmo que você tenha acabado de abrir, e tira o que já venceu. **Saúde do overlay** diz de quando são os dados. A leitura de buffs e os preços do warframe.market não dependem dele.
 
 </details>
 
