@@ -335,8 +335,8 @@ class _Tracked:
             return
         if value:
             self.endless_reads = 0
-        if _DURATION.match(value):
-            self.duration_votes += 1
+        if _DURATION.match(value) or (badge and value.isdigit() and len(value) >= 2):
+            self.duration_votes += 1  # embaixo de um selo é sempre tempo; sem vírgula, o OCR a comeu
         elif _STACKS.match(value) or (value.isdigit() and len(value) <= 1 and self.value != INFINITE):
             self.stack_votes += 1
         kind = self.kind

@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from core.buff_hud import INFINITE, find_icons, icon_mask, is_infinite, name_strip, read_hud, read_number
-from tests.hud_scene import BACK, CYAN, RED, Engine, Scene, Y, blank
+from tests.hud_scene import BACK, CYAN, RED, YELLOW, Engine, Scene, Y, blank
 
 SHAPES = ("box", "cross", "diag", "blob")
 
@@ -174,7 +174,7 @@ class Cells(Engine):
 def test_a_wide_badge_is_not_cut_in_half() -> None:
     """Visto em 2026-12-25: "120%" em cima do ícone virava "20%"."""
     scene = Scene().row([(400, "box", "3,8"), (443, "cross", "9,0")])
-    scene.image[Y - 17 : Y - 5, 400:418] = 250
+    scene.image[Y - 17 : Y - 5, 390:418] = 250
     found = read_hud(Cells(lambda width: "120%" if width > 30 else "20%", lambda image: "3,8"), scene.image, 1.0)
     assert found.slots[0].badge == "120%"
     found = read_hud(Cells(lambda width: "sujeira" if width > 30 else "20%", lambda image: "3,8"), scene.image, 1.0)
@@ -188,3 +188,54 @@ def test_a_number_the_ocr_missed_is_tried_a_little_higher_and_lower() -> None:
     ink = lambda image: int(np.flatnonzero((image.min(axis=2) > 200).any(axis=1))[0])
     found = read_hud(Cells(lambda width: "", lambda image: "5,0" if ink(image) > 5 else ""), scene.image, 1.0)
     assert [slot.value for slot in found.slots] == ["5,0", "5,0"]
+
+
+@pytest.mark.parametrize("color", [CYAN, YELLOW, RED, (250, 250, 250)])
+def test_the_name_comes_in_the_color_of_its_icon(color) -> None:
+    """Visto em 2026-12-25: só o branco contava como escrito, e a faixa do nome nem era lida."""
+    scene = Scene().row(buffs(["19,3", "x22", "7,8"]))
+    assert name_strip(scene.image, 1.0, read(scene)) is None
+    scene.write_name("Wellspring", 567, color=color)
+    assert name_strip(scene.image, 1.0, read(scene)) is not None
+
+
+def test_smooth_scenery_below_the_icons_is_not_a_name() -> None:
+    scene = Scene().row(buffs(["19,3", "x22", "7,8"]))
+    scene.image[Y + 34 :, :] = np.linspace(20, 230, scene.image.shape[1])[None, :, None]
+    assert name_strip(scene.image, 1.0, read(scene)) is None
+
+
+def test_two_icons_that_touch_are_two_buffs() -> None:
+    """No mesmo print, o Molt Augmented encostava no vizinho: sumiam os dois."""
+    scene = Scene().row([(300, "box", "60%"), (429, "cross", "9,0")])
+    for x in (343, 385):  # 39 px de desenho cada um, e só 3 px entre eles
+        scene.image[Y - 10 : Y + 10, x - 20 : x + 19] = CYAN
+        scene.image[Y - 6 : Y + 6, x - 16 : x + 15] = BACK
+    assert [round(icon.x) for icon in find_icons(scene.image)] == pytest.approx([300, 343, 385, 429], abs=1)
+    wide = blank()
+    wide[Y - 10 : Y + 10, 300:380] = CYAN  # uma mancha inteira, sem emenda: é cenário
+    wide[Y - 6 : Y + 6, 306:374] = BACK
+    assert find_icons(wide) == []
+
+
+def test_a_badge_that_fits_is_read_only_once() -> None:
+    """Cada leitura custa uns 30 ms, e o "55%" da Haste Mote fica na tela a missão inteira."""
+    scene = Scene().row([(400, "box", "3,8"), (443, "cross", "9,0")])
+    scene.image[Y - 17 : Y - 5, 400:418] = 250
+    widths: list[int] = []
+    found = read_hud(Cells(lambda width: widths.append(width) or "55%", lambda image: "3,8"), scene.image, 1.0)
+    assert found.slots[0].badge == "55%" and len(widths) == 1
+
+
+class Sure(Cells):
+    """Com o recorte largo o traço do ícone vira um dígito, e o OCR fica em dúvida."""
+
+    def read_line(self, image) -> tuple[str, float]:
+        height, width = image.shape[:2]
+        return (("72", 0.68) if width > 27 else ("2", 0.99)) if height == 16 else ("0,9", 0.99)
+
+
+def test_a_piece_of_the_icon_is_not_a_digit_of_the_badge() -> None:
+    scene = Scene().row([(400, "box", "0,9"), (443, "cross", "9,0")])
+    scene.image[Y - 17 : Y - 5, 400:418] = 250
+    assert read_hud(Sure(None, None), scene.image, 1.0).slots[0].badge == "2"

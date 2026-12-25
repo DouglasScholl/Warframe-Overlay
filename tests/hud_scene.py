@@ -10,12 +10,12 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-from core.buff_hud import white_mask
 from core.game_window import Rect
 from core.ocr import Preprocess, TextLine
 
 CYAN = (230, 210, 60)
 RED = (40, 40, 225)
+YELLOW = (40, 190, 220)  # buffs do Tauron
 BACK = (40, 45, 50)
 WIDTH, HEIGHT = 640, 200
 Y = 50  # centro dos ícones da primeira linha
@@ -79,10 +79,13 @@ class Scene:
             self.icon(x, y + slope * (x - WIDTH), kind, value, **options)
         return self
 
-    def write_name(self, text: str, x: float, y: float = Y) -> None:
-        """Nome do buff centrado em x, embaixo da linha com ícones em y. Pode haver mais de um."""
+    def write_name(self, text: str, x: float, y: float = Y, color=CYAN) -> None:
+        """Nome do buff centrado em x, embaixo da linha com ícones em y. Pode haver mais de um.
+
+        Vem na cor do ícone (print de 2026-12-25), e não em branco como os números.
+        """
         self.names = sorted([*self.names, (text, x)], key=lambda name: name[1])
-        self.image[round(y) + 40 : round(y) + 48, round(x) - 20 : round(x) + 20] = 250
+        self.image[round(y) + 40 : round(y) + 48, round(x) - 20 : round(x) + 20] = color
 
 
 class Engine:
@@ -105,7 +108,7 @@ class Engine:
     def read_preprocessed(self, image: np.ndarray) -> list[TextLine]:
         if image.ndim != 3 or not self.scene.names:
             return []
-        count, _, stats, _ = cv2.connectedComponentsWithStats(white_mask(image).astype(np.uint8))
+        count, _, stats, _ = cv2.connectedComponentsWithStats((image.max(axis=2) > 180).astype(np.uint8))
         marks = sorted(stats[1:count].tolist())
         return [
             TextLine(text, 0.99 - n / 100, Rect(x, y, w, h))

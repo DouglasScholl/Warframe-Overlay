@@ -41,12 +41,14 @@ JOIN = 2  # px: partes do mesmo ícone separadas por até o dobro disso
 NAME_TOP, NAME_BOTTOM = 32, 70  # do centro dos ícones ao nome (visto a 35-62)
 NAME_SIDE = 90  # px: o nome pode passar dos ícones das pontas
 NAME_INK = 40  # px de texto: menos que isso não é um nome
+NAME_LIGHT, NAME_DETAIL = 95, 40  # brilho do traço do nome, em qualquer cor, e quanto ele se destaca
 LINE_TOLERANCE = 5  # px: os desenhos têm alturas diferentes, o centro varia
 MAX_SLOPE = 0.16
 MAX_GAP = 3  # passos: até 2 ícones seguidos que a cor não achou (ex.: debuff)
 NUMBER_TOP, NUMBER_BOTTOM = 55, 100  # altura dos números do jogador (1ª linha), com folga
 MAX_NUMBERS = 12  # números lidos quando não há ícone ciano
 MIN_SCORE = 0.6  # confiança mínima do OCR de um número
+SURE_SCORE = 0.8  # e daqui para cima não há dúvida
 TEXT_LEVEL = 150  # texto do HUD: branco, bem mais claro que o cenário
 INFINITE = "∞"  # buff sem prazo (ex.: perto dos motes da Wisp)
 LOOKS_INFINITE = {"8", "0", "00", "oo", "co", "o0", "0o", "c0", "o", "∞"}
@@ -128,16 +130,36 @@ def find_icons(image: Image) -> list[Icon]:
     import cv2
 
     kernel = np.ones((2 * JOIN + 1, 2 * JOIN + 1), np.uint8)
-    joined = cv2.dilate(icon_mask(image).astype(np.uint8), kernel)
+    mask = icon_mask(image).astype(np.uint8)
+    joined = cv2.dilate(mask, kernel)
     count, _, stats, _ = cv2.connectedComponentsWithStats(joined)
     icons = []
     for x, y, w, h, _ in stats[1:count]:
         if x + w >= image.shape[1]:
             continue  # cortado pela borda: é o número do escudo, não um buff
-        w, h = w - 2 * JOIN, h - 2 * JOIN
-        if MIN_W <= w <= MAX_W and MIN_H <= h <= MAX_H:
-            icons.append(Icon(x + JOIN + w / 2, y + JOIN + h / 2, float(w), float(h)))
+        x, y, w, h = x + JOIN, y + JOIN, w - 2 * JOIN, h - 2 * JOIN
+        if w > MAX_W and MIN_H <= h <= MAX_H:
+            parts = _part(mask[y : y + h, x : x + w].sum(axis=0))
+        else:
+            parts = [(0, w)] if w >= MIN_W else []
+        if MIN_H <= h <= MAX_H:
+            icons += [Icon(x + (a + b) / 2, y + h / 2, float(b - a), float(h)) for a, b in parts]
     return sorted(icons, key=lambda icon: icon.x)
+
+
+def _part(ink: np.ndarray) -> list[tuple[int, int]]:
+    """Dois ícones largos encostados (ex.: Molt Augmented e o vizinho): onde cada um começa e acaba.
+
+    ink: traços em cada coluna da mancha. Sem uma coluna vazia no meio é um desenho só,
+    largo demais para ser um ícone: nada.
+    """
+    width = len(ink)
+    cuts = [n for n in range(max(MIN_W, width - MAX_W), min(MAX_W, width - MIN_W) + 1) if not ink[n]]
+    if not cuts:
+        return []
+    cut = min(cuts, key=lambda n: abs(n - width / 2))
+    left, right = np.flatnonzero(ink[:cut]), np.flatnonzero(ink[cut:])
+    return [(0, int(left[-1]) + 1), (cut + int(right[0]), width)]
 
 
 def _steps(distance: float, pitch: float) -> int:
@@ -269,16 +291,21 @@ def _crop(image: Image, scale: float, x0: float, y0: float, x1: float, y1: float
 
 def read_number(engine: LineReader, cell: Image, scale: float) -> str:
     """Número de uma célula, no formato do HUD ("19,3", "x22", "60%", "244", "∞"), ou ""."""
+    return _scored_number(engine, cell, scale)[0]
+
+
+def _scored_number(engine: LineReader, cell: Image, scale: float) -> tuple[str, float]:
+    """O número e a confiança do OCR nele."""
     if min(cell.shape[:2]) < 6 or white_mask(cell).sum() < 6:
-        return ""  # nada escrito: nem chama o OCR
+        return "", 0.0  # nada escrito: nem chama o OCR
     if is_infinite(cell, scale):
-        return INFINITE
+        return INFINITE, 1.0
     text, score = engine.read_line(cell)
     text = text.replace(" ", "").replace("X", "x").replace("×", "x").replace(".", ",").replace(",,", ",")
     if text.lower() in LOOKS_INFINITE and _is_wide(cell, scale):
-        return INFINITE  # com o traço falhado, a forma não fecha, mas um "8" nunca é deitado
+        return INFINITE, score  # com o traço falhado, a forma não fecha, mas um "8" nunca é deitado
     text = re.sub(r"^.(?=x\d)", "", text)  # "Cx1", "0x1": um traço do ícone antes do selo
-    return text if score >= MIN_SCORE and VALUE.fullmatch(text) else ""
+    return (text, score) if score >= MIN_SCORE and VALUE.fullmatch(text) else ("", score)
 
 
 def _read_value(engine: LineReader, image: Image, scale: float, x: float, y: float) -> str:
@@ -292,12 +319,18 @@ def _read_value(engine: LineReader, image: Image, scale: float, x: float, y: flo
 
 def _read_badge(engine: LineReader, image: Image, scale: float, x: float, y: float) -> str:
     """Selo em cima do ícone. O recorte é justo, para o desenho não atrapalhar; o "120%" não cabe nele."""
-    narrow, wide = (
-        _crop(image, scale, x - left, y - 19, x + 22, y - 3) for left in (7, 13)
-    )
-    badge = read_number(engine, narrow, scale)
-    if badge.endswith("%") and (longer := read_number(engine, wide, scale)).endswith(badge):
-        return longer
+
+    def read(left: int) -> tuple[str, float]:
+        return _scored_number(engine, _crop(image, scale, x - left, y - 19, x + 22, y - 3), scale)
+
+    badge, score = read(7)
+    if badge.endswith("%") and white_mask(_crop(image, scale, x - 13, y - 19, x - 7, y - 3)).sum() >= 3 * scale:
+        longer = read(13)[0]  # sobrou texto para fora do recorte
+        return longer if longer.endswith(badge) else badge
+    if badge.isdigit() and score < SURE_SCORE:  # "72": um traço do ícone antes do "2"
+        tight, tight_score = read(4)
+        if tight and badge.endswith(tight) and tight_score >= SURE_SCORE:
+            return tight
     return badge
 
 
@@ -478,4 +511,14 @@ def name_strip(image: Image, scale: float, reading: HudReading) -> tuple[Image, 
     origin = np.float32([[1, 0, x0 * scale], [row.slope, 1, (row.y_at(x0) + NAME_TOP) * scale]])
     size = (round((x1 - x0) * scale), round((NAME_BOTTOM - NAME_TOP) * scale))
     strip = cv2.warpAffine(image, origin, size, flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
-    return (strip, x0) if white_mask(strip).sum() >= NAME_INK * scale * scale else None
+    return (strip, x0) if _written(to_reference(strip, scale)) else None
+
+
+def _written(strip: Image) -> bool:
+    """Há texto na faixa? O nome vem na cor do ícone: ciano, vermelho, amarelo ou a que o
+    jogador escolheu. Vale qualquer traço claro e fino; o OCR diz se é um nome."""
+    import cv2
+
+    light = strip.max(axis=2)
+    detail = cv2.morphologyEx(light, cv2.MORPH_TOPHAT, np.ones((STROKE, STROKE), np.uint8))
+    return int(((light > NAME_LIGHT) & (detail > NAME_DETAIL)).sum()) >= NAME_INK

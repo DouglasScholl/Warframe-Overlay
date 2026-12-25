@@ -3732,6 +3732,10 @@
   "attribute": "Você pega status mais fácil",
   "since": 2
  },
+ "Tauron Boost": {
+  "attribute": "Focus e cargas de Tauron Strike a mais",
+  "since": 4
+ },
  "Tear Gas": {
   "attribute": "Smoke Screen cega em volta"
  },

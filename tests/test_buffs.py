@@ -9,6 +9,7 @@ from core.buffs import (
     Effect,
     Registry,
     Seen,
+    _Tracked,
     clean_name,
     describe,
     total_bonus,
@@ -551,6 +552,16 @@ def test_a_name_that_could_not_be_used_leaves_a_sample() -> None:
     h.frame([(100, "box", "60%")], name="Inner Might", under=100)
     h.frame([(100, "box", "60%")], name="Inner Might", under=100)
     assert h.lost == ["Inner Might"]  # uma vez só
+
+
+def test_below_a_badge_the_number_is_always_time() -> None:
+    """O selo já diz as pilhas: "19" embaixo de "x1" é "1,9" sem a vírgula, e não 19 stacks."""
+    item = _Tracked("Wellspring", Effect(), None, 0)
+    item.observe("19", "x1", 100.0)
+    assert item.remaining(100.0) == pytest.approx(1.9)
+    item = _Tracked("Wellspring", Effect(), None, 0)
+    item.observe("244", "", 100.0)
+    assert item.remaining(100.0) is None and item.value == "244"
 
 
 def test_plain_integer_under_icon_is_stacks() -> None:
