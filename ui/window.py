@@ -270,7 +270,9 @@ class Slide(QSlider):
         side, middle = self.SIDE * k, self.height() / 2
         part = (self.value() - self.minimum()) / max(1, self.maximum() - self.minimum())
         x = side / 2 + part * (self.width() - side)
-        for color, end in ((LINE, self.width() - 2 * k), (LIGHT, x)):
+        for color, end in ((LINE, self.width() - 2 * k), (LIGHT, x if part else 0)):
+            if not end:
+                continue  # no mínimo, só a bolinha
             p.setPen(QPen(QColor(color), 4 * k, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
             p.drawLine(QPointF(2 * k, middle), QPointF(end, middle))
         p.setPen(Qt.PenStyle.NoPen)
