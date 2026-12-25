@@ -139,6 +139,21 @@ def test_the_name_given_by_the_player_is_used_at_once_and_in_the_next_missions()
     assert shown(h) == [("Wellspring", "", None, "60%")]
 
 
+def test_the_players_word_takes_the_name_from_the_wrong_icon() -> None:
+    """O painel chamava o "60%" de Wellspring; o jogador diz que Wellspring é o outro."""
+    store, memory = NamelessBuffs(None), LookMemory()
+    memory.learn("Wellspring", scene_look("box"))
+    h = Harness(nameless=store, memory=memory)
+    for _ in range(WAIT):
+        h.frame([(100, "box", "60%"), (143, "cross", "1")])
+    assert sorted(shown(h)) == [(NO_NAME, "", 1, ""), ("Wellspring", "", None, "60%")]
+    store.give(store.waiting()[0].id, "Wellspring")
+    h.reader.reload(h.reader.registry)
+    for _ in range(WAIT):
+        h.frame([(100, "box", "60%"), (143, "cross", "1")])
+    assert shown(h) == [("Wellspring", "", 1, ""), (NO_NAME, "", None, "60%")]
+
+
 def test_a_name_given_with_the_reader_off_is_picked_up_when_it_starts() -> None:
     store = NamelessBuffs(None)
     store.saw(scene_look("box"), "", "60%")

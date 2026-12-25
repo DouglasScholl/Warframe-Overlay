@@ -38,7 +38,7 @@ from core.buff_search import Sight, look, search
 from core.calibration import BuffLayout
 from core.game_window import Rect
 from core.hud_color import ColorLearner, drawing_color
-from core.nameless import NamelessBuffs
+from core.nameless import Nameless, NamelessBuffs
 from core.ocr import LineReader, RegionGrabber, TextLine
 from core.buff_icons import IconBank, hud_print, load_bank
 from core.screen import ChangeDetector, Image
@@ -48,6 +48,7 @@ log = logging.getLogger(__name__)
 ROW_STEP = 10_000  # posição de um ícone na sequência = linha * ROW_STEP + x
 POSITION_TOLERANCE = 10  # px: buff que estava aqui na leitura anterior é o mesmo
 NAME_INTERVAL = 1.0  # s: o nome fica alguns segundos na tela
+NAME_READS = 2  # leituras que confirmam de quem é um nome, ou que o tiram de quem o ganhou com uma só
 NAME_LIFE = 4.0  # s: com folga, o tempo que o nome fica escrito depois que o buff entra
 NAME_EXACT = 15  # px: o nome fica centrado embaixo do ícone do buff que entrou (a 1 px, nos prints)
 NAME_TOLERANCE = 30  # e lido pela metade, quando o centro é uma estimativa
@@ -309,6 +310,13 @@ class _Tracked:
     recalled: bool = False  # veio só da memória de outra missão; vale até um nome na tela desmentir
     teach: bool = False  # o nome foi lido na tela: falta guardar o desenho para as próximas missões
     off: float = 0.0  # px do centro do nome lido ao do ícone que o recebeu
+    reads: int = 0  # leituras em que o nome estava embaixo deste ícone (NAME_READS: confirmado)
+    named_at: float = float("-inf")  # quando o nome veio parar neste ícone
+    fresh: bool = False  # nome lido uma vez só, e a fila ainda não foi lida de novo
+    doubted: bool = False  # e a fila andou logo em seguida: o nome podia ser do vizinho
+    against: int = 0  # leituras seguidas com o nome embaixo de outro ícone
+    rival: str = ""  # outro nome lido embaixo deste ícone
+    rival_reads: int = 0
     odd: int = 0  # leituras seguidas em que o desenho não era o guardado
     misses: int = 0  # leituras seguidas sem achar o ícone
     badge_blanks: int = 0  # leituras seguidas com o ícone, mas sem o selo de cima
@@ -633,7 +641,12 @@ class BuffReader:
     def reload(self, registry: Registry) -> None:
         """Cadastro editado na janela "Meus buffs": nomes e atributos novos valem na hora."""
         self.registry = registry
-        self._learn_given()
+        given = self._learn_given()
+        # Quem tinha o nome ou o desenho que o jogador acaba de juntar, e não era ele, sai.
+        self._tracked = [
+            item for item in self._tracked
+            if item.look is None or all((item.name == one.name) == one.is_like(item.look, item.badge) for one in given)
+        ]
         # Recomeça na próxima leitura, sem os que ele disse que não são buffs.
         self._nameless, self._unnamed = [], None
         kept, renamed = [], {}
@@ -754,6 +767,12 @@ class BuffReader:
                 icon.since = min(before, default=now)
                 continue
             item = by_name[icon.owner]
+            if item.fresh and not icon.silent:
+                item.fresh = False
+                if abs(icon.x - item.x) > POSITION_TOLERANCE:
+                    # A fila andou logo depois da única leitura do nome: ele podia ser de quem ia
+                    # ocupar aquele lugar. A próxima leitura do nome decide.
+                    item.doubted, item.teach = True, False
             if icon.look is not None:
                 same = likeness(item.look, icon.look, bool(item.badge or icon.badge))
                 item.odd = item.odd + 1 if same < SAME else 0
@@ -928,11 +947,11 @@ class BuffReader:
 
     def _free(self, now: float) -> tuple[list[_Icon], set[str]]:
         """Ícones que ainda podem receber um nome, e os buffs de que não há certeza: reconhecidos só
-        pelo desenho (há pouco, ou de memória e sem o nome confirmado nesta missão) ou por um nome
-        pela metade, longe do centro do ícone."""
+        pelo desenho (há pouco, ou de memória e sem o nome confirmado nesta missão), por um nome
+        pela metade, longe do centro do ícone, ou lido uma vez só com a fila andando."""
         guessed = {
             item.name for item in self._tracked
-            if item.active and (item.recalled or item.off > NAME_EXACT
+            if item.active and (item.recalled or item.doubted or item.off > NAME_EXACT
                                 or item.guessed is not None and now - item.guessed <= NAME_LIFE)
         }
         return [icon for icon in self._icons if icon.owner is None or icon.owner in guessed], guessed
@@ -940,9 +959,10 @@ class BuffReader:
     def _read_name(self, image: Image, scale: float, reading: HudReading, now: float = 0.0) -> None:
         """Nomes escritos embaixo dos buffs: cada um cadastrado se prende ao ícone de cima."""
         free, _ = self._free(now)
-        if not free:
+        unsure = any(0 < item.reads < NAME_READS and now - item.named_at <= NAME_LIFE for item in self._tracked)
+        if not free and not unsure:
             return  # todos os ícones já têm dono: não há nome a descobrir
-        new = any(now - icon.since <= NAME_LIFE for icon in free)
+        new = unsure or any(now - icon.since <= NAME_LIFE for icon in free)
         if now - self._name_at < NAME_INTERVAL and not new:
             return  # nenhum ícone novo, que é quando o nome aparece: não precisa insistir
         found_strip = name_strip(image, scale, reading)
@@ -984,17 +1004,27 @@ class BuffReader:
         known = next((item for item in self._tracked if item.name == name), None)
         mine = next((icon for icon in self._icons if icon.owner == name), None)
         if known is not None and mine is not None:
-            under = (off := abs(mine.x % ROW_STEP - center)) <= reach
-            if under or name not in guessed:
+            if (off := abs(mine.x % ROW_STEP - center)) <= reach:
                 known.off = min(known.off, off)
                 known.guessed, known.recalled = None, False  # o nome confirmou
                 known.teach = known.teach or off <= NAME_EXACT
+                known.reads, known.doubted, known.against, known.rival = known.reads + 1, False, 0, ""
                 return ""  # já acompanhado
-        chosen, off = None, 0.0
+            if name not in guessed:
+                other = self._icon_above(center, NAME_EXACT, free, now) if reach == NAME_EXACT else None
+                sure = name in self._refs and self._best_icon(self._refs[name], self._icons)[1:] == (
+                    self._icons.index(mine), True
+                )
+                if other is None or sure or self._unnamed_likeness(mine, other) >= SAME:
+                    return ""
+                known.against += 1
+                if known.against < NAME_READS:
+                    return ""
+        chosen, off, by_image = None, 0.0, False
         if name in self._refs:  # com imagem no WFCD: o ícone diz qual é, a posição do nome não importa
             score, n, ok = self._best_icon(self._refs[name], self._icons)
             if ok and not self._icons[n].silent:
-                chosen = self._icons[n]
+                chosen, by_image = self._icons[n], True
             elif self.registry.may_be_half(name):
                 return None
         if chosen is None:
@@ -1011,6 +1041,8 @@ class BuffReader:
                 twin, owner = twins[id(chosen)], next(item for item in self._tracked if item.name == chosen.owner)
                 twin.owner, chosen.owner, owner.x = owner.name, None, twin.x
                 owner.observe(twin.value, twin.badge, now)
+        if chosen is None and reach == NAME_EXACT:
+            chosen, off = self._contest(name, center, now)
         if chosen is None:
             return None
         if mine is not None and mine is not chosen:
@@ -1018,7 +1050,11 @@ class BuffReader:
         other = next((item for item in self._tracked if item.name == chosen.owner), None)
         if other is not None and other.name in guessed:
             other.active = False  # não havia certeza, e o nome diz que é outro
-        if known is not None:  # voltou: acende no mesmo lugar da lista
+        if known is not None and mine is not None and mine is not chosen:  # era outro ícone: o número e o tempo não são dele
+            self._memory.forget(name, mine.look, mine.badge)
+            moved = _Tracked(name, effect, chosen.look, chosen.x)
+            self._tracked[self._tracked.index(known)], known = moved, moved
+        elif known is not None:  # voltou: acende no mesmo lugar da lista
             known.wake()
             known.guessed, known.recalled = None, False
             known.look, known.x, known.effect = chosen.look, chosen.x, effect
@@ -1027,9 +1063,27 @@ class BuffReader:
             self._tracked.append(known)
         known.off, known.seen = off, now
         known.teach = off <= NAME_EXACT  # só se guarda o desenho de que há certeza
+        known.reads, known.named_at, known.doubted, known.against, known.rival = 1, now, False, 0, ""
+        known.fresh = not by_image  # pela imagem, tanto faz onde o nome estava
         known.observe(chosen.value, chosen.badge, now)
         chosen.owner = name
         return name
+
+    def _contest(self, name: str, center: float, now: float) -> tuple[_Icon | None, float]:
+        """O nome está embaixo de um ícone que já é de outro. Se o outro só foi lido ali uma vez, e
+        este já foi duas seguidas, o ícone é deste."""
+        icon = self._icon_above(center, NAME_EXACT, [icon for icon in self._icons if not icon.silent], now)
+        owner = next((item for item in self._tracked if icon is not None and item.name == icon.owner), None)
+        if icon is None or owner is None or owner.reads != 1 or owner.name == name:
+            return None, 0.0
+        owner.rival_reads = owner.rival_reads + 1 if owner.rival == name else 1
+        owner.rival = name
+        if owner.rival_reads < NAME_READS or self._looks_like_other(icon, name):
+            return None, 0.0
+        self._tracked.remove(owner)
+        self._memory.forget(owner.name, icon.look, icon.badge)
+        icon.owner = None
+        return icon, abs(icon.x % ROW_STEP - center)
 
     @staticmethod
     def _icon_above(center: float, reach: float, icons: list[_Icon], now: float) -> _Icon | None:
@@ -1051,10 +1105,12 @@ class BuffReader:
         other, score, margin = self._identify(icon.print)
         return other is not None and other != name and _is_certain(score, margin)
 
-    def _learn_given(self) -> None:
+    def _learn_given(self) -> list[Nameless]:
         """Nomes que o jogador deu a desenhos na janela Meus buffs."""
-        for one in self._nameless_store.collect() if self._nameless_store is not None else []:
+        given = self._nameless_store.collect() if self._nameless_store is not None else []
+        for one in given:
             self._memory.give(one.name, one.look, one.badge)
+        return given
 
     def _follow_nameless(self, now: float) -> None:
         """Acompanha os ícones que ficaram na tela mais que o tempo de um nome sem ninguém os
@@ -1123,15 +1179,16 @@ class BuffReader:
 
 
 def sample_saver(folder: Path, limit: int = MAX_SAMPLES) -> Callable[[str, Image, Image], None]:
-    """Guarda até `limit` pares de recortes (fileira e nome) em PNG, para calibrar as regiões."""
+    """Guarda os últimos `limit` pares de recortes (fileira e nome) em PNG, para calibrar as regiões."""
 
     def save(name: str, row: Image, label: Image) -> None:
         try:
             import cv2
 
             folder.mkdir(parents=True, exist_ok=True)
-            if len(list(folder.glob("*_row.png"))) >= limit:
-                return
+            for old in sorted(folder.glob("*_row.png"))[: -limit + 1 or None]:  # o nome começa pela hora
+                old.unlink()
+                old.with_name(old.name.removesuffix("row.png") + "name.png").unlink(missing_ok=True)
             stem = f"{int(time.time())}_{re.sub(r'[^A-Za-z0-9]+', '_', name)}"
             cv2.imwrite(str(folder / f"{stem}_row.png"), row)
             cv2.imwrite(str(folder / f"{stem}_name.png"), label)

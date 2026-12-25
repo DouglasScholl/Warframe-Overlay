@@ -29,6 +29,7 @@ from core.files import write_atomic
 log = logging.getLogger(__name__)
 
 MEMORY_FILE = "desenhos.npz"
+VERSION = 2  # muda quando os arquivos antigos podem ter um nome no desenho errado
 LEARNED = 0.85  # daqui para cima é o desenho guardado
 LEARNED_COVERED = 0.89  # e com um selo tapando parte dele
 
@@ -57,7 +58,7 @@ class LookMemory:
             return
         try:
             with np.load(path) as data:
-                if "badges" not in data:
+                if "version" not in data or int(data["version"]) != VERSION:
                     return  # de quando o nome podia ir para o ícone do lado: começa de novo
                 self._looks = {
                     str(name): (look.astype(np.float32), str(kind))
@@ -85,13 +86,22 @@ class LookMemory:
         } | {name: (look, kind)}
         self._save(name)
 
+    def forget(self, name: str, look: np.ndarray | None, badge: str = "") -> None:
+        """Este desenho tinha ido para o nome errado."""
+        if look is not None and name in self._looks and same_drawing(*self._looks[name], look, badge_kind(badge)):
+            del self._looks[name]
+            self._save(name)
+
     def _save(self, name: str) -> None:
         if self._path is None:
+            return
+        if not self._looks:
+            self._path.unlink(missing_ok=True)
             return
         body = io.BytesIO()
         looks = np.stack([known for known, _ in self._looks.values()]).round().astype(np.uint8)
         kinds = np.array([kind for _, kind in self._looks.values()])
-        np.savez_compressed(body, names=np.array(list(self._looks)), looks=looks, badges=kinds)
+        np.savez_compressed(body, names=np.array(list(self._looks)), looks=looks, badges=kinds, version=VERSION)
         try:
             write_atomic(self._path, body.getvalue())
         except OSError as exc:

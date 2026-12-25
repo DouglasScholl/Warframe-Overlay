@@ -208,7 +208,7 @@ Quando o overlay atualiza, os buffs novos do catálogo entram sozinhos. Os que v
 
 O jogo só escreve o nome quando o buff entra. O overlay lê esse nome uma vez e guarda o desenho do buff: nas próximas missões ele é reconhecido na hora, mesmo que vários entrem juntos. Se o nome na tela disser outra coisa, vale o nome.
 
-Quando o nome não deu para ler, o buff aparece no painel como **Sem nome**, com o número e o tempo dele, depois de alguns segundos na tela. A janela mostra o desenho e pergunta qual é: escreva o nome, clique em **Dar nome**, e dali em diante ele é reconhecido, inclusive nas próximas missões. Se for só um pedaço do cenário, clique em **Não são buffs**.
+Quando o nome não deu para ler, o buff aparece no painel como **Sem nome**, com o número e o tempo dele, depois de alguns segundos na tela. A janela mostra o desenho e pergunta qual é: escreva o nome, clique em **Dar nome**, e dali em diante ele é reconhecido, inclusive nas próximas missões. Se o painel deu esse nome a outro buff por engano, ele sai do errado e vai para o certo. Se for só um pedaço do cenário, clique em **Não são buffs**.
 
 Se o jogo mostrar o nome de um buff que não está na lista, a janela oferece esse nome para adicionar com um clique, ou para ignorar. Esses nomes, e os desenhos guardados, ficam só no seu computador.
 

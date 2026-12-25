@@ -27,9 +27,22 @@ def test_the_badge_is_kept_too_and_the_whole_drawing_replaces_it(tmp_path: Path)
 
 
 def test_a_file_from_the_loose_rule_is_dropped(tmp_path: Path) -> None:
-    """Antes do selo guardado, o nome podia ir para o ícone do lado: o que se aprendeu não vale."""
+    """O nome podia ir para o ícone do lado, e ficar: o que se aprendeu assim não vale."""
     file = tmp_path / "desenhos.npz"
-    np.savez_compressed(file, names=np.array(["Wellspring"]), looks=np.stack([scene_look("box")]).astype(np.uint8))
+    old = {"names": np.array(["Wellspring"]), "looks": np.stack([scene_look("box")]).astype(np.uint8)}
+    for fields in (old, old | {"badges": np.array([""])}):
+        np.savez_compressed(file, **fields)
+        assert LookMemory(file).recall(scene_look("box"), badge="") is None
+
+
+def test_a_drawing_under_the_wrong_name_is_forgotten(tmp_path: Path) -> None:
+    file = tmp_path / "desenhos.npz"
+    memory = LookMemory(file)
+    memory.learn("Wellspring", scene_look("box"))
+    memory.forget("Wellspring", scene_look("cross"))  # outro desenho: não é este
+    assert LookMemory(file).recall(scene_look("box"), badge="") == "Wellspring"
+    memory.forget("Wellspring", scene_look("box"))
+    assert memory.recall(scene_look("box"), badge="") is None
     assert LookMemory(file).recall(scene_look("box"), badge="") is None
 
 
