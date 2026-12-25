@@ -51,5 +51,5 @@ class TradeLookup(threading.Thread):
             if request is None:
                 return
             result = self._client.sell_offers(*request)
-            tax = self._client.trading_tax(request[0])
-            self._on_offers(replace(result, tax=tax) if tax is not None else result)
+            tax, sales = self._client.trading_tax(request[0]), self._client.sales(*request)
+            self._on_offers(replace(result, tax=tax, sales=sales))

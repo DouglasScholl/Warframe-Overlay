@@ -17,7 +17,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from config import Config, Region
@@ -254,6 +254,10 @@ class ScreenReader:
                 )
             )
         self._on_rewards(tags)
+        # Por quanto costuma sair chega logo depois, sem segurar os preços.
+        sales = [self._client.sales(item) for item, _ in found]
+        if any(sales):
+            self._on_rewards([replace(t, price=replace(t.price, sales=s)) for t, s in zip(tags, sales, strict=True)])
 
 
 class ScreenWorker(threading.Thread):

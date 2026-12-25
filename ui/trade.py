@@ -14,6 +14,7 @@ from PySide6.QtGui import QGuiApplication, QKeyEvent
 from PySide6.QtWidgets import QHBoxLayout, QListWidgetItem, QVBoxLayout, QWidget
 
 from core.market import MarketItem, MarketItems, OffersResult, SellOffer
+from core.sales import Sales
 from core.whisper import whisper
 from ui.icons import icon_pixmap
 from ui.images import ImageStore
@@ -63,12 +64,13 @@ class TradeWindow(CardWindow):
 
         self.photo = RoundPhoto(images, self.px(100))
         self.heading = self.label(name="name", wrap=True)
+        self.sales = self.label(name="aside", wrap=True)
         self.tax = self.label(name="aside")
         self.max_rank = Check("", self.k)
         words = QVBoxLayout()
         words.setSpacing(self.px(2))
         words.addStretch(1)
-        for widget in (self.heading, self.tax, self.max_rank):
+        for widget in (self.heading, self.sales, self.tax, self.max_rank):
             words.addWidget(widget)
         words.addStretch(1)
         self.item_area = QWidget()
@@ -103,7 +105,7 @@ class TradeWindow(CardWindow):
         self.offers.itemActivated.connect(self._copy)
         self.offers.itemClicked.connect(self._copy)
         self.max_rank.hide()
-        self.tax.hide()
+        self._show_facts(None, None)
         self.item_area.hide()
         self.offers.hide()
         self._set_status("Busque o item e clique no vendedor para copiar a mensagem.")
@@ -117,6 +119,9 @@ class TradeWindow(CardWindow):
     def offer_texts(self) -> list[str]:
         role = Qt.ItemDataRole.UserRole
         return [offer_line(self.offers.item(i).data(role)) for i in range(self.offers.count())]
+
+    def sales_text(self) -> str:
+        return self.sales.text() if self.sales.isVisibleTo(self) else ""
 
     def tax_text(self) -> str:
         return self.tax.text() if self.tax.isVisibleTo(self) else ""
@@ -137,7 +142,7 @@ class TradeWindow(CardWindow):
         if self._item is None or result.item != self._item or result.rank != self._rank():
             return  # resposta de uma busca anterior
         self.offers.clear()
-        self._show_tax(result.tax)
+        self._show_facts(result.sales, result.tax)
         if result.error:
             self._set_status(result.error, icon="warn")
         elif not result.offers:
@@ -222,7 +227,7 @@ class TradeWindow(CardWindow):
         if self._item is None:
             return
         self.offers.clear()
-        self._show_tax(None)
+        self._show_facts(None, None)
         self._set_status("Buscando vendedores…")
         self._fit_lists()
         self.offers_requested.emit(self._item, self._rank())
@@ -236,8 +241,11 @@ class TradeWindow(CardWindow):
         self._set_status("Mensagem copiada. Cole no chat com Ctrl+V.", text, icon="check")
         self._fit_lists()
 
-    def _show_tax(self, tax: int | None) -> None:
-        """Taxa de troca em créditos, paga por quem envia o item na troca."""
+    def _show_facts(self, sales: Sales | None, tax: int | None) -> None:
+        """Por quanto costuma sair, e a taxa em créditos que paga quem envia o item na troca."""
+        self.sales.setVisible(sales is not None)
+        if sales is not None:
+            self.sales.setText(sales.text[:1].upper() + sales.text[1:])
         self.tax.setVisible(tax is not None)
         if tax is not None:
             self.tax.setText(f"Taxa de troca: {tax:,} créditos".replace(",", "."))

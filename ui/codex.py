@@ -91,6 +91,8 @@ class _Writer:
         else:
             value = self.soft(price.error or "ninguém online vendendo", 16)
         out = self.span(where) + value
+        if price.sales:
+            out += f"<br>{self.soft(price.sales.text)}"
         if result.tax is not None:
             amount = f"{result.tax:,}".replace(",", ".")
             out += f'<br>{self.soft(f"taxa de troca {amount}")}&nbsp;{self.icon("credits", 16)}'

@@ -19,7 +19,7 @@ import threading
 import time
 import urllib.parse
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from core.drops import DropTable, Mission
@@ -763,6 +763,6 @@ class CodexLookup(threading.Thread):
             result.entry,
             result.card,
             result.error,
-            self._market.lowest_sell(item),
+            replace(self._market.lowest_sell(item), sales=self._market.sales(item)),
             self._market.trading_tax(item),
         )

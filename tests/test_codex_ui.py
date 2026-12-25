@@ -2,6 +2,7 @@ import pytest
 
 from core.codex import CardResult, CodexCard, Row, Section, Source
 from core.market import ItemPrice
+from core.sales import Sales
 from tests.test_codex import INDEX, card_for
 
 
@@ -31,7 +32,8 @@ def test_card_html_has_facts_price_parts_and_links(window) -> None:
     from ui.codex import card_html
 
     entry = INDEX.find("Nikana Prime")
-    html = card_html(CardResult(entry, card_for("Nikana Prime", "nikana_prime"), None, ItemPrice("Nikana Prime Set", 43), 6000), INDEX)
+    html = card_html(CardResult(entry, card_for("Nikana Prime", "nikana_prime"), None, ItemPrice("Nikana Prime Set", 43, sales=Sales(40, 231)), 6000), INDEX)
+    assert "costuma sair por 40, 33 por dia" in html
     assert "taxa de troca 6.000" in html
     for text in (">Nikana Prime<", "MR 12", "15.000 créditos · 12h", "Como construir", "Conjunto no Market: ", ">43<"):
         assert text in html

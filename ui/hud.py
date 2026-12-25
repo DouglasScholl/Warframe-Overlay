@@ -410,6 +410,7 @@ class PriceRow(Block):
     price: str
     title: str
     detail: str
+    usual: str = ""  # por quanto costuma sair
     gap: float = 0
 
     SIZE = 74
@@ -422,8 +423,10 @@ class PriceRow(Block):
         circle = QRectF(box.left(), box.top() + 2 * k, size, size)
         draw_price(p, circle, self.price, k, best=True, px=30 if len(self.price) < 4 else 23)
         x, room = circle.right() + 16 * k, box.width() - size - 16 * k
-        draw_runs(p, [fit(Run(self.title, 21), room, k)], x, circle.center().y() - 1 * k, k)
-        draw_runs(p, [fit(Run(self.detail, 15, BODY, MIST), room, k)], x, circle.center().y() + 21 * k, k)
+        y = circle.center().y() - (12 if self.usual else 1) * k
+        draw_runs(p, [fit(Run(self.title, 21), room, k)], x, y, k)
+        for i, line in enumerate(filter(None, (self.detail, self.usual))):
+            draw_runs(p, [fit(Run(line, 15, BODY, MIST), room, k)], x, y + (22 + 20 * i) * k, k)
 
     def plain(self) -> str:
-        return f"{self.title} · {self.price}p"
+        return " · ".join(filter(None, (self.title, f"{self.price}p", self.usual)))

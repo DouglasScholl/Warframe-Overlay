@@ -16,6 +16,7 @@ from core.game_window import Rect
 from core.market import ItemPrice, MarketItem, parse_items
 from core.ocr import Preprocess, TextLine
 from core.riven_data import parse_riven_data
+from core.sales import Sales
 from core.screens import (
     HEADER_REGION,
     REWARD_NAMES_REGION,
@@ -102,10 +103,14 @@ class FakeEngine:
 class FakeClient:
     def __init__(self) -> None:
         self.asked: list[str] = []
+        self.typical: dict[str, Sales] = {}
 
     def lowest_sell(self, item: MarketItem) -> ItemPrice:
         self.asked.append(item.slug)
         return ItemPrice(item.name, 7)
+
+    def sales(self, item: MarketItem, rank: int | None = None) -> Sales | None:
+        return self.typical.get(item.slug)
 
 
 class Harness:
@@ -251,6 +256,18 @@ def test_reward_screen_prices_every_reward_under_its_column() -> None:
     # Centro de cada nome no print real: 447, 629, 810 e 992 px de 1439.
     assert [round(t.x * 1439) for t in tags] == pytest.approx([447, 629, 810, 992], abs=6)
     assert all(t.y == 0.5 for t in tags)
+
+
+def test_reward_prices_come_first_and_the_typical_price_right_after() -> None:
+    h = Harness()
+    h.engine.header = "VOID FISSURE/REWARDS"
+    h.engine.lines = ocr("ocr_rewards_print4_region.json")
+    h.client.typical = {"paris_prime_string": Sales(12, 70)}
+    h.tick()
+    first, second = h.rewards
+    assert [tag.price.lowest_sell for tag in first] == [7, 7, 7, 7]
+    assert [tag.price.sales for tag in first] == [None] * 4  # não espera as estatísticas
+    assert [tag.price.sales for tag in second] == [None, None, None, Sales(12, 70)]
 
 
 def test_reward_prices_stay_until_the_screen_leaves() -> None:

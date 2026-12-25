@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QPushButton, QWidget
 from core.buffs import BuffView
 from core.game_window import Rect
 from core.market import ItemPrice
+from core.sales import Sales
 from core.screens import RewardTag
 from ui import hud, theme
 from ui.images import ImageStore
@@ -161,3 +162,13 @@ def test_mission_window_filters_chooses_and_clears(qapp) -> None:
     assert window.isVisible() and "Não está na lista" in window.status.text()
     window.clear_button.click()
     assert chosen == ["Hydron (Sedna)", "Mariana (Earth)", ""]
+
+
+def test_price_panel_says_the_lowest_offer_and_what_people_pay(qapp) -> None:
+    panel = OverlayWindow().market
+    panel.update_price(ItemPrice("Ash Prime Systems Blueprint", 14))
+    assert panel.text().endswith("Ash Prime Systems Blueprint · 14p")
+    panel.update_price(ItemPrice("Ash Prime Systems Blueprint", 14, sales=Sales(11, 231)))
+    assert "14p · costuma sair por 11, 33 por dia" in panel.text()
+    panel.update_price(ItemPrice("Ash Prime Systems Blueprint", None, sales=Sales(11, 231)))
+    assert "sem vendedor online" in panel.text() and "costuma sair por 11" in panel.text()

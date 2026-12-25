@@ -197,12 +197,15 @@ class MarketPanel(Panel):
     def update_price(self, price: ItemPrice | None) -> None:
         if price is None:
             self.clear()
-        elif price.lowest_sell is not None and not price.error:
-            self.set_blocks([PriceRow(str(price.lowest_sell), price.item_name, "menor preço online, em platina")])
+            return
+        usual = price.sales.text if price.sales else ""
+        if price.lowest_sell is not None and not price.error:
+            self.set_blocks([PriceRow(str(price.lowest_sell), price.item_name, "menor preço online, em platina", usual)])
         elif price.error:
             self.set_blocks([Heading(price.item_name), Note(price.error)])
         else:
-            self.set_blocks([Heading(price.item_name), Note("sem vendedor online", warns=False)])
+            notes = [Note(text, warns=False) for text in ("sem vendedor online", usual) if text]
+            self.set_blocks([Heading(price.item_name), *notes])
 
 
 # --- recursos do mapa ---

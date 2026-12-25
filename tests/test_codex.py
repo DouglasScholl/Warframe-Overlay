@@ -20,6 +20,7 @@ from core.codex import (
 from core.drops import parse_mission_rewards
 from core.http import HttpError
 from core.market import ItemPrice, MarketItem, MarketItems, MarketItemsResult
+from core.sales import Sales
 
 # Respostas reais (2026-11-15): recorte do índice de api.warframestat.us/items,
 # fichas de /items/search (sem os campos de dano e patchlogs), recorte do
@@ -199,6 +200,9 @@ class FakeMarket:
     def trading_tax(self, item: MarketItem) -> int | None:
         return 6000
 
+    def sales(self, item: MarketItem, rank: int | None = None) -> Sales | None:
+        return Sales(40, 231)
+
 
 def test_lookup_adds_market_price_and_answers_latest_request(tmp_path: Path) -> None:
     nikana_url = "https://api.warframestat.us/items/search/Nikana%20Prime?language=en"
@@ -219,5 +223,5 @@ def test_lookup_adds_market_price_and_answers_latest_request(tmp_path: Path) -> 
     assert done.wait(5)
     lookup.stop()
     lookup.join(5)
-    assert prepared and results[0].price == ItemPrice("Nikana Prime Set", 42)
+    assert prepared and results[0].price == ItemPrice("Nikana Prime Set", 42, sales=Sales(40, 231))
     assert results[0].tax == 6000
