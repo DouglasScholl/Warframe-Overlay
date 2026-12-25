@@ -202,11 +202,13 @@ Nos buffs, a caixa só diz onde olhar, e não precisa ser justa: o overlay mede 
 <details>
 <summary><b>Cadastrar buffs</b></summary>
 
-O painel mostra os buffs cadastrados na janela **Meus buffs** (menu da bandeja). Ela já vem com o catálogo do overlay, cerca de 1.000 buffs: arcanos, mods, habilidades, passivas, status, evoluções Incarnon, bônus de companheiros, Focus e decretos de Duviri. Cada um traz o atributo que aumenta ou, quando não aumenta nada, uma descrição curta do que está causando.
+O painel dá nome aos buffs cadastrados na janela **Meus buffs** (menu da bandeja). Ela já vem com o catálogo do overlay, cerca de 1.000 buffs: arcanos, mods, habilidades, passivas, status, evoluções Incarnon, bônus de companheiros, Focus e decretos de Duviri. Cada um traz o atributo que aumenta ou, quando não aumenta nada, uma descrição curta do que está causando.
 
 Quando o overlay atualiza, os buffs novos do catálogo entram sozinhos. Os que você removeu não voltam, a menos que você clique em **Trazer do catálogo**. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. A busca procura pelo nome e pelo que o buff faz. Só aparece na cor de alerta, além do que está acabando, o que estiver marcado como debuff.
 
 O jogo só escreve o nome quando o buff entra. O overlay lê esse nome uma vez e guarda o desenho do buff: nas próximas missões ele é reconhecido na hora, mesmo que vários entrem juntos. Se o nome na tela disser outra coisa, vale o nome.
+
+Quando o nome não deu para ler, o buff aparece no painel como **Sem nome**, com o número e o tempo dele, depois de alguns segundos na tela. A janela mostra o desenho e pergunta qual é: escreva o nome, clique em **Dar nome**, e dali em diante ele é reconhecido, inclusive nas próximas missões. Se for só um pedaço do cenário, clique em **Não são buffs**.
 
 Se o jogo mostrar o nome de um buff que não está na lista, a janela oferece esse nome para adicionar com um clique, ou para ignorar. Esses nomes, e os desenhos guardados, ficam só no seu computador.
 
@@ -261,6 +263,8 @@ Ainda não. A leitura depende dos nomes em inglês. O overlay em si é em portug
 <summary><b>Um buff saiu errado ou não apareceu</b></summary>
 
 Com muitos buffs, o jogo abre uma segunda linha, que cai em cima dos buffs do companheiro e cobre os números. Aperte **Z** no jogo (atalho padrão de *Show Player List*) para esconder a lista do esquadrão: o companheiro some junto, e a leitura fica livre.
+
+Se ele aparece como **Sem nome**, abra **Meus buffs** e diga qual é: uma vez basta.
 
 Se não for isso, use **Salvar diagnóstico** no menu da bandeja durante a missão. Ele grava só a área dos buffs, sem os nomes do esquadrão, e o que o leitor viu. Depois, [abra uma issue](../../issues/new) contando qual era o buff. As issues são públicas: confira a imagem antes de anexar.
 

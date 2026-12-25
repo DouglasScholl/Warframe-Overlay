@@ -1,9 +1,10 @@
 """Janela "Meus buffs": cadastro dos buffs que o painel pode mostrar.
 
 Uma linha por buff: nome (como o jogo escreve), o atributo que ele aumenta ou o que
-ele faz, bônus por stack e se é buff ou debuff. O painel só mostra buffs cadastrados aqui: o
+ele faz, bônus por stack e se é buff ou debuff. O painel só dá nome aos cadastrados aqui: o
 nome lido na tela é comparado com esta lista, tolerando erros do OCR. Os nomes que o
-jogo mostrou e que não estão aqui aparecem no alto, prontos para adicionar.
+jogo mostrou e que não estão aqui aparecem no alto, prontos para adicionar. Os desenhos
+que ninguém reconheceu também: o jogador diz o nome uma vez, e o leitor passa a saber.
 """
 
 from __future__ import annotations
@@ -12,26 +13,35 @@ import unicodedata
 from collections.abc import Callable
 from pathlib import Path
 
+import numpy as np
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QImage, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCompleter,
     QGridLayout,
     QHBoxLayout,
     QHeaderView,
+    QLineEdit,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
+    QVBoxLayout,
     QWidget,
 )
 
 from core.buff_catalog import load_catalog, merge, note_edition, with_limits
+from core.buff_look import SLACK_X, SLACK_Y
 from core.buffs import EFFECTS_FILE, Effect, Registry, read_effects_table, save_effects
+from core.nameless import NAMELESS_FILE, Nameless, NamelessBuffs
 from core.unknown_buffs import UNKNOWN_FILE, UnknownBuffs
+from ui.theme import LIGHT, suggestions_style
 from ui.window import CardWindow, Pick, SearchField
 
-WIDTH = 900
+WIDTH, TABLE_HEIGHT = 900, 400
 KINDS = ("automático", "buff", "debuff")
 STRANGERS_PER_ROW, MAX_STRANGERS = 3, 6
+MAX_NAMELESS = 3  # desenhos de cada vez: uma linha para cada um
 LONG_NAME = 26  # letras; mais que isso não cabe em três cápsulas por linha
 
 
@@ -39,6 +49,57 @@ def folded(text: str) -> str:
     """Para a busca: sem maiúsculas, acentos nem apóstrofos ("Cat's Eye" -> "cats eye")."""
     plain = unicodedata.normalize("NFKD", text.casefold())
     return "".join(c for c in plain if not unicodedata.combining(c) and c not in "'’")
+
+
+def look_image(look: np.ndarray) -> QImage:
+    """O desenho guardado, sem a margem, em branco sobre nada."""
+    look = look[SLACK_Y:-SLACK_Y, SLACK_X:-SLACK_X]
+    height, width = look.shape
+    color = QColor(LIGHT)
+    pixels = np.empty((height, width, 4), np.uint8)
+    pixels[:, :, :3] = color.red(), color.green(), color.blue()
+    pixels[:, :, 3] = np.clip(look * (255 / max(1.0, look.max())), 0, 255)
+    return QImage(pixels.data, width, height, 4 * width, QImage.Format.Format_RGBA8888).copy()
+
+
+class NamelessRow(QWidget):
+    """Um desenho sem nome: a figura, o que estava escrito nela e o campo para dizer qual é."""
+
+    def __init__(
+        self, one: Nameless, names: list[str], window: CardWindow, on_name: Callable[[Nameless, str], None]
+    ) -> None:
+        super().__init__()
+        self.id = one.id
+        self._one, self._on_name = one, on_name
+        line = QHBoxLayout(self)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.setSpacing(window.px(12))
+        picture = window.label()
+        picture.setPixmap(QPixmap.fromImage(look_image(one.look)).scaledToHeight(
+            window.px(52), Qt.TransformationMode.SmoothTransformation
+        ))
+        line.addWidget(picture)
+        written = [f"{text} {where}" for text, where in ((one.badge, "em cima"), (one.value, "embaixo")) if text]
+        self.note = window.label("Estava com " + " e ".join(written), "hint")
+        line.addWidget(self.note, 1)
+        self.field = QLineEdit()
+        self.field.setPlaceholderText("Nome do buff")
+        self.field.setFixedWidth(window.px(320))
+        self._suggestions = QCompleter(names, self.field)
+        self._suggestions.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        self._suggestions.setFilterMode(Qt.MatchFlag.MatchContains)
+        self._suggestions.popup().setStyleSheet(suggestions_style(window.k))
+        self.field.setCompleter(self._suggestions)
+        self.field.returnPressed.connect(self._entered)
+        line.addWidget(self.field)
+        line.addWidget(window.button("Dar nome", self.give))
+
+    def _entered(self) -> None:
+        if not self._suggestions.popup().isVisible():  # com a lista aberta, Enter escolhe nela
+            self.give()
+
+    def give(self) -> None:
+        self._on_name(self._one, self.field.text().strip())
 
 
 class BuffEditorWindow(CardWindow):
@@ -50,15 +111,19 @@ class BuffEditorWindow(CardWindow):
         self._on_saved = on_saved
         self._summary = ""  # quantos buffs há, para quando a busca está vazia
         self._stranger_buttons: list[QPushButton] = []
+        self._nameless_rows: list[NamelessRow] = []
 
         self.body.addWidget(self.label(
-            "O painel só mostra o que está nesta lista. Escreva o nome como no jogo; pequenos erros de "
+            "O painel dá nome ao que está nesta lista. Escreva o nome como no jogo; pequenos erros de "
             "leitura são tolerados. O valor por stack (ex.: 2%) é multiplicado pelos stacks do jogo.",
             "hint", wrap=True,
         ))
         self._unknown = UnknownBuffs(folder / UNKNOWN_FILE)
         self.strangers = self._strangers_section()
         self.body.addWidget(self.strangers)
+        self._drawings = NamelessBuffs(folder / NAMELESS_FILE)
+        self.nameless = self._nameless_section()
+        self.body.addWidget(self.nameless)
         self.search = SearchField("Nome do buff ou o que ele faz", self.k)
         self.search.textChanged.connect(self._filter)
         self.body.addWidget(self.search)
@@ -77,7 +142,7 @@ class BuffEditorWindow(CardWindow):
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.table.setFixedHeight(self.px(400))
+        self.table.setFixedHeight(self.px(TABLE_HEIGHT))
         self.body.addWidget(self.table)
 
         self.status = self.label(name="hint", wrap=True)
@@ -148,6 +213,82 @@ class BuffEditorWindow(CardWindow):
         self._unknown.ignore([button.toolTip() for button in self._stranger_buttons])
         self._show_strangers()
 
+    # --- sem nome ---
+
+    def _nameless_section(self) -> QWidget:
+        """Desenhos que ninguém reconheceu. Some quando não há nenhum."""
+        section = QWidget()
+        column = self._nameless_column = QVBoxLayout(section)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(self.px(2))
+        top = QHBoxLayout()
+        self._nameless_note = self.label(name="hint")
+        top.addWidget(self._nameless_note, 1)
+        ignore = self.button("Não são buffs", self.ignore_nameless)
+        ignore.setToolTip("O painel deixa de mostrar estes desenhos, e eles não aparecem mais aqui")
+        top.addWidget(ignore)
+        column.addLayout(top)
+        return section
+
+    def nameless_rows(self) -> list[NamelessRow]:
+        return self._nameless_rows
+
+    def _show_nameless(self) -> None:
+        for row in self._nameless_rows:
+            self._nameless_column.removeWidget(row)
+            row.hide()
+            row.deleteLater()
+        waiting = self._drawings.waiting()
+        registered = self.rows() if waiting else []
+        names = self._unknown.names(Registry(registered)) + sorted(name for name, _ in registered)
+        self._nameless_rows = [NamelessRow(one, names, self, self.name_drawing) for one in waiting[:MAX_NAMELESS]]
+        for row in self._nameless_rows:
+            self._nameless_column.addWidget(row)
+        more = len(waiting) - len(self._nameless_rows)
+        self._nameless_note.setText(
+            "Estes apareceram sem nome no jogo. Quais são?" + (f" Depois destes há mais {more}." if more > 0 else "")
+        )
+        self.nameless.setVisible(bool(waiting))
+        # A tabela cede o lugar: a janela não cresce, e o Salvar não sai das telas baixas.
+        self._nameless_column.activate()
+        taken = self._nameless_column.sizeHint().height() + self.body.spacing() if waiting else 0
+        self.table.setFixedHeight(self.px(TABLE_HEIGHT) - taken)
+        if self.isVisible():
+            self.refit()
+
+    def name_drawing(self, one: Nameless, text: str) -> None:
+        """O jogador disse qual é. Vale na hora, sem mexer no que ele estava editando na tabela."""
+        if not text:
+            self.status.setText("Escreva o nome do buff primeiro.")
+            return
+        found = Registry(self.rows()).match(text)
+        name, effect = found or (text, Effect())
+        path = self._folder / EFFECTS_FILE
+        saved = read_effects_table(path)
+        if all(other != name for other, _ in saved):
+            try:
+                save_effects(path, [*saved, (name, effect)])
+            except OSError as exc:
+                self.status.setText(f"Não foi possível salvar ({exc}).")
+                return
+        if found is None:
+            row = self.table.rowCount()
+            self.table.insertRow(row)
+            self._fill(row, name, effect)
+        self._drawings.give(one.id, name)
+        self._on_saved()
+        self._show_strangers()
+        self._show_nameless()
+        self._filter(self.search.text())
+        self.status.setText(
+            f"Pronto: esse é {name}." if found else f"Pronto: esse é {name}, que entrou no fim da lista."
+        )
+
+    def ignore_nameless(self) -> None:
+        self._drawings.ignore([row.id for row in self._nameless_rows])
+        self._on_saved()
+        self._show_nameless()
+
     # --- busca ---
 
     def _filter(self, text: str) -> None:
@@ -184,6 +325,7 @@ class BuffEditorWindow(CardWindow):
             else f"{len(rows)} buffs cadastrados." + (f" O catálogo tem mais {missing}." if missing else "")
         )
         self._show_strangers()
+        self._show_nameless()
         self._filter(self.search.text())
 
     def _fill(self, row: int, name: str, effect: Effect) -> None:

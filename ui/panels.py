@@ -492,7 +492,7 @@ class BuffPanel(Panel):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self._longest: dict[str, float] = {}  # maior tempo visto de cada buff: o anel cheio
+        self._longest: dict[tuple[str, int], float] = {}  # maior tempo visto de cada buff: o anel cheio
         self._rows: list[Block] = []
         self._unnamed = 0
 
@@ -501,12 +501,14 @@ class BuffPanel(Panel):
         seconds = seconds_of(buff.duration)
         if seconds is None:
             return 1.0  # sem prazo
-        longest = self._longest[buff.name] = max(seconds, self._longest.get(buff.name, 0.1))
+        key = buff.name, buff.nameless
+        longest = self._longest[key] = max(seconds, self._longest.get(key, 0.1))
         return seconds / longest
 
     @Slot(list)
     def update_buffs(self, buffs: list[BuffView]) -> None:
-        self._longest = {name: s for name, s in self._longest.items() if any(b.name == name and b.active for b in buffs)}
+        active = {(buff.name, buff.nameless) for buff in buffs if buff.active}
+        self._longest = {key: seconds for key, seconds in self._longest.items() if key in active}
         rows = [buff_row(buff, self._fraction(buff) if buff.active else 0) for buff in buffs]
         for row in rows:
             row.pitch = max(38, min(row.pitch, BUFF_ROOM / len(rows)))

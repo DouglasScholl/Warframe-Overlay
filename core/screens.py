@@ -38,6 +38,7 @@ from core.calibration_preview import CalibrationFrame, Preview, make_frame, prev
 from core.game_window import Rect
 from core.hover import HoverReader, Point
 from core.market import ItemPrice, MarketClient, MarketItems
+from core.nameless import NAMELESS_FILE, NamelessBuffs
 from core.ocr import LineReader, OcrEngine, OcrSetupError, RegionGrabber, TextLine, preprocess
 from core.riven import RivenCard, RivenError, RivenGrade, evaluate
 from core.riven_card import parse_cards
@@ -467,6 +468,7 @@ class ScreenWorker(threading.Thread):
                 on_unknown=UnknownBuffs(self._buff_folder / UNKNOWN_FILE).saw,
                 memory=LookMemory(self._buff_folder / MEMORY_FILE),
                 save_lost=sample_saver(self._buff_folder / "nomes_perdidos"),
+                nameless=NamelessBuffs(self._buff_folder / NAMELESS_FILE),
             )
         reader = ScreenReader(
             self._config, grabber, engine, self._locate, self._cursor,

@@ -180,7 +180,7 @@ def _buffs(f: Facts) -> Item:
         return item(Level.OK, f"Nenhum agora. O último foi visto há {_span(state.buffs_ago)}.")
     if not state.named:
         level = Level.PROBLEM if state.unnamed else Level.WAIT
-        fix = "O jogo escreve o nome quando o buff começa. Se não bastar, cadastre em Meus buffs."
+        fix = "O jogo escreve o nome quando o buff começa. Se não bastar, diga qual é em Meus buffs."
         return item(level, f"{state.icons} na tela, ainda sem nome.", fix, "buffs")
     return item(Level.OK, f"{state.icons} na tela, {state.named} com nome.")
 

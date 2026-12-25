@@ -38,7 +38,8 @@ def badge_kind(badge: str) -> str:
     return re.sub(r"[\d.,]", "", badge) or "n" if badge else ""
 
 
-def _is_same(known: np.ndarray, known_kind: str, look: np.ndarray, kind: str) -> bool:
+def same_drawing(known: np.ndarray, known_kind: str, look: np.ndarray, kind: str) -> bool:
+    """O desenho visto é o guardado? kind: tipo do selo que tapa parte de cada um."""
     if not known_kind and not kind:
         return likeness(known, look) >= LEARNED
     if known_kind and kind and known_kind != kind:
@@ -71,9 +72,20 @@ class LookMemory:
         if name in self._looks:
             known, known_kind = self._looks[name]
             whole = known_kind and not kind  # agora dá para ver o desenho inteiro
-            if not whole and _is_same(known, known_kind, look, kind):
+            if not whole and same_drawing(known, known_kind, look, kind):
                 return
         self._looks[name] = look, kind
+        self._save(name)
+
+    def give(self, name: str, look: np.ndarray, badge: str = "") -> None:
+        """O jogador disse de quem é este desenho: vale mais que o que se achava dele."""
+        kind = badge_kind(badge)
+        self._looks = {
+            other: known for other, known in self._looks.items() if not same_drawing(*known, look, kind)
+        } | {name: (look, kind)}
+        self._save(name)
+
+    def _save(self, name: str) -> None:
         if self._path is None:
             return
         body = io.BytesIO()
@@ -88,5 +100,5 @@ class LookMemory:
     def recall(self, look: np.ndarray, badge: str) -> str | None:
         """De quem é este desenho; None = ninguém, ou mais de um (só o nome na tela resolve)."""
         kind = badge_kind(badge)
-        names = [name for name, (known, known_kind) in self._looks.items() if _is_same(known, known_kind, look, kind)]
+        names = [name for name, (known, known_kind) in self._looks.items() if same_drawing(known, known_kind, look, kind)]
         return names[0] if len(names) == 1 else None

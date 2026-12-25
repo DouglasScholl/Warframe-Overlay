@@ -18,6 +18,7 @@ from core.buff_icons import IconBank, reference_print
 from core.buff_look import SAME, likeness, portrait
 from core.buff_memory import LookMemory
 from core.game_window import Rect
+from core.nameless import NamelessBuffs
 from tests.hud_scene import WIDTH, Y, Engine, Scene, blank, shape_of
 
 GAME = Rect(0, 0, 1440, 900)
@@ -48,17 +49,19 @@ REGISTRY = Registry([
 
 class Harness:
     def __init__(
-        self, registry: Registry | None = None, icons: IconBank | None = None, memory: LookMemory | None = None
+        self, registry: Registry | None = None, icons: IconBank | None = None, memory: LookMemory | None = None,
+        nameless: NamelessBuffs | None = None,
     ) -> None:
         self.now = 0.0
         self.grabber, self.engine = FakeGrabber(), Engine()
         self.shown: list[list[BuffView]] = []
         self.unknown: list[str] = []
         self.lost: list[str] = []
+        self.unnamed: list[int] = []
         self.reader = BuffReader(
             self.grabber, self.engine, registry or REGISTRY, self.shown.append,
             clock=lambda: self.now, icons=icons or IconBank([], np.zeros((0, 576), np.float32)),
-            on_unknown=self.unknown.append, memory=memory,
+            on_unknown=self.unknown.append, memory=memory, nameless=nameless, on_unnamed=self.unnamed.append,
             save_lost=lambda name, row, strip: self.lost.append(name),
         )
 

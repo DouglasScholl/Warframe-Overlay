@@ -38,6 +38,7 @@ from core.buff_search import Sight, look, search
 from core.calibration import BuffLayout
 from core.game_window import Rect
 from core.hud_color import ColorLearner, drawing_color
+from core.nameless import NamelessBuffs
 from core.ocr import LineReader, RegionGrabber, TextLine
 from core.buff_icons import IconBank, hud_print, load_bank
 from core.screen import ChangeDetector, Image
@@ -74,6 +75,7 @@ MISSES_TO_END = 6  # leituras seguidas sem o ícone até o buff contar como acab
 KEEP_ENDED = 10.0  # s: o que acabou e não foi renovado até aqui sai da lista
 SAME_WORD = 0.6  # semelhança mínima de cada palavra do nome: "Shared" (0,46) não é "Tripled"
 SHORT_NAME = 6  # letras: abaixo disso o nome lido tem de ser quase igual
+NO_NAME = "Sem nome"  # no painel, o buff que ninguém reconheceu
 EFFECTS_FILE = "efeitos.json"
 MAX_SAMPLES = 40
 _NAME = re.compile(r"^[A-Za-z][A-Za-z'’ -]{2,40}$")
@@ -97,6 +99,7 @@ class BuffView:
     amount: str = ""
     debuff: bool = False
     active: bool = True  # False: acabou; fica na lista, em cinza, por KEEP_ENDED segundos
+    nameless: int = 0  # qual dos buffs sem nome é este; 0 = tem nome
 
 
 def _rescale(lines: list[TextLine], scale: float) -> list[TextLine]:
@@ -546,6 +549,8 @@ class BuffReader:
     on_unnamed recebe quantos buffs estão na tela sem que nenhum tenha sido reconhecido;
     0 = nenhum, ou já há algum com nome.
     on_unknown recebe o nome lido que não está no cadastro, a cada leitura.
+    nameless: onde anotar os desenhos que ninguém reconheceu, que também vão para o painel,
+    sem nome; None = ficam de fora.
     """
 
     def __init__(
@@ -563,8 +568,13 @@ class BuffReader:
         on_unknown: Callable[[str], None] = lambda name: None,
         memory: LookMemory | None = None,
         save_lost: Callable[[str, Image, Image], None] = lambda name, row, strip: None,
+        nameless: NamelessBuffs | None = None,
     ) -> None:
         self._memory = LookMemory() if memory is None else memory
+        self._nameless_store = nameless
+        self._nameless: list[_Tracked] = []  # na tela há mais que o tempo de um nome, e sem dono
+        self._nameless_count = 0
+        self._learn_given()
         self._save_lost = save_lost
         self._lost: set[str] = set()  # nomes desta missão que já deixaram amostra
         self._on_unknown = on_unknown
@@ -607,6 +617,7 @@ class BuffReader:
     def clear(self) -> None:
         """Missão nova, volta para a nave ou jogo fechado: lista vazia."""
         self._tracked = []
+        self._nameless = []
         self._icons = []
         self._lost = set()
         self._detector.forget("buffs")
@@ -622,6 +633,9 @@ class BuffReader:
     def reload(self, registry: Registry) -> None:
         """Cadastro editado na janela "Meus buffs": nomes e atributos novos valem na hora."""
         self.registry = registry
+        self._learn_given()
+        # Recomeça na próxima leitura, sem os que ele disse que não são buffs.
+        self._nameless, self._unnamed = [], None
         kept, renamed = [], {}
         for item in self._tracked:
             found = registry.match(item.name)
@@ -654,13 +668,15 @@ class BuffReader:
             self._learn_color(sight.image, sight.scale, sight.reading)
             self._read_row(sight.reading, now)
             self._read_name(sight.image, sight.scale, sight.reading, now)
+            self._follow_nameless(now)
             named = sum(icon.owner is not None for icon in self._icons)
             self.seen = Seen(self.seen.at, sight.read, min(named, sight.read))
         if self.seen.icons:
             self.seen = replace(self.seen, at=now)
         self._publish(self._views(self._clock()))  # ler a tela leva uns 0,3 s, e o jogo não esperou
         if sight is not None:
-            self._watch_unnamed(sight.read, now)
+            ignored = sum(not item.active and not item.misses for item in self._nameless)
+            self._watch_unnamed(max(0, sight.read - ignored), now)
 
     def _look(self, game: Rect, layout: BuffLayout, image: Image, now: float) -> Sight:
         """Lê a fileira; se o tamanho do HUD não estiver confirmado, procura de tempos em tempos."""
@@ -745,6 +761,8 @@ class BuffReader:
                     item.look, item.odd = icon.look, 0  # acompanha mudanças pequenas do desenho
                 if item.teach and same >= CLEAN_LOOK:
                     self._memory.learn(item.name, icon.look, icon.badge)  # visto igual duas vezes: não é cenário
+                    if self._nameless_store is not None:
+                        self._nameless_store.forget(icon.look, icon.badge)
                     item.teach = False
             if not icon.silent:
                 item.x = icon.x
@@ -763,7 +781,7 @@ class BuffReader:
                 item.active, item.ended = False, now
 
     @staticmethod
-    def _unnamed_likeness(old: _Icon, new: _Icon) -> float:
+    def _unnamed_likeness(old: _Icon | _Tracked, new: _Icon) -> float:
         """Sem desenho (debuff), só o lugar diz se é o mesmo."""
         if old.look is None and new.look is None:
             return 1.0 if abs(old.x - new.x) <= POSITION_TOLERANCE else 0.0
@@ -1033,17 +1051,70 @@ class BuffReader:
         other, score, margin = self._identify(icon.print)
         return other is not None and other != name and _is_certain(score, margin)
 
+    def _learn_given(self) -> None:
+        """Nomes que o jogador deu a desenhos na janela Meus buffs."""
+        for one in self._nameless_store.collect() if self._nameless_store is not None else []:
+            self._memory.give(one.name, one.look, one.badge)
+
+    def _follow_nameless(self, now: float) -> None:
+        """Acompanha os ícones que ficaram na tela mais que o tempo de um nome sem ninguém os
+        reconhecer. Continuam sem dono: o nome, a imagem do WFCD e a memória ainda podem levá-los."""
+        if self._nameless_store is None:
+            return
+        free = [icon for icon in self._icons if icon.owner is None]
+        pairs = [
+            (score + NEAR_BONUS * (abs(icon.x - item.x) <= POSITION_TOLERANCE), n, index)
+            for n, icon in enumerate(free)
+            for index, item in enumerate(self._nameless)
+            if (score := self._unnamed_likeness(item, icon)) >= SAME
+        ]
+        place: dict[int, int] = {}  # sem nome -> ícone
+        for _, n, index in sorted(pairs, reverse=True):
+            if index not in place and n not in place.values():
+                place[index] = n
+        for index, item in enumerate(self._nameless):
+            if index not in place:
+                item.misses += 1
+                continue
+            icon = free[place[index]]
+            if item.teach and self._unnamed_likeness(item, icon) >= CLEAN_LOOK:
+                # Visto igual duas vezes: não é cenário. Pode ir para a janela.
+                self._nameless_store.saw(icon.look, icon.badge, icon.value or item.value)
+                item.teach = False
+            item.look, item.x, item.misses = icon.look, icon.x, 0
+            item.observe(icon.value, icon.badge, now)
+        named = [icon for icon in self._icons if icon.owner is not None]
+        self._nameless = [
+            item for item in self._nameless
+            if not item.misses or item.misses < MISSES_TO_END and (item.remaining(now) or 1) > 0
+            and all(self._unnamed_likeness(item, icon) < SAME for icon in named)  # ganhou nome
+        ]
+        for n, icon in enumerate(free):
+            if n in place.values() or not icon.value or now - icon.since < NAME_LIFE:
+                continue
+            self._nameless_count += 1
+            item = _Tracked(str(self._nameless_count), Effect(), icon.look, icon.x)
+            # Sem desenho em ciano (debuff) não há o que guardar, mas ele está na tela do mesmo jeito.
+            item.active = icon.look is None or not self._nameless_store.is_ignored(icon.look, icon.badge)
+            item.teach = item.active and icon.look is not None
+            item.observe(icon.value, icon.badge, now)
+            self._nameless.append(item)
+
+    @staticmethod
+    def _value(item: _Tracked, now: float) -> str:
+        left = item.remaining(now)  # conta regressiva do relógio
+        return f"{left:.1f}".replace(".", ",") if left is not None and left > 0 else item.value
+
     def _views(self, now: float = 0.0) -> list[BuffView]:
         views = []
         for item in self._tracked:
             if not item.active and now - item.ended >= KEEP_ENDED:
                 continue  # acabou faz tempo; o desenho fica guardado, para ele poder voltar
-            value = item.value
-            left = item.remaining(now)
-            if left is not None and left > 0:
-                value = f"{left:.1f}".replace(".", ",")  # conta regressiva do relógio
-            views.append(describe(item.name, item.effect, value, item.badge, False, item.active))
-        return views
+            views.append(describe(item.name, item.effect, self._value(item, now), item.badge, False, item.active))
+        return views + [
+            replace(describe(NO_NAME, item.effect, self._value(item, now), item.badge, False), nameless=int(item.name))
+            for item in self._nameless if item.active
+        ]
 
     def _publish(self, views: list[BuffView]) -> None:
         if views != (self._shown or []):
