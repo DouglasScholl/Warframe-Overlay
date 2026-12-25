@@ -374,3 +374,12 @@ def test_buffs_are_only_read_in_a_mission() -> None:
     h.reader.in_mission = True
     h.tick()
     assert h.reader.buffs.steps == 2
+
+
+def test_time_without_the_game_does_not_count_as_stuck() -> None:
+    h = Harness()
+    h.tick()
+    assert h.reader.read_at == h.now
+    h.game = None  # minimizado por um bom tempo
+    h.tick(1800)
+    assert h.reader.read_at is None

@@ -21,7 +21,7 @@ import logging
 import re
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -448,6 +448,15 @@ def _center_y(line: TextLine) -> float:
     return line.box.top + line.box.height / 2
 
 
+@dataclass(frozen=True)
+class Seen:
+    """O que o leitor viu por último na fileira. at: última vez com algum ícone; None = nunca."""
+
+    at: float | None = None
+    icons: int = 0
+    named: int = 0
+
+
 class BuffReader:
     """Um passo por chamada de step(). Sem thread própria (testável).
 
@@ -479,6 +488,7 @@ class BuffReader:
         self._searched_at = float("-inf")
         self._on_unnamed = on_unnamed
         self._told_unnamed = 0  # o que on_unnamed recebeu por último
+        self.seen = Seen()
         self._unnamed: tuple[float, float] | None = None  # desde quando, e até quando, só há buffs sem nome
         self._grabber = grabber
         # Impressões dos ícones do WFCD (arcanos e habilidades); None = as do programa.
@@ -525,6 +535,7 @@ class BuffReader:
         self._detector.forget("buffs")
         self._name_at = float("-inf")
         self._unnamed = None
+        self.seen = Seen()
         self._publish([])
         self._tell_unnamed(0)
 
@@ -566,6 +577,10 @@ class BuffReader:
             self._learn_color(sight.image, sight.scale, sight.reading)
             self._read_row(sight.reading.slots, now)
             self._read_name(sight.image, sight.scale, sight.reading, now)
+            named = sum(owner is not None for owner in self._owners)
+            self.seen = Seen(self.seen.at, sight.read, min(named, sight.read))
+        if self.seen.icons:
+            self.seen = replace(self.seen, at=now)
         self._publish(self._views(now))
         if sight is not None:
             self._watch_unnamed(sight.read, now)
@@ -602,6 +617,11 @@ class BuffReader:
             self._tell_unnamed(0)
         elif read and now - self._unnamed[0] >= UNNAMED_AFTER:
             self._tell_unnamed(read)
+
+    @property
+    def unnamed(self) -> bool:
+        """Há ícones na tela há um tempo e nenhum tem nome."""
+        return self._told_unnamed > 0
 
     def _tell_unnamed(self, count: int) -> None:
         if count != self._told_unnamed:

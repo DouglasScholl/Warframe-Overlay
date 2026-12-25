@@ -25,13 +25,14 @@ from pathlib import Path
 from core.drops import DropTable, Mission
 from core.files import write_atomic
 from core.http import HttpError, http_get
+from core.item_names import ref_key
 from core.market import ItemPrice, MarketClient
 from core.resources import PlanetResources
 
-INDEX_URL = "https://api.warframestat.us/items?language=en&only=name,category,type,systemName,imageName"
+INDEX_URL = "https://api.warframestat.us/items?language=en&only=name,category,type,systemName,imageName,uniqueName"
 ITEM_URL = "https://api.warframestat.us/items/search/{query}?language=en"
 RELICS_URL = "https://drops.warframestat.us/data/relics.json"
-INDEX_CACHE = "codexIndex2.json"  # 2: com o nome da imagem de cada item
+INDEX_CACHE = "codexIndex3.json"  # 3: com a imagem e o identificador interno de cada item
 RELICS_CACHE = "relics.json"
 CACHE_MAX_AGE_SECONDS = 7 * 24 * 3600
 
@@ -56,10 +57,10 @@ CATEGORIES: dict[str, str] = {
     "Enemy": "Inimigo",
     "Node": "Missão",
 }
-# O que pode sair de uma relíquia ou vir com o Baro: só isso entra na lista de desejos.
+# O que relíquias, Baro, Varzia, invasões e alertas podem dar: só isso entra na lista de desejos.
 WISHABLE = frozenset({
     "Warframes", "Primary", "Secondary", "Melee", "Arch-Gun", "Arch-Melee", "Archwing", "Sentinels", "Pets",
-    "Mods", "Relics",
+    "Mods", "Relics", "Resources", "Misc",
 })
 RELIC_STATES = ("Intact", "Exceptional", "Flawless", "Radiant")
 TOP_SOURCES = 4
@@ -100,8 +101,11 @@ class IndexEntry:
 
 
 class CodexIndex:
-    def __init__(self, entries: list[IndexEntry]) -> None:
+    """names: identificador interno do jogo -> nome exibido."""
+
+    def __init__(self, entries: list[IndexEntry], names: dict[str, str] | None = None) -> None:
         self.entries = tuple(entries)
+        self.names = names or {}
         self._by_key: dict[str, IndexEntry] = {}
         for entry in entries:
             self._by_key.setdefault(_normalize(entry.name), entry)
@@ -158,11 +162,16 @@ def parse_index(body: bytes) -> CodexIndex:
     except (ValueError, TypeError) as exc:
         raise CodexError("lista de itens inesperada") from exc
     entries: list[IndexEntry] = []
+    names: dict[str, str] = {}
     for item in raw:
         if not isinstance(item, dict):
             continue
-        name, category = item.get("name"), item.get("category")
-        if not isinstance(name, str) or category not in CATEGORIES:
+        name, category, ref = item.get("name"), item.get("category"), item.get("uniqueName")
+        if not isinstance(name, str):
+            continue
+        if isinstance(ref, str):  # até o que não entra na busca: a Varzia também vende enfeites
+            names[ref_key(ref)] = f"{name.removesuffix(' Intact')} Relic" if category == "Relics" else name
+        if category not in CATEGORIES:
             continue
         image = _image(item)
         if category == "Relics":
@@ -177,7 +186,7 @@ def parse_index(body: bytes) -> CodexIndex:
             entries.append(IndexEntry(name, category, name, image))
     if not entries:
         raise CodexError("lista de itens inesperada")
-    return CodexIndex(entries)
+    return CodexIndex(entries, names)
 
 
 # --- relíquias ---

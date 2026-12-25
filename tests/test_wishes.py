@@ -32,6 +32,11 @@ AWAY = BARO.arrives_at - timedelta(hours=1)
         ("Supra Vandal", "Supra", False),
         ("Primed Flow", "Flow", False),
         ("Magnus Prime Barrel", "Mag Prime", False),
+        ("Snipetron Vandal Receiver", "Snipetron Vandal", True),  # peças das invasões
+        ("Furax Wraith Right Gauntlet", "Furax Wraith", True),
+        ("Snipetron Vandal Receiver", "Snipetron", False),
+        ("Sheev Heatsink", "Sheev", True),
+        ("Fieldron Sample", "Fieldron", False),
     ],
 )
 def test_what_counts_as_the_wished_item(name: str, wish: str, expected: bool) -> None:
@@ -65,7 +70,7 @@ def test_baro_arriving_with_a_wish_gives_both_notices() -> None:
     assert watcher.update(WorldState(baro=replace(BARO, items=())), AWAY) == []
     arrival, wish = watcher.update(WorldState(baro=BARO), HERE)
     assert (arrival.kind, wish.kind) == ("baro", "wish")
-    assert (wish.title, wish.detail) == ("2 itens da sua lista", "Baro trouxe Primed Flow, Prisma Grakata")
+    assert (wish.title, wish.detail) == ("2 itens da sua lista", "Baro: Primed Flow, Prisma Grakata")
 
 
 def test_item_marked_during_the_visit_is_told_alone() -> None:

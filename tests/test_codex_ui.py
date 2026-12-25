@@ -110,8 +110,10 @@ def test_mark_and_unmark_an_item(window) -> None:
 
 
 def test_only_what_can_show_up_can_be_marked(window) -> None:
-    open_card(window, "Orokin Cell")  # recurso não sai de relíquia nem vem com o Baro
+    open_card(window, "Lephantis")  # ninguém dá um inimigo de presente
     assert window.wish.isHidden()
+    open_card(window, "Orokin Cell")  # alertas dão recursos
+    assert not window.wish.isHidden()
 
 
 def test_empty_search_shows_the_list(qapp) -> None:

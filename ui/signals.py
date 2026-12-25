@@ -18,6 +18,8 @@ class OverlaySignals(QObject):
     cycles_changed = Signal(list)  # list[WorldCycle]
     baro_changed = Signal(object)  # BaroStatus | None
     fissures_changed = Signal(list)  # list[Fissure]: todas; o painel aplica o filtro
+    tasks_changed = Signal(list)  # list[Task]: sortie, Archon, Nightwave e Steel Path
+    offers_changed = Signal(list)  # list[Offer]: Baro, Varzia, invasões e alertas
     notice = Signal(object)  # Notice: aparece no canto por alguns segundos
     world_note_changed = Signal(str)  # aviso curto de ciclos/Baro/fendas; "" limpa
     trade_items_changed = Signal(object, str)  # MarketItems | None, aviso curto

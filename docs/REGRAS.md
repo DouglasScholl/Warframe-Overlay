@@ -12,7 +12,7 @@ O WF Overlay é um overlay passivo para Warframe: lê a tela e dados públicos, 
 
 O que não está nessa lista fica para depois do MVP.
 
-Depois do MVP entraram, a pedido do dono do projeto: fendas do Void, avisos no canto da tela, preço típico das vendas, comparação entre vender e trocar por ducats e lista de desejos (2026-12-25).
+Depois do MVP entraram, a pedido do dono do projeto: fendas do Void, avisos no canto da tela, preço típico das vendas, comparação entre vender e trocar por ducats, lista de desejos (que avisa de relíquias, Baro, Varzia, invasões e alertas), a janela "Hoje no Warframe", a de saúde do overlay e o passo a passo da primeira abertura (2026-12-25).
 
 ## Regras inegociáveis
 
@@ -45,18 +45,20 @@ As decisões abaixo valem para todo o projeto. Não mude nenhuma por conta próp
 | Tabela de drops | JSON do WFCD em drops.warframestat.us (a tabela da DE já convertida), decidido em 2026-11-12 |
 | Imagens dos itens | Do WFCD (cdn.warframestat.us), baixadas uma vez e guardadas em disco; nunca no repositório nem no instalador, decidido em 2026-12-25 |
 | Fendas e avisos | Fazem parte do overlay. Usam a mesma consulta dos ciclos, sem pedido novo à API. O aviso aparece no canto superior direito por alguns segundos, decidido em 2026-12-25 |
+| Hoje no Warframe | Sortie, Archon, Nightwave e Steel Path vêm da mesma consulta dos ciclos. O jogador marca à mão o que fez: o overlay não tenta descobrir pelo jogo. As marcas ficam só na máquina, decidido em 2026-12-25 |
 | Visual | Órbita: as regras estão em [VISUAL.md](VISUAL.md), decidido em 2026-12-25 |
 | Ambiente de teste | Conta de teste, nunca a conta principal |
 
 ## Arquitetura e módulos
 
-O overlay só exibe: três fontes de leitura (tela, EE.log e APIs públicas) alimentam quatro módulos do core, e cada módulo vira um painel na interface PySide6. Nenhum dado volta para o jogo, e a interface não faz OCR nem chamadas de rede.
+O overlay só exibe: três fontes de leitura (tela, EE.log e APIs públicas) alimentam os módulos do core, e cada módulo vira um painel ou uma janela na interface PySide6. Nenhum dado volta para o jogo, e a interface não faz OCR nem chamadas de rede.
 
 | Módulo | Fonte de dados | Resultado no overlay |
 | --- | --- | --- |
 | Avaliador de riven | Tela do jogo (captura por região e OCR) | Nota do roll contra os ranges |
 | Preço no market | Tela (item sob o cursor) e warframe.market | Menor preço de venda e por quanto costuma sair (vendas dos últimos 7 dias) |
-| Ciclos, Baro, fendas e avisos | warframestat.us | Ciclos do mundo, Baro, fendas do filtro e avisos com hora |
+| Ciclos, Baro, fendas, tarefas e avisos | warframestat.us | Ciclos do mundo, Baro, fendas do filtro, "Hoje no Warframe" e avisos com hora |
+| Saúde do overlay | O que os outros módulos já sabem de si; nada novo é lido | O que funciona, o que falta e o que fazer |
 | Mapa atual e drops | EE.log (somente leitura) e tabela de drops da DE, via JSON do WFCD | Drops do mapa atual |
 
 ## Riscos e zona cinza

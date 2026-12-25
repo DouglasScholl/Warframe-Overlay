@@ -10,12 +10,16 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from core.fissures import Fissure, FissureFilter
+from core.marks import Marks
+from core.offers import Offer, wished
 from core.wishes import granted
 from core.worldstate import WorldState
 
 # Avisos que se desligam nas configurações; o de fenda fica na janela do filtro.
 NOTICES: dict[str, str] = {"baro": "Baro chegou", "cetus": "Noite em Cetus", "wish": "Item da lista de desejos"}
 REWARD_TIME = timedelta(seconds=20)  # a tela de recompensa fecha antes disso
+OFFER_TIME = timedelta(hours=1)  # quanto o aviso pode esperar a vez, se o fim não é um só
+OFFER_NAMES = {"baro": "Baro", "varzia": "Varzia", "invasion": "invasão", "alert": "alerta"}
 
 
 @dataclass(frozen=True)
@@ -33,7 +37,9 @@ class Notice:
 class NoticeWatcher:
     """Diz o que mudou desde a última vez. O que já valia ao abrir o overlay não é novidade.
 
-    A lista de desejos é a exceção: com o Baro já lá, ainda dá tempo de comprar.
+    A lista de desejos é a exceção: com o Baro já lá, ainda dá tempo de comprar. Cada item é
+    avisado uma vez por visita, invasão ou alerta. A Varzia fica um mês, então o aviso dela vai
+    para as marcas, e reabrir o overlay não o repete.
 
     enabled, fissures e wishes podem ser trocados por outra thread: são lidos inteiros a cada
     update. rewards roda na thread da interface e só mexe no que é dela.
@@ -44,18 +50,20 @@ class NoticeWatcher:
         enabled: dict[str, bool] | None = None,
         fissures: FissureFilter = FissureFilter(),
         wishes: tuple[str, ...] = (),
+        marks: Marks | None = None,
     ) -> None:
         self.enabled = enabled or {}
         self.fissures = fissures
         self.wishes = wishes
-        self._sold: tuple[datetime, frozenset[str]] | None = None  # visita do Baro e o que já foi avisado nela
+        self._marks = marks or Marks()
+        self._told: set[str] = set()  # ofertas já avisadas: tipo, visita e item
         self._rewards: frozenset[str] = frozenset()  # desejos já avisados nesta tela de recompensa
         self._baro_here: bool | None = None
         self._night: bool | None = None
         self._seen: dict[str, datetime] | None = None  # fendas já abertas -> quando fecham
 
     def update(self, state: WorldState, now: datetime) -> list[Notice]:
-        found = [self._baro(state, now), self._sells(state, now), self._cetus(state, now)]
+        found = [self._baro(state, now), self._offers(state, now), self._cetus(state, now)]
         return [n for n in found if n and self.enabled.get(n.kind, True)] + self._fissures(state, now)
 
     def rewards(self, names: list[str], now: datetime) -> list[Notice]:
@@ -63,7 +71,11 @@ class NoticeWatcher:
         found = granted(names, self.wishes) if self.enabled.get("wish", True) else ()
         new = [name for name in found if name not in self._rewards]
         self._rewards = self._rewards | frozenset(found) if names else frozenset()
-        return [_wish_notice(new, "nesta relíquia", "Tem", now, now + REWARD_TIME, timed=False)] if new else []
+        if not new:
+            return []
+        title = new[0] if len(new) == 1 else f"{len(new)} itens da sua lista"
+        detail = "da sua lista, nesta relíquia" if len(new) == 1 else f"Tem {', '.join(new)}"
+        return [Notice("wish", title, detail, now, now + REWARD_TIME, timed=False)]
 
     def _baro(self, state: WorldState, now: datetime) -> Notice | None:
         baro = state.baro
@@ -74,14 +86,19 @@ class NoticeWatcher:
             return None
         return Notice("baro", "Baro chegou", baro.location, baro.arrives_at, baro.leaves_at)
 
-    def _sells(self, state: WorldState, now: datetime) -> Notice | None:
-        baro = state.baro
-        if baro is None or not baro.is_active(now) or not self.enabled.get("wish", True):
+    def _offers(self, state: WorldState, now: datetime) -> Notice | None:
+        if not self.enabled.get("wish", True):
             return None
-        told = self._sold[1] if self._sold and self._sold[0] == baro.arrives_at else frozenset()
-        new = [name for name in granted(baro.items, self.wishes) if name not in told]
-        self._sold = (baro.arrives_at, told | frozenset(new))
-        return _wish_notice(new, "com o Baro", "Baro trouxe", baro.arrives_at, baro.leaves_at) if new else None
+        new = []
+        for name, offer in wished(state.all_offers(), self.wishes, now):
+            key = f"{offer.kind}:{offer.id}:{name}"
+            if key in self._told or key in self._marks:
+                continue
+            self._told.add(key)
+            if offer.kind == "varzia" and offer.expires_at:
+                self._marks.add(key, offer.expires_at, now)
+            new.append((name, offer))
+        return _wish_notice(new, now) if new else None
 
     def _cetus(self, state: WorldState, now: datetime) -> Notice | None:
         cycle = next((c for c in state.cycles if c.name == "Cetus" and c.expires_at > now), None)
@@ -103,12 +120,31 @@ class NoticeWatcher:
         return [_fissure_notice(wanted)] if wanted and self.fissures.notify and not first else []
 
 
-def _wish_notice(
-    names: list[str], where: str, verb: str, start: datetime, end: datetime, timed: bool = True
-) -> Notice:
+def _capital(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
+def _wish_notice(new: list[tuple[str, Offer]], now: datetime) -> Notice:
+    """Um aviso só para tudo o que apareceu junto: dois do mesmo tipo se atropelariam na tela."""
+    names = list(dict.fromkeys(name for name, _ in new))
+    places = {offer.id: offer for _, offer in new}
+    first = new[0][1]
+    timed = len(places) == 1 and first.expires_at is not None
+    start, end = (first.starts_at, first.expires_at) if timed else (now, now + OFFER_TIME)
     if len(names) == 1:
-        return Notice("wish", names[0], f"da sua lista, {where}", start, end, timed)
-    return Notice("wish", f"{len(names)} itens da sua lista", f"{verb} {', '.join(names)}", start, end, timed)
+        if len(places) > 1:
+            invasions = all(offer.kind == "invasion" for offer in places.values())
+            detail = f"da sua lista, em {len(places)} {'invasões' if invasions else 'lugares'}"
+        elif first.kind in ("invasion", "alert"):  # o lugar é comprido, e a estrela já diz que é da lista
+            detail = _capital(first.where)
+        else:
+            detail = f"da sua lista, {first.where}"
+        return Notice("wish", names[0], detail, start, end, timed)
+    by_kind: dict[str, dict[str, None]] = {}
+    for name, offer in new:
+        by_kind.setdefault(offer.kind, {})[name] = None
+    detail = "; ".join(f"{OFFER_NAMES[kind]}: {', '.join(found)}" for kind, found in by_kind.items())
+    return Notice("wish", f"{len(names)} itens da sua lista", _capital(detail), start, end, timed)
 
 
 def _fissure_notice(new: list[Fissure]) -> Notice:

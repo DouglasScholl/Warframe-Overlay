@@ -85,6 +85,7 @@ QLabel#title {{ {text(THIN, 25)} }}
 QLabel#section {{ {text(THIN, 19)} }}
 QLabel#aside, QLabel#hint {{ color: {ASH}; {text(BODY, 14.5)} }}
 QLabel#name {{ {text(THIN, 25)} }}
+QLabel#strong {{ {text(STRONG, 16)} }}
 QLabel#error {{ color: {EMBER}; {text(BODY, 14.5)} }}
 QLineEdit, QComboBox {{
     background: {FIELD}; border: 1px solid {FIELD}; {pill(40, k)}

@@ -102,6 +102,9 @@ class CardWindow(QWidget):
 
     def refit(self) -> None:
         """Altura do conteúdo. (adjustSize não serve: para em dois terços da tela.)"""
+        for part in reversed(self.findChildren(QWidget)):  # de dentro para fora: a altura sobe até a janela
+            if part.layout() is not None:
+                part.layout().activate()
         self.body.activate()
         self.layout().activate()
         height = self.layout().heightForWidth(self.width())

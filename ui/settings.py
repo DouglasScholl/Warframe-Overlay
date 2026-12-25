@@ -35,6 +35,19 @@ LOOK = (  # preferência, nome e o mínimo em %
 DUCAT_LIMITS = (0, 5, 8, 10, 12, 15, 20)
 
 
+def fill_resolutions(pick: Pick) -> None:
+    pick.addItem("", "")
+    for size in RESOLUTIONS:
+        pick.addItem(size.replace("x", " x "), size)
+    name_automatic(pick, None)
+
+
+def name_automatic(pick: Pick, window: Rect | None) -> None:
+    """A opção automática diz o tamanho da janela que achou."""
+    found = f" (janela de {window.width} x {window.height})" if window else ""
+    pick.setItemText(0, f"Automática{found}")
+
+
 class SettingsWindow(CardWindow):
     """Formulário das preferências. `saved` sai com as novas UserSettings."""
 
@@ -91,11 +104,8 @@ class SettingsWindow(CardWindow):
         right.addSpacing(self.px(18))
         right.addWidget(self._section("Resolução do jogo"))
         self.resolution = Pick(self.k)
-        self.resolution.addItem("", "")
-        for size in RESOLUTIONS:
-            self.resolution.addItem(size.replace("x", " x "), size)
+        fill_resolutions(self.resolution)
         self.resolution.setCurrentIndex(max(0, self.resolution.findData(settings.resolution)))
-        self.set_window(None)
         right.addWidget(self.resolution)
         right.addSpacing(self.px(6))
         right.addWidget(self.label(
@@ -166,8 +176,14 @@ class SettingsWindow(CardWindow):
 
     def set_window(self, window: Rect | None) -> None:
         """Tamanho da janela do jogo agora, para o jogador ver o que o automático usa."""
-        found = f" (janela de {window.width} x {window.height})" if window else ""
-        self.resolution.setItemText(0, f"Automática{found}")
+        name_automatic(self.resolution, window)
+
+    def choose(self, panels: dict[str, bool], resolution: str) -> None:
+        """Escolhas feitas no passo a passo: entram neste formulário e são salvas por ele."""
+        for key, on in panels.items():
+            self.panel_boxes[key].setChecked(on)
+        self.resolution.setCurrentIndex(max(0, self.resolution.findData(resolution)))
+        self.save()
 
     def _on_look(self) -> None:
         for name, bar in self.look_bars.items():
