@@ -8,7 +8,7 @@ from core.buff_icons import IconBank
 from core.buffs import Effect, Registry
 from core.hud_color import ColorLearner, drawing_color, recolor
 from tests.hud_scene import RED, Engine, Scene, blank, shape_of
-from tests.test_buff_hud import buffs
+from tests.test_buff_hud import SHAPES, buffs
 from tests.test_buffs import GAME, LEFT, Harness, reference
 
 GREEN, ORANGE, WHITE = (90, 230, 60), (40, 150, 250), (240, 240, 240)
@@ -85,3 +85,28 @@ def test_buffs_of_a_colored_hud_get_their_names(color) -> None:
     assert [(v.name, v.stacks, v.duration) for v in h.shown[-1]] == [
         ("Arcane Box", None, "15,3s"), ("Arcane Cross", 18, ""),
     ]
+
+
+def damage(seed: int) -> Scene:
+    """Números de dano empilhados: o de cima parece o ícone do de baixo, e todos são inteiros."""
+    return Scene().row([(300 + 43 * i, SHAPES[i % 4], str(100 * seed + 37 * i + 11)) for i in range(3)], color=WHITE)
+
+
+def test_damage_numbers_do_not_teach_a_color() -> None:
+    # Visto em jogo (0.1.19, HUD ciano): o dano ensinava "branco" e o painel de buffs sumia.
+    h = Harness(REGISTRY, BANK)
+    for i in range(1, 7):
+        h.engine.scene = scene = damage(i)
+        scene.image[0, 0] = i
+        h.now += 1
+        h.grabber.image = scene.image
+        h.reader.step(GAME)
+    assert h.reader._hud.color is None
+
+
+def test_buffs_win_over_more_damage_numbers_in_the_learned_color() -> None:
+    engine = Engine()
+    engine.scene = scene = Scene().row(buffs(["19,3", "x22"]))
+    scene.row([(60 + 43 * i, SHAPES[i % 4], str(37 * i + 11)) for i in range(5)], y=110, color=WHITE)
+    slots = [s for s in read_hud(engine, scene.image, 1.0, WHITE).slots if s.drawing is not None]
+    assert [s.value for s in slots if not s.value.isdigit()] == ["19,3", "x22"]
