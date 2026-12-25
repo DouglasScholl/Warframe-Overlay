@@ -11,7 +11,7 @@ from core.sales import Sales
 from core.screens import RewardTag
 from core.settings import DUCAT_LIMIT
 from ui.hud import Run, draw_icon, draw_price, draw_runs, run_width
-from ui.theme import BODY, EMBER, LIGHT, MIST, STRONG
+from ui.theme import BODY, EMBER, LIGHT, MIST, STRONG, VOID
 
 
 def format_choice(choice: RewardChoice) -> str:
@@ -27,6 +27,8 @@ def format_choice(choice: RewardChoice) -> str:
         lines.append(f"{ducats} ducats" + (", melhor trocar" if choice.trade else ""))
     if price.sales:
         lines.append(usual(price.sales))
+    if choice.wished:
+        lines.append("na sua lista")
     return "\n".join(lines)
 
 
@@ -63,6 +65,10 @@ class RewardLabel(QWidget):
             draw_price(p, circle, "sem\nvendedor", k, best=self.best, px=15)
         else:
             draw_price(p, circle, str(price.lowest_sell), k, self.best)
+        if self.choice.wished:
+            side = 18 * k
+            star = QRectF(circle.center().x() - side / 2, circle.top() + 9 * k, side, side)
+            draw_icon(p, "star", star, VOID if self.best else LIGHT)
         row = 0
         if self.tag.ducats is not None:
             words = [Run(str(self.tag.ducats), 17)]
@@ -96,6 +102,7 @@ class RewardLabels:
         self._tags: list[RewardTag] = []
         self._k = 1.0
         self._ducat_limit = DUCAT_LIMIT
+        self._wishes: tuple[str, ...] = ()
         self.enabled = True  # desligado na tela de configurações
 
     def texts(self) -> list[str]:
@@ -109,13 +116,18 @@ class RewardLabels:
         self._ducat_limit = limit
         self.set_tags(self._tags)
 
+    def set_wishes(self, wishes: tuple[str, ...]) -> None:
+        self._wishes = wishes
+        self.set_tags(self._tags)
+
     def set_tags(self, tags: list[RewardTag]) -> None:
         for label in self._labels:
             label.hide()
             label.deleteLater()
         self._tags = list(tags) if self.enabled else []
         self._labels = [
-            RewardLabel(choice, self._k, self._parent) for choice in choose(self._tags, self._ducat_limit)
+            RewardLabel(choice, self._k, self._parent)
+            for choice in choose(self._tags, self._ducat_limit, self._wishes)
         ]
         width, height = self._parent.width(), self._parent.height()
         for label in self._labels:  # cada um centrado na coluna da sua recompensa

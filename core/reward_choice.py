@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from core.screens import RewardTag
+from core.wishes import granted
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,7 @@ class RewardChoice:
     tag: RewardTag
     best: bool  # a que mais vale entre as da tela
     trade: bool  # rende mais trocada por ducats do que vendida
+    wished: bool = False  # está na lista de desejos
 
 
 def _platinum(tag: RewardTag) -> int | None:
@@ -29,7 +31,7 @@ def _platinum(tag: RewardTag) -> int | None:
     return 0 if sales else None
 
 
-def choose(tags: list[RewardTag], ducat_limit: int) -> list[RewardChoice]:
+def choose(tags: list[RewardTag], ducat_limit: int, wishes: tuple[str, ...] = ()) -> list[RewardChoice]:
     """ducat_limit: platinas que 100 ducats valem para o jogador; 0 = não comparar."""
     values: list[tuple[float | None, bool]] = []  # quanto vale, em platina, e se é pelos ducats
     for tag in tags:
@@ -38,7 +40,8 @@ def choose(tags: list[RewardTag], ducat_limit: int) -> list[RewardChoice]:
         values.append((traded if trade else sold, trade))
     known = [value for value, _ in values if value is not None]
     top = max(known) if len(known) > 1 and max(known) > min(known) else None
+    wished = granted((tag.name for tag in tags), wishes)
     return [
-        RewardChoice(tag, top is not None and value == top, trade)
+        RewardChoice(tag, top is not None and value == top, trade, tag.name in wished)
         for tag, (value, trade) in zip(tags, values, strict=True)
     ]

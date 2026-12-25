@@ -19,6 +19,7 @@ from core.market import ItemPrice
 from core.notices import Notice
 from core.riven import RivenGrade, StatGrade
 from core.riven_value import compare, stat_value, usefulness
+from core.wishes import granted
 from core.worldstate import BaroStatus, WorldCycle, fraction_left, time_left
 from ui.hud import Block, Heading, Items, Listing, Note, PriceRow, RingRow, Score, StatRow
 from ui.images import ImageStore
@@ -273,8 +274,8 @@ class CyclesPanel(Panel):
 BARO_AWAY = timedelta(days=12)  # ele vem a cada duas semanas e fica dois dias
 
 
-def baro_blocks(baro: BaroStatus, now: datetime) -> list[Block]:
-    """Tempo até ele sair (ou chegar) e onde. Itens só durante a visita."""
+def baro_blocks(baro: BaroStatus, now: datetime, wishes: tuple[str, ...] = ()) -> list[Block]:
+    """Tempo até ele sair (ou chegar) e onde. Itens só durante a visita, os desejados primeiro."""
     if not baro.is_active(now):
         away = fraction_left(baro.arrives_at - BARO_AWAY, baro.arrives_at, now) or 0
         return [RingRow("baro", away, time_left(baro.arrives_at, now), f"Baro chega em {baro.location}", big_title=True)]
@@ -282,6 +283,9 @@ def baro_blocks(baro: BaroStatus, now: datetime) -> list[Block]:
     blocks: list[Block] = [
         RingRow("baro", left, time_left(baro.leaves_at, now), f"Baro sai de {baro.location}", big_title=True)
     ]
+    wished = granted(baro.items, wishes)
+    if wished:
+        blocks.append(Listing("Da sua lista", wished, gap=4))
     if baro.weapons:
         blocks.append(Listing("Armas", baro.weapons, gap=4))
     if baro.primed:
@@ -296,9 +300,19 @@ class BaroPanel(Panel):
     width_1080 = 360
     right = True
 
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._baro: BaroStatus | None = None
+        self._wishes: tuple[str, ...] = ()
+
     @Slot(object)
     def update_baro(self, baro: BaroStatus | None) -> None:
-        self.set_blocks(baro_blocks(baro, _now()) if baro else [])
+        self._baro = baro
+        self.set_blocks(baro_blocks(baro, _now(), self._wishes) if baro else [])
+
+    def set_wishes(self, wishes: tuple[str, ...]) -> None:
+        self._wishes = wishes
+        self.update_baro(self._baro)
 
 
 # --- fendas ---
@@ -358,7 +372,7 @@ class FissuresPanel(Panel):
 # --- avisos ---
 
 NOTICE_SECONDS = 8
-NOTICE_ICONS = {"baro": "baro", "cetus": "moon", "fissure": "fissure"}
+NOTICE_ICONS = {"baro": "baro", "cetus": "moon", "wish": "star", "fissure": "fissure"}
 
 
 class NoticePanel(Panel):

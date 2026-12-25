@@ -193,7 +193,7 @@ def test_filter_and_notices_are_saved(tmp_path) -> None:
     assert load_settings(path) == settings
     path.write_text('{"notices": {"baro": "x", "cetus": false, "outro": true}, "fissures": 3}', encoding="utf-8")
     loaded = load_settings(path)
-    assert loaded.notices == {"baro": True, "cetus": False} and loaded.fissures == FissureFilter()
+    assert loaded.notices == {"baro": True, "cetus": False, "wish": True} and loaded.fissures == FissureFilter()
 
 
 def test_settings_window_has_the_notices(qapp) -> None:
@@ -203,7 +203,7 @@ def test_settings_window_has_the_notices(qapp) -> None:
     window.saved.connect(saved.append)
     window.notice_boxes["cetus"].setChecked(False)
     window.save()
-    assert saved[-1].notices == {"baro": True, "cetus": False}
+    assert saved[-1].notices == {"baro": True, "cetus": False, "wish": True}
 
 
 def test_saving_one_window_keeps_what_the_other_saved(tmp_path) -> None:

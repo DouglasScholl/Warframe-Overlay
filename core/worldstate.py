@@ -57,6 +57,7 @@ class BaroStatus:
     leaves_at: datetime
     weapons: tuple[str, ...] = ()
     primed: tuple[str, ...] = ()
+    items: tuple[str, ...] = ()  # tudo o que ele trouxe, inclusive o que o painel não lista
 
     def is_active(self, now: datetime) -> bool:
         return self.arrives_at <= now < self.leaves_at
@@ -149,13 +150,16 @@ def parse_baro(data: object) -> BaroStatus:
     """Converte o objeto voidTrader da API: local, chegada, saída e inventário."""
     if not isinstance(data, dict) or not isinstance(data.get("location"), str):
         raise ValueError("Baro sem local")
-    weapons, primed = parse_baro_inventory(data.get("inventory"))
+    inventory = data.get("inventory")
+    weapons, primed = parse_baro_inventory(inventory)
+    names = (e.get("item") for e in inventory if isinstance(e, dict)) if isinstance(inventory, list) else ()
     return BaroStatus(
         data["location"],
         _parse_time(data.get("activation")),
         _parse_time(data.get("expiry")),
         weapons,
         primed,
+        tuple(name for name in names if isinstance(name, str)),
     )
 
 

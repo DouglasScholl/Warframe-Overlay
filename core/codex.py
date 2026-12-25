@@ -56,6 +56,11 @@ CATEGORIES: dict[str, str] = {
     "Enemy": "Inimigo",
     "Node": "Missão",
 }
+# O que pode sair de uma relíquia ou vir com o Baro: só isso entra na lista de desejos.
+WISHABLE = frozenset({
+    "Warframes", "Primary", "Secondary", "Melee", "Arch-Gun", "Arch-Melee", "Archwing", "Sentinels", "Pets",
+    "Mods", "Relics",
+})
 RELIC_STATES = ("Intact", "Exceptional", "Flawless", "Radiant")
 TOP_SOURCES = 4
 TOP_LIST = 8
