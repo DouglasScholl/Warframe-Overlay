@@ -44,14 +44,35 @@ def test_open_lists_are_hidden_too(qapp, shield, affinity) -> None:
 
 
 def test_changing_the_option_reaches_the_windows_already_open(qapp, shield, affinity) -> None:
-    window, closed = QWidget(), QWidget()
+    window = QWidget()
     window.show()
+    shield.set_hide(False)
+    assert affinity[int(window.winId())] is False
+    shield.set_hide(True)
+    assert affinity[int(window.winId())] is True
+
+
+def test_saving_the_options_does_not_touch_a_closed_list(qapp, shield, affinity) -> None:
+    """Numa lista já fechada, o Windows 11 deixava a moldura dela vazia na tela até sair do overlay."""
+    window = QWidget()
+    pick = QComboBox()
+    pick.addItems(["Automática", "1920 x 1080"])
+    QVBoxLayout(window).addWidget(pick)
+    window.show()
+    pick.showPopup()
+    pick.hidePopup()
+    affinity.clear()
+    shield.set_hide(True)
+    assert affinity == {int(window.winId()): True}
+
+
+@pytest.mark.parametrize("hide", [True, False])
+def test_a_closed_window_gets_the_new_option_when_it_opens_again(qapp, shield, affinity, hide: bool) -> None:
+    closed = QWidget()
+    shield.set_hide(not hide)
     closed.show()
     closed.hide()
-    shield.set_hide(False)
-    assert affinity[int(window.winId())] is affinity[int(closed.winId())] is False
-    later = QWidget()
-    later.show()
-    assert int(later.winId()) not in affinity  # nada a fazer: já aparece em prints
-    shield.set_hide(True)
-    assert affinity[int(window.winId())] is affinity[int(later.winId())] is True
+    shield.set_hide(hide)
+    assert affinity[int(closed.winId())] is (not hide)
+    closed.show()
+    assert affinity[int(closed.winId())] is hide
