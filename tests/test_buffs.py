@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from core.buffs import (
     BuffReader,
@@ -354,6 +355,25 @@ def test_the_name_on_screen_corrects_a_buff_recognized_by_its_drawing() -> None:
     h.frame([(100, "cross", "60%"), (143, "box", "12,0")], name="Wellspring", under=143)
     h.frame([(100, "cross", "60%"), (143, "box", "11,0")], name="Wellspring", under=143)
     assert [(v.name, v.active, v.duration) for v in h.shown[-1]] == [("Wellspring", True, "11,0s")]
+
+
+@pytest.mark.parametrize("first, second", [
+    (("x3", "x4", "x5"), ("x40", "x41", "x42")),
+    (("60%", "60%", "60%"), ("104%", "104%", "104%")),
+    (("20,0", "19,0", "18,0"), ("9,0", "8,0", "7,0")),
+    (("x3", "x3", "x3"), ("x3", "x3", "x4")),  # nem o número separa: vale a ordem da fila
+])
+def test_buffs_with_the_same_drawing_do_not_trade_names(first, second) -> None:
+    """A fila anda uma casa, e o primeiro para onde o segundo estava."""
+    h = Harness()
+    h.frame([(143, "box", first[0])], name="Wellspring", under=143)
+    h.frame([(100, "box", first[1]), (143, "box", second[1])], name="Cat's Eye", under=143, after=1.0)
+    before = {v.name: (v.stacks, v.amount, v.duration) for v in h.shown[-1]}
+    assert before["Cat's Eye"] != before["Wellspring"] or first[1] == second[1]
+    h.frame([(57, "box", first[2]), (100, "box", second[2]), (143, "cross", "8")], after=1.0)
+    h.frame([(57, "box", first[2]), (100, "box", second[2]), (143, "cross", "7")], after=0.5)
+    icons = {icon.owner: icon.x for icon in h.reader._icons}
+    assert (icons["Wellspring"], icons["Cat's Eye"]) == (pytest.approx(LEFT + 57, abs=2), pytest.approx(LEFT + 100, abs=2))
 
 
 def test_half_a_name_is_not_a_short_name() -> None:

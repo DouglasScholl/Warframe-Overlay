@@ -18,6 +18,7 @@ buff é cada um e se estabiliza o que foi lido.
 from __future__ import annotations
 
 import difflib
+import itertools
 import json
 import logging
 import re
@@ -48,8 +49,10 @@ NAME_LIFE = 4.0  # s: com folga, o tempo que o nome fica escrito depois que o bu
 NAME_TOLERANCE = 30  # px: o nome fica centrado embaixo do ícone do buff que entrou
 CLEAN_LOOK = 0.8  # desenho lido assim tão bem substitui o guardado
 ODD_LOOKS = 3  # leituras seguidas, no lugar certo e com outro desenho: o guardado é que saiu ruim
-NEAR_BONUS = 0.1  # dois buffs com o mesmo desenho: na dúvida, o que já estava ali...
-ACTIVE_BONUS = 0.2  # ...ou o que ainda não tinha acabado
+# Buffs diferentes podem ter o mesmo desenho. Na dúvida, o ícone é de quem...
+FOLLOW_BONUS = 0.3  # ...tinha um número que continua no que está escrito ali
+ACTIVE_BONUS = 0.2  # ...ainda não tinha acabado
+NEAR_BONUS = 0.1  # ...já estava ali
 ANCHOR_SCORE = 0.65  # nome lido: ícone da fileira ao menos isso parecido com a imagem dele
 ANCHOR_MARGIN = 0.05  # e mais parecido que o 2º ícone da fileira por essa folga
 AUTO_SCORE = 0.85  # buff entra sozinho, sem nome, só com essa semelhança...
@@ -713,6 +716,7 @@ class BuffReader:
         buff não é ele, por mais que os desenhos se pareçam.
         """
         pairs = []
+        fits: dict[tuple[int, int], bool] = {}  # (buff, ícone) de mesmo desenho: o número continua?
         for n, icon in enumerate(icons):
             before = [(old, score) for old in unnamed if (score := self._unnamed_likeness(old, icon)) >= SAME]
             for index, item in enumerate(self._tracked):
@@ -722,13 +726,22 @@ class BuffReader:
                 if any(old.since < item.seen and same > score for old, same in before):
                     continue
                 near = abs(icon.x - item.x) <= POSITION_TOLERANCE
-                pairs.append((score + NEAR_BONUS * near + ACTIVE_BONUS * item.active, n, index))
-        owned: set[int] = set()
+                fits[index, n] = follows = item.active and item.continues(icon.value, now)
+                score += FOLLOW_BONUS * follows + ACTIVE_BONUS * item.active + NEAR_BONUS * near
+                pairs.append((score, n, index))
+        place: dict[int, int] = {}  # buff -> ícone
         for _, n, index in sorted(pairs, reverse=True):
-            if icons[n].owner is None and index not in owned:
-                icons[n].owner = self._tracked[index].name
-                owned.add(index)
-                self._tracked[index].wake(guessed=now)
+            if index not in place and n not in place.values():
+                place[index] = n
+        # Dois de mesmo desenho e número parecido, trocados: a fila anda, mas mantém a ordem.
+        for a, b in itertools.combinations(sorted(place, key=lambda index: self._tracked[index].x), 2):
+            i, j = place[a], place[b]
+            swapped = (a, j) in fits and (b, i) in fits
+            if icons[i].x > icons[j].x and swapped and fits[a, j] + fits[b, i] >= fits[a, i] + fits[b, j]:
+                place[a], place[b] = j, i
+        for index, n in place.items():
+            icons[n].owner = self._tracked[index].name
+            self._tracked[index].wake(guessed=now)
 
     def _own_by_bank(self, icons: list[_Icon], by_name: dict[str, _Tracked], now: float) -> None:
         """Usa a imagem do WFCD para dizer qual ícone é de qual buff.
@@ -864,7 +877,17 @@ class BuffReader:
             elif self.registry.may_be_half(name):
                 return
         if chosen is None:
-            chosen = self._icon_above(center, [icon for icon in free if not self._looks_like_other(icon, name)], now)
+            # O ícone de outro buff também serve se há um igual a ele sem dono: o dono é aquele.
+            twins = {
+                id(icon): twin for icon in self._icons if icon not in free
+                for twin in free if self._unnamed_likeness(icon, twin) >= SAME
+            }
+            options = [icon for icon in self._icons if icon in free or id(icon) in twins]
+            chosen = self._icon_above(center, [icon for icon in options if not self._looks_like_other(icon, name)], now)
+            if chosen is not None and chosen not in free:
+                twin, owner = twins[id(chosen)], next(item for item in self._tracked if item.name == chosen.owner)
+                twin.owner, chosen.owner, owner.x = owner.name, None, twin.x
+                owner.observe(twin.value, twin.badge, now)
         if chosen is None:
             return
         other = next((item for item in self._tracked if item.name == chosen.owner), None)
