@@ -33,12 +33,16 @@ class CaptureShield(QObject):
         app.installEventFilter(self)
 
     def set_hide(self, hide: bool) -> None:
+        """Vale já para as janelas abertas; as fechadas recebem a opção quando abrirem de novo.
+
+        Mexer numa lista já fechada fazia o Windows 11 deixar a moldura dela, vazia, na tela.
+        """
         self._hide = hide
         for window in QApplication.topLevelWidgets():
-            if window.internalWinId():  # também a que está fechada mas já foi aberta uma vez
+            if window.isVisible():
                 set_hidden_from_capture(int(window.winId()), hide)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 (nome do Qt)
-        if self._hide and event.type() == QEvent.Type.Show and isinstance(watched, QWidget) and watched.isWindow():
-            set_hidden_from_capture(int(watched.winId()), True)
+        if event.type() == QEvent.Type.Show and isinstance(watched, QWidget) and watched.isWindow():
+            set_hidden_from_capture(int(watched.winId()), self._hide)
         return False
