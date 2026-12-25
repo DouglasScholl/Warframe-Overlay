@@ -23,7 +23,6 @@ from core.screen import Image
 
 ICONS_FILE = Path(__file__).parent / "data" / "buff_icons.npz"
 PRINT_PX = 24
-ICON_BAND = 0.6  # parte de cima da fileira: desenho do ícone, sem o número de baixo
 MIN_SCORE = 0.6  # abaixo disso não é nenhum ícone conhecido
 MIN_MARGIN = 0.03  # folga mínima para o 2º colocado; menos que isso é ambíguo
 
@@ -54,12 +53,10 @@ def reference_print(rgba: np.ndarray) -> np.ndarray | None:
     return _normalize(data[:, :, :3].max(axis=2) * data[:, :, 3])
 
 
-def hud_print(row: Image, slot: tuple[int, int]) -> np.ndarray | None:
-    """Impressão do ícone na fileira do HUD (BGR): só o ciano, que o cenário quase não tem."""
-    x0, x1 = max(0, slot[0] - 3), min(row.shape[1], slot[1] + 3)
-    band = row[: max(1, round(row.shape[0] * ICON_BAND)), x0:x1].astype(np.float32)
-    cyan = np.clip(np.minimum(band[:, :, 0], band[:, :, 1]) - band[:, :, 2], 0, None)
-    return _normalize(cyan)
+def hud_print(drawing: Image) -> np.ndarray | None:
+    """Impressão de um ícone recortado do HUD (BGR): só o ciano, que o cenário quase não tem."""
+    data = drawing.astype(np.float32)
+    return _normalize(np.clip(np.minimum(data[:, :, 0], data[:, :, 1]) - data[:, :, 2], 0, None))
 
 
 @dataclass(frozen=True)

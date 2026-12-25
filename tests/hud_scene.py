@@ -1,0 +1,108 @@
+"""HUD de mentira para os testes de buffs: ícones em ciano com o número embaixo.
+
+As posições são as dos prints reais, em pixels de 1440x900, na área que o leitor
+captura. Em vez de texto, cada número é uma mancha branca sobre um fundo com um
+tom de vermelho próprio, e o Engine devolve o texto daquele tom.
+"""
+
+from __future__ import annotations
+
+import cv2
+import numpy as np
+
+from core.buff_hud import white_mask
+from core.game_window import Rect
+from core.ocr import Preprocess, TextLine
+
+CYAN = (230, 210, 60)
+RED = (40, 40, 225)
+BACK = (40, 45, 50)
+WIDTH, HEIGHT = 640, 200
+Y = 50  # centro dos ícones da primeira linha
+
+
+def blank(w: int = WIDTH, h: int = HEIGHT) -> np.ndarray:
+    image = np.zeros((h, w, 3), np.uint8)
+    image[:] = BACK
+    return image
+
+
+def shape_of(kind: str) -> np.ndarray:
+    """Desenho de 20x20 (True = traço)."""
+    mask = np.zeros((20, 20), bool)
+    if kind == "box":
+        mask[:] = True
+        mask[4:16, 4:16] = False
+    elif kind == "cross":
+        mask[8:12, :] = mask[:, 8:12] = True
+    elif kind == "diag":
+        for i in range(20):
+            mask[i, i : i + 4] = True
+    elif kind == "blob":  # não se parece com nenhum dos outros
+        mask[0:5, 0:5] = mask[15:20, 0:5] = mask[7:13, 14:20] = mask[4:16, 2:4] = mask[9:11, 2:18] = True
+    return mask
+
+
+class Scene:
+    """Imagem do HUD e o que está escrito em cada lugar dela."""
+
+    def __init__(self, image: np.ndarray | None = None) -> None:
+        self.image = blank() if image is None else image
+        self.texts: dict[int, str] = {}
+        self.name = ""
+
+    def icon(self, x: float, y: float, kind: str, value: str = "", *, color=CYAN, gap: int = 22, half: int = 20) -> None:
+        """Ícone com centro em (x, y) e o número `gap` px abaixo dele."""
+        left, top = round(x) - 10, round(y) - 10
+        self.image[top : top + 20, left : left + 20][shape_of(kind)] = color
+        if value:
+            tone = 100 + len(self.texts)
+            self.texts[tone] = value
+            cy = round(y) + gap
+            self.image[cy - 9 : cy + 9, round(x) - half : round(x) + half, 2] = tone
+            self.image[cy - 4 : cy + 4, left + 2 : left + 18] = 250
+
+    def row(self, icons: list[tuple[float, str, str]], y: float = Y, slope: float = 0.0, **options) -> Scene:
+        """icons: (x, desenho, número). slope: quanto a linha desce por px para a direita."""
+        for x, kind, value in icons:
+            self.icon(x, y + slope * (x - WIDTH), kind, value, **options)
+        return self
+
+    def write_name(self, text: str, x: float, y: float = Y) -> None:
+        """Nome do buff centrado em x, embaixo da linha com ícones em y."""
+        self.name = text
+        self.image[round(y) + 40 : round(y) + 48, round(x) - 20 : round(x) + 20] = 250
+
+
+class Engine:
+    """Lê a cena: o tom de vermelho da célula diz o número; o branco da faixa, onde está o nome."""
+
+    settings = Preprocess()
+
+    def __init__(self) -> None:
+        self.scene = Scene()
+        self.reads = 0
+        self.text = ""
+
+    def read_line(self, image: np.ndarray) -> tuple[str, float]:
+        self.reads += 1
+        return self.scene.texts.get(round(float(np.median(image[:, :, 2]))), ""), 0.99
+
+    def read_text(self, image: np.ndarray) -> str:
+        return self.text
+
+    def read_preprocessed(self, image: np.ndarray) -> list[TextLine]:
+        ys, xs = np.nonzero(white_mask(image)) if image.ndim == 3 else ([], [])
+        if not len(xs) or not self.scene.name:
+            return []
+        return [TextLine(self.scene.name, 0.99, Rect(int(xs.min()), int(ys.min()), int(np.ptp(xs)), int(np.ptp(ys))))]
+
+
+def put(screen: np.ndarray, scene: Scene, left: float, top: float, scale: float) -> None:
+    """Cola a cena na tela inteira, no tamanho dado (sem misturar os tons)."""
+    size = (round(scene.image.shape[1] * scale), round(scene.image.shape[0] * scale))
+    part = cv2.resize(scene.image, size, interpolation=cv2.INTER_NEAREST)
+    x, y = round(left), round(top)
+    cut = max(0, -y)
+    part = part[cut : screen.shape[0] - y, : screen.shape[1] - x]
+    screen[max(0, y) : max(0, y) + part.shape[0], x : x + part.shape[1]] = part

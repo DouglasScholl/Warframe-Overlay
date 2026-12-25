@@ -36,7 +36,7 @@ As decisões abaixo valem para todo o projeto. Não mude nenhuma por conta próp
 | OCR | RapidOCR; Tesseract como alternativa |
 | Gatilho do riven | Automático ao detectar riven na tela |
 | Frequência de leitura | 2 a 3 vezes por segundo, só reprocessa quando a imagem muda |
-| Resolução base | Calibração em 1440x900 (16:10), o monitor de uso, decidido em 2026-11-12; regiões em fração da tela. Outras resoluções: escala automática e calibração manual pelo jogador, um perfil por tamanho de janela, decidido em 2026-12-24; as regiões padrão nelas ficam como não verificadas |
+| Resolução base | Calibração em 1440x900 (16:10), o monitor de uso, decidido em 2026-11-12; regiões em fração da tela. Outras resoluções: escala automática, resolução escolhida em lista (pedido de 2026-12-25) e, só quando necessário, calibração manual pelo jogador, um perfil por tamanho de janela, decidido em 2026-12-24; as regiões padrão nelas ficam como não verificadas |
 | Idioma do jogo | Inglês |
 | Modo de janela | Borderless ou windowed (fullscreen exclusivo bloqueia o overlay) |
 | Mapa atual | EE.log somente leitura; plano B: OCR do nome da missão ou escolha manual |

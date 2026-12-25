@@ -22,7 +22,7 @@ O programa só OBSERVA o jogo. Se a tarefa exigir violar uma regra, pare e expli
 Se algo pedir mudança, avise e espere a decisão.
 
 - Stack: Python 3.12 + PySide6, `mss` para captura, RapidOCR para OCR (Tesseract como alternativa).
-- Jogo em inglês. Regiões como frações da tela (0 a 1) em config, calibradas em 1440x900 (16:10); nas outras, o jogador calibra pela bandeja (um perfil por tamanho de janela).
+- Jogo em inglês. Regiões como frações da tela (0 a 1) em config, calibradas em 1440x900 (16:10); nas outras, a escala é automática, o jogador pode escolher a resolução numa lista e, só se precisar, calibra pela bandeja (um perfil por tamanho de janela).
 - Janela borderless ou windowed.
 - Leitura de tela 2 a 3 vezes por segundo, só reprocessa quando a imagem muda.
 - Gatilho do riven: automático ao detectar riven na tela.

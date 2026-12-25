@@ -32,7 +32,7 @@ from core.calibration import CALIBRATION_FILE, CalibrationStore
 from core.codex import CodexClient, CodexContext, CodexLookup
 from core.drops import DropTableLoader, default_cache_dir
 from core.eelog import EELogTail, MissionMatcher, MissionWatcher, ToggleMatcher, default_log_path
-from core.game_window import Rect, find_game_rect, to_logical
+from core.game_window import Rect, find_game_rect, game_area, to_logical
 from core.hover import CursorState
 from core.market import ItemPrice, MarketClient
 from core.trade import TradeLookup
@@ -67,10 +67,28 @@ from ui.tray import TrayIcon, make_icon
 from ui.update import UpdateController, UpdateWindow
 
 
-def locate_game(config: Config) -> Rect | None:
-    """Geometria da janela do jogo em coordenadas do Qt, ou None."""
-    rect = find_game_rect(config.game_window_title)
-    return to_logical(rect, qt_screens()) if rect else None
+class GameLocator:
+    """Onde está a imagem do jogo, com a resolução escolhida nas configurações.
+
+    É consultado pela interface e pela thread do leitor; trocar a resolução vale na hora.
+    """
+
+    def __init__(self, title: str, resolution: str) -> None:
+        self._title = title
+        self.resolution = resolution
+
+    def window(self) -> Rect | None:
+        return find_game_rect(self._title)
+
+    def native(self) -> Rect | None:
+        """Em pixels da tela, para capturar."""
+        window = self.window()
+        return game_area(window, self.resolution) if window else None
+
+    def logical(self) -> Rect | None:
+        """Em coordenadas do Qt, para posicionar os painéis."""
+        area = self.native()
+        return to_logical(area, qt_screens()) if area else None
 
 
 def locate_primary_screen() -> Rect:
@@ -187,6 +205,7 @@ def start_screen_reading(
     app: QApplication,
     client: MarketClient,
     calibration: CalibrationStore,
+    locator: GameLocator,
 ) -> ScreenWorker:
     """Liga a leitura de tela: uma thread só, que lê conforme a tela do jogo."""
     cursor = CursorState()
@@ -208,7 +227,7 @@ def start_screen_reading(
 
     worker = ScreenWorker(
         config,
-        lambda: find_game_rect(config.game_window_title),
+        locator.native,
         cursor.get,
         client,
         load,
@@ -385,7 +404,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     overlay.connect_signals(signals)
 
-    locate = locate_primary_screen if demo else (lambda: locate_game(config))
+    locator = GameLocator(config.game_window_title, settings.resolution)
+    locate = locate_primary_screen if demo else locator.logical
     tracker = GameWindowTracker(locate, config.window_poll_ms)
     tracker.rect_changed.connect(overlay.set_game_rect)
 
@@ -396,6 +416,7 @@ def main(argv: list[str] | None = None) -> int:
     capture_windows: list = [overlay]  # janelas que seguem a opção "esconder dos prints"
 
     def on_saved(new: UserSettings) -> None:
+        locator.resolution = new.resolution
         for window in capture_windows:
             window.set_hide_from_capture(new.hide_from_capture and not demo)
         try:
@@ -406,6 +427,7 @@ def main(argv: list[str] | None = None) -> int:
     settings_window.saved.connect(on_saved)
 
     tray = TrayIcon(overlay)
+    tray.settings_requested.connect(lambda: settings_window.set_window(locator.window()))
     tray.settings_requested.connect(settings_window.open)
     buff_editor = BuffEditorWindow(buff_folder(), lambda: None)
     tray.buffs_requested.connect(buff_editor.open)
@@ -436,7 +458,7 @@ def main(argv: list[str] | None = None) -> int:
         poller.start()
         market = MarketClient(default_cache_dir())  # um cliente só: limite de 3 req/s no total
         calibration = CalibrationStore(default_settings_path().parent / CALIBRATION_FILE)
-        screen = start_screen_reading(config, signals, app, market, calibration)
+        screen = start_screen_reading(config, signals, app, market, calibration, locator)
         calibrator = CalibrationController(screen, calibration, signals.message.emit, parent=app)
         tray.calibration_requested.connect(calibrator.start)
         buff_editor.set_on_saved(screen.reload_buffs)

@@ -21,6 +21,29 @@ class Rect:
     height: int
 
 
+# Resoluções da lista das configurações, das mais comuns no PC.
+RESOLUTIONS = (
+    "1280x720", "1280x800", "1366x768", "1440x900", "1600x900", "1680x1050", "1920x1080", "1920x1200",
+    "2560x1080", "2560x1440", "2560x1600", "2880x1800", "3440x1440", "3840x1600", "3840x2160", "5120x1440",
+)
+
+
+def game_area(window: Rect, resolution: str = "") -> Rect:
+    """Parte da janela onde está a imagem do jogo.
+
+    resolution: a escolhida pelo jogador ("1920x1080"); "" = a janela toda. Se a
+    proporção dela não é a da janela, a imagem fica centralizada entre faixas pretas.
+    """
+    if resolution not in RESOLUTIONS:
+        return window
+    width, height = (int(part) for part in resolution.split("x"))
+    scale = min(window.width / width, window.height / height)
+    w, h = round(width * scale), round(height * scale)
+    if abs(w - window.width) <= 2 and abs(h - window.height) <= 2:
+        return window
+    return Rect(window.left + (window.width - w) // 2, window.top + (window.height - h) // 2, w, h)
+
+
 @dataclass(frozen=True)
 class ScreenInfo:
     """Um monitor como o Qt o descreve.
