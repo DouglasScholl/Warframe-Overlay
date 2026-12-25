@@ -349,23 +349,21 @@ def _numbers_only(
     return slots, HudReading(slots, rows, found.team)
 
 
-def _count(found: HudReading) -> int:
-    return sum(len(row.icons) for row in found.rows)
+def is_buff_value(value: str) -> bool:
+    """Tempo, pilha, porcentagem ou infinito. Inteiro puro também pode ser número de dano."""
+    return any(mark in value for mark in (",", "x", "%", INFINITE))
 
 
-def read_hud(engine: LineReader, image: Image, scale: float, color: Color | None = None) -> HudReading:
-    """Buffs do jogador na região capturada, com número e selo de cada um.
+def _explained(slots: list[HudSlot]) -> tuple[int, int]:
+    """Quantos ícones têm embaixo um número de buff e, no empate, um número qualquer."""
+    values = [slot.value for slot in slots if slot.drawing is not None and slot.value]
+    return sum(is_buff_value(value) for value in values), len(values)
 
-    color: cor do HUD aprendida; só vale quando acha mais ícones que o ciano padrão.
-    """
-    reference, drawn = to_reference(image, scale), image  # drawn: de onde sai o desenho dos ícones
-    found, white_icons = locate(reference), False
-    if color is not None:
-        painted = recolor(image, color, scale)
-        whitish = min(color) > TEXT_LEVEL and max(color) - min(color) < 60
-        other = locate(reference, to_reference(painted, scale), whitish)
-        if _count(other) > _count(found):
-            found, drawn, white_icons = other, painted, whitish
+
+def _row_slots(
+    engine: LineReader, image: Image, scale: float, found: HudReading, drawn: Image, white_icons: bool = False
+) -> list[HudSlot]:
+    """Número e selo de cada ícone das linhas. drawn: imagem de onde sai o desenho dos ícones."""
     slots = []
     for index, row in enumerate(found.rows):
         places: list[tuple[float, Icon | None]] = []
@@ -392,6 +390,26 @@ def read_hud(engine: LineReader, image: Image, scale: float, color: Color | None
             drawing = _crop(drawn, scale, icon.x - icon.w / 2 - 1, icon.y - icon.h / 2 - 1,
                             icon.x + icon.w / 2 + 1, icon.y + icon.h / 2 + 1)
             slots.append(HudSlot(x, icon.y, icon.w, drawing, value, badge, index))
+    return slots
+
+
+def read_hud(engine: LineReader, image: Image, scale: float, color: Color | None = None) -> HudReading:
+    """Buffs do jogador na região capturada, com número e selo de cada um.
+
+    color: cor do HUD aprendida; só vale quando explica mais números de buff que o ciano padrão.
+    """
+    reference = to_reference(image, scale)
+    found = locate(reference)
+    slots = _row_slots(engine, image, scale, found, image)
+    if color is not None:
+        painted = recolor(image, color, scale)
+        whitish = min(color) > TEXT_LEVEL and max(color) - min(color) < 60
+        other = locate(reference, to_reference(painted, scale), whitish)
+        # Com menos ícones que os números de buff já explicados não há como ganhar: nem lê.
+        if sum(len(row.icons) for row in other.rows) > _explained(slots)[0]:
+            others = _row_slots(engine, image, scale, other, painted, whitish)
+            if _explained(others) > _explained(slots):
+                found, slots = other, others
     if not any(slot.value for slot in slots):
         slots, found = _numbers_only(engine, image, scale, found)
     real = [slot for slot in slots if slot.drawing is not None]

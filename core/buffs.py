@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import difflib
 import json
+import logging
 import re
 import time
 from collections.abc import Callable
@@ -25,13 +26,15 @@ from pathlib import Path
 
 import numpy as np
 
-from core.buff_hud import INFINITE, HudReading, HudSlot, icon_cell, name_strip, read_hud
+from core.buff_hud import INFINITE, HudReading, HudSlot, icon_cell, is_buff_value, name_strip, read_hud
 from core.calibration import BuffLayout
 from core.game_window import Rect
 from core.hud_color import ColorLearner, drawing_color
 from core.ocr import LineReader, RegionGrabber, TextLine
 from core.buff_icons import IconBank, hud_print, load_bank
 from core.screen import ChangeDetector, Image
+
+log = logging.getLogger(__name__)
 
 ROW_STEP = 10_000  # posição de um ícone na sequência = linha * ROW_STEP + x
 SIGNATURE_PX = 12
@@ -542,10 +545,18 @@ class BuffReader:
         self._publish(self._views(now))
 
     def _learn_color(self, image: Image, scale: float, reading: HudReading) -> None:
-        """Números sem nenhum ícone na cor conhecida: aprende a cor do que está acima deles."""
+        """Números de buff sem nenhum ícone na cor conhecida: aprende a cor do que está acima deles.
+
+        Só números de buff: os de dano, empilhados e brancos, ensinariam que o HUD é branco.
+        """
         if reading.slots and all(slot.drawing is None for slot in reading.slots):
-            colors = [drawing_color(icon_cell(image, scale, slot)) for slot in reading.slots]
+            colors = [
+                drawing_color(icon_cell(image, scale, slot)) for slot in reading.slots if is_buff_value(slot.value)
+            ]
+            known = self._hud.color
             self._hud.observe([color for color in colors if color is not None])
+            if self._hud.color != known:
+                log.info("cor do HUD aprendida (azul, verde, vermelho): %s", self._hud.color)
 
     def _read_row(self, found: list[HudSlot], now: float = 0.0) -> None:
         """Atualiza os buffs acompanhados com os ícones da leitura atual; os que sumiram saem."""

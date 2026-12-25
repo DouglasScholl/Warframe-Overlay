@@ -34,7 +34,7 @@ O anel mostra quanto falta, e o número grande, quanto o buff está dando. Nos �
 <summary><b>Como os buffs são lidos</b></summary>
 
 - Arcanos e habilidades são reconhecidos pelo desenho do ícone. Mods e focus, pelo nome que o jogo escreve quando o buff entra.
-- Se você trocou a cor do HUD no jogo, o overlay aprende a cor sozinho em um ou dois segundos de buffs na tela.
+- Se você trocou a cor do HUD no jogo, o overlay aprende a cor sozinho em um ou dois segundos de buffs com tempo ou stacks na tela.
 - Pode abrir o overlay no meio da missão: ele acha a missão em andamento no `EE.log`.
 - O tempo é contado pelo próprio overlay, e buff sem prazo aparece com ∞. O anel mede pelo maior tempo já visto.
 - Cada buff fica sempre na mesma linha, e quando acaba a linha se apaga. A cor de alerta marca só debuffs e o que está nos últimos 3 segundos.
@@ -60,7 +60,7 @@ Dá nota ao card na tela de mods. Na tela de reroll, compara as duas opções e 
 - **Ciclos do mundo**: Cetus, Vallis, Cambion, Zariman e Duviri.
 - **Baro Ki'Teer**: lugar, horário e o que ele trouxe, com destaque para o que você quer.
 - **Fendas do Void**: fora de missão, as quatro que duram mais. No menu da bandeja, **Fendas do Void** mostra todas e filtra por relíquia, missão, Steel Path e tempestade.
-- **Mapa atual**: recursos do planeta e do nó, lidos do `EE.log`. Também dá para escolher a missão à mão.
+- **Mapa atual**: recursos do planeta e do nó, lidos do `EE.log`. Também dá para escolher a missão à mão, e isso liga a leitura de buffs.
 - **Avisos** por 8 segundos no canto da tela: o Baro chegou, anoiteceu em Cetus, saiu um item da sua lista de desejos ou, se você marcar, abriu uma fenda do seu filtro. Em combate eles esperam a calma, e dá para desligar em **Configurações**.
 
 ### Market

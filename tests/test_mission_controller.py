@@ -1,5 +1,10 @@
+from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
+from PySide6.QtCore import QObject, Signal
+
+from config import Config
 from core.drops import DropTableResult, parse_mission_rewards
 from core.eelog import LogStatus
 from core.resources import ResourcesResult, parse_resources
@@ -125,3 +130,35 @@ def test_cache_note_stays_with_resources(qapp) -> None:
     text = overlay.drops.text()
     assert text.startswith("Yuvarium · Lua")
     assert text.endswith("⚠ recursos do cache (sem conexão)")
+
+
+def test_manual_choice_turns_buff_reading_on(qapp, monkeypatch, tmp_path) -> None:
+    # Com o EE.log a leitura começa "fora de missão": sem isto, a escolha manual mostrava
+    # os recursos do planeta, mas nunca os buffs.
+    import main
+
+    def loader(result: object):
+        return lambda folder: SimpleNamespace(load=lambda: result)
+
+    monkeypatch.setattr(main, "ResourcesLoader", loader(ResourcesResult(None, "")))
+    monkeypatch.setattr(main, "DropTableLoader", loader(DropTableResult(None)))
+    monkeypatch.setattr(main.MissionWatcher, "start", lambda self: None)
+    answers, in_mission = ["Elion (Mercury)", ""], []
+
+    class Window:
+        def ask(self, labels, current, choose) -> None:
+            choose(answers.pop(0))
+
+    class Tray(QObject):
+        pick_mission_requested = Signal()
+
+    tray = Tray()
+    main.start_mission_tracking(
+        replace(Config(), eelog_path=tmp_path / "EE.log"), OverlaySignals(), tray, qapp, Window(),
+        on_new_mission=in_mission.append,
+    )
+    assert in_mission == [False]
+    tray.pick_mission_requested.emit()
+    assert in_mission == [False, True]
+    tray.pick_mission_requested.emit()  # "Limpar missão" só tira os recursos da tela
+    assert in_mission == [False, True]
