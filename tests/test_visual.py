@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QPoint
-from PySide6.QtGui import QFontInfo, QImage, QPainter, QRegion
+from PySide6.QtGui import QFontInfo, QImage, QPainter, QRawFont, QRegion
 from PySide6.QtWidgets import QPushButton, QWidget
 
 from core.buffs import BuffView
@@ -26,7 +26,11 @@ def test_bundled_fonts_load_with_every_character_we_write(qapp) -> None:
     for family in (theme.THIN, theme.BODY, theme.STRONG):
         assert QFontInfo(theme.font(family, 20)).family() == family
         metrics = hud.QFontMetricsF(theme.font(family, 20))
-        assert all(metrics.inFont(c) for c in "áãçéíõúÁÇ0123456789+-%.,∞…–×·’")
+        raw = QRawFont.fromFont(theme.font(family, 20))
+        text = "áãçéíõúÁÇ0123456789+-%.,∞…–×·’"
+        missing = [f"U+{ord(c):04X}" for c in text if not metrics.inFont(c)]
+        absent = [f"U+{ord(c):04X}" for c in text if not raw.supportsCharacter(c)]
+        assert not missing, (family, raw.familyName(), missing, absent)
 
 
 def test_colors_live_only_in_the_theme() -> None:
