@@ -3,7 +3,7 @@
 Quando um buff entra, o jogo escreve o nome dele por alguns segundos logo abaixo
 do ícone ("Wellspring"). Esse nome é comparado, com tolerância aos erros do OCR
 ("Welispfing", "Momentous Bu"), com os buffs que o jogador cadastrou na janela
-"Buffs…" (efeitos.json). Se bater, o buff passa a ser acompanhado pelo ícone
+"Meus buffs" (efeitos.json). Se bater, o buff passa a ser acompanhado pelo ícone
 logo acima do nome enquanto estiver na fileira, com stacks e duração lidos do
 HUD. Buffs não cadastrados, ou cujo nome não foi lido, não aparecem: nada de
 palpites pelo ícone (versões anteriores erravam nomes assim).
@@ -193,7 +193,7 @@ def read_effects_table(path: Path) -> list[tuple[str, Effect]]:
 
 
 def load_effects(path: Path) -> dict[str, Effect]:
-    """Tabela do jogador: nome do buff -> Effect (efeitos.json, editada na janela "Buffs…").
+    """Tabela do jogador: nome do buff -> Effect (efeitos.json, editada na janela "Meus buffs").
 
     Não existe fonte pública com o efeito de cada buff do HUD. Aceita o formato
     antigo ({"Wellspring": "energia"}) e o novo ({"Wellspring": {"attribute":
@@ -508,7 +508,7 @@ class BuffReader:
         self.clear()
 
     def reload(self, registry: Registry) -> None:
-        """Cadastro editado na janela "Buffs…": nomes e atributos novos valem na hora."""
+        """Cadastro editado na janela "Meus buffs": nomes e atributos novos valem na hora."""
         self.registry = registry
         kept, renamed = [], {}
         for item in self._tracked:

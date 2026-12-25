@@ -27,10 +27,10 @@ from core.http import HttpError, http_get
 from core.market import ItemPrice, MarketClient
 from core.resources import PlanetResources
 
-INDEX_URL = "https://api.warframestat.us/items?language=en&only=name,category,type,systemName"
+INDEX_URL = "https://api.warframestat.us/items?language=en&only=name,category,type,systemName,imageName"
 ITEM_URL = "https://api.warframestat.us/items/search/{query}?language=en"
 RELICS_URL = "https://drops.warframestat.us/data/relics.json"
-INDEX_CACHE = "codexIndex.json"
+INDEX_CACHE = "codexIndex2.json"  # 2: com o nome da imagem de cada item
 RELICS_CACHE = "relics.json"
 CACHE_MAX_AGE_SECONDS = 7 * 24 * 3600
 
@@ -80,11 +80,13 @@ class IndexEntry:
 
     name: nome exibido ("Neo C7 Relic", "Hydron (Sedna)").
     query: nome usado na API ("Neo C7 Intact", "Hydron").
+    image: arquivo da imagem no WFCD ("BurstonPrime.png"), ou "".
     """
 
     name: str
     category: str
     query: str
+    image: str = ""
 
     @property
     def kind(self) -> str:
@@ -136,6 +138,11 @@ class CodexIndex:
         return None
 
 
+def _image(item: dict) -> str:
+    name = item.get("imageName")
+    return name if isinstance(name, str) else ""
+
+
 def parse_index(body: bytes) -> CodexIndex:
     """Interpreta a lista de itens (só nome, categoria, tipo e planeta)."""
     try:
@@ -151,16 +158,17 @@ def parse_index(body: bytes) -> CodexIndex:
         name, category = item.get("name"), item.get("category")
         if not isinstance(name, str) or category not in CATEGORIES:
             continue
+        image = _image(item)
         if category == "Relics":
             if not name.endswith(" Intact"):
                 continue  # uma entrada por relíquia, não uma por refinamento
-            entries.append(IndexEntry(name.removesuffix(" Intact") + " Relic", category, name))
+            entries.append(IndexEntry(name.removesuffix(" Intact") + " Relic", category, name, image))
         elif category == "Node":
             planet = item.get("systemName")
             label = f"{name} ({planet})" if isinstance(planet, str) else name
-            entries.append(IndexEntry(label, category, name))
+            entries.append(IndexEntry(label, category, name, image))
         else:
-            entries.append(IndexEntry(name, category, name))
+            entries.append(IndexEntry(name, category, name, image))
     if not entries:
         raise CodexError("lista de itens inesperada")
     return CodexIndex(entries)
@@ -230,6 +238,7 @@ class Row:
     text: str = ""
     sources: tuple[Source, ...] = ()
     link: str | None = None
+    image: str = ""  # arquivo da imagem no WFCD
 
 
 @dataclass(frozen=True)
@@ -425,7 +434,7 @@ def _craft_card(item: dict, kind: str, ctx: CodexContext) -> CodexCard:
             sources.append(Source(f"Mercado do jogo ({_fmt_int(item['bpCost'])} créditos)"))
         is_part = bool(component.get("drops")) and not location
         link = None if is_part or cname == "Blueprint" else ctx.link(cname)
-        rows.append(Row(cname, tuple(tags), _short(text), tuple(sources), link))
+        rows.append(Row(cname, tuple(tags), _short(text), tuple(sources), link, _image(component)))
     section = Section("Como construir", tuple(rows), "Sem receita nos dados.")
     market = f"{name} Set" if parts_tradable and not item.get("tradable") else name
     return CodexCard(

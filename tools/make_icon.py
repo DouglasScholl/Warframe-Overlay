@@ -1,7 +1,8 @@
-"""Gera o ícone do executável (wf-overlay.ico) a partir do desenho do app.
+"""Gera o ícone do executável (wf-overlay.ico) e as imagens do instalador, do desenho do app.
 
 Uso: python tools/make_icon.py [saída]   (padrão: build/wf-overlay.ico)
-O .ico não fica no repositório: o build gera na hora.
+As imagens do instalador (wizard.bmp e wizard-small.bmp) saem na mesma pasta.
+Nada disso fica no repositório: o build gera na hora.
 """
 
 from __future__ import annotations
@@ -14,8 +15,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QBuffer, QByteArray  # noqa: E402
-from PySide6.QtGui import QGuiApplication  # noqa: E402
+from PySide6.QtCore import QBuffer, QByteArray, QPointF, QRectF  # noqa: E402
+from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter  # noqa: E402
 
 
 def png_bytes(image) -> bytes:
@@ -40,12 +41,40 @@ def write_ico(path: Path, images: list[tuple[int, bytes]]) -> None:
     path.write_bytes(header + entries + blobs)
 
 
+def wizard_images() -> dict[str, QImage]:
+    """Lateral do instalador (164 x 314, em dobro) e o selo do canto (55 x 55, em dobro)."""
+    from ui.theme import LIGHT, THIN, VOID, font
+    from ui.tray import draw_mark
+
+    side = QImage(328, 628, QImage.Format.Format_RGB32)
+    side.fill(QColor(VOID))
+    painter = QPainter(side)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    draw_mark(painter, QRectF(-4, 0, 190, 190))
+    painter.setPen(QColor(LIGHT))
+    painter.setFont(font(THIN, 58))
+    painter.drawText(QPointF(40, 524), "WF")
+    painter.drawText(QPointF(40, 584), "Overlay")
+    painter.end()
+    small = QImage(110, 110, QImage.Format.Format_RGB32)
+    small.fill(QColor(VOID))
+    painter = QPainter(small)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    draw_mark(painter, QRectF(small.rect()))
+    painter.end()
+    return {"wizard.bmp": side, "wizard-small.bmp": small}
+
+
 def main() -> int:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("build/wf-overlay.ico")
     app = QGuiApplication.instance() or QGuiApplication([])
     from ui.tray import ICON_SIZES, icon_image
 
     write_ico(out, [(size, png_bytes(icon_image(size))) for size in ICON_SIZES])
+    for name, image in wizard_images().items():
+        if not image.save(str(out.with_name(name)), "BMP"):
+            print(f"não foi possível gravar {name}")
+            return 1
     print(f"ícone gerado: {out}")
     del app
     return 0

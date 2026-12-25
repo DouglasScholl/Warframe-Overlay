@@ -1,139 +1,121 @@
 """Painéis do overlay: um por módulo. Só mostram dados já prontos.
 
-Cada painel tem um cabeçalho (ícone, título e uma informação curta à direita) e
-um corpo em texto formatado (ui/style.py). text() devolve o corpo em texto puro.
+Cada painel transforma os dados em blocos (ui/hud.py) e os desenha direto sobre o
+jogo, sem moldura. text() devolve o conteúdo em texto puro.
 """
 
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from PySide6.QtCore import Qt, Slot
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtCore import QRectF, QSize, Signal, Slot
+from PySide6.QtGui import QPainter, QPaintEvent
+from PySide6.QtWidgets import QWidget
 
 from core.buffs import BuffView
 from core.market import ItemPrice
 from core.riven import RivenGrade, StatGrade
 from core.riven_value import compare, stat_value, usefulness
-from core.worldstate import BaroStatus, WorldCycle, time_left
+from core.worldstate import BaroStatus, WorldCycle, fraction_left, time_left
+from ui.hud import Block, Heading, Items, Listing, Note, PriceRow, RingRow, Score, StatRow
+from ui.images import ImageStore
 from ui.mission_loot import MissionLoot
-from ui.style import GAP, Cell, Line, grade_role, grid_html, grid_plain, icon, icon_pixmap, to_html, to_plain
+from ui.theme import EMBER, LIGHT
 
-PANEL_MAX_WIDTH = 280
 _PARENTHETICAL = re.compile(r"\s*\(.*\)$")
-SEP: tuple[str, str] = (" · ", "sep")
 
 
-class Panel(QFrame):
-    """Caixa com cabeçalho, corpo formatado e um aviso opcional. Oculta enquanto vazia."""
+class Panel(QWidget):
+    """Coluna de blocos e um aviso opcional no fim. Oculta enquanto vazia."""
 
     title: str = ""
-    icon_name: str = ""
+    width_1080 = 340  # largura em 1080p
+    right = False  # encosta na borda direita da tela
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    resized = Signal()  # mudou de tamanho ou de visibilidade: a coluna se reorganiza
+
+    def __init__(self, parent: QWidget | None = None, images: ImageStore | None = None) -> None:
         super().__init__(parent)
-        self.setObjectName("panel")
-        self._icon = QLabel()
-        if self.icon_name:
-            self._icon.setPixmap(icon_pixmap(self.icon_name))
-        self._title = QLabel(self.title.upper())
-        self._title.setObjectName("panelTitle")
-        self._aside = QLabel()
-        self._aside.setObjectName("panelAside")
-        self._body = QLabel()
-        self._body.setTextFormat(Qt.TextFormat.RichText)
-        self._body.setWordWrap(True)
-        self.setMaximumWidth(PANEL_MAX_WIDTH)
-
-        header = QHBoxLayout()
-        header.setSpacing(5)
-        header.addWidget(self._icon)
-        header.addWidget(self._title)
-        header.addStretch(1)
-        header.addWidget(self._aside)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(10, 6, 10, 8)
-        layout.setSpacing(4)
-        layout.addLayout(header)
-        layout.addWidget(self._body)
-
-        self._lines: list[Line] = []
-        # Colunas alinhadas: (linhas, alinhamento, espaço antes de cada coluna, separador no texto puro)
-        self._grid: tuple[list[list[Cell]], list[str], list[int] | None, list[str] | None] | None = None
+        self._images = images
+        if images is not None:
+            images.changed.connect(self._image_arrived)
+        self._k = 1.0
+        self._blocks: list[Block] = []
         self._note = ""
         self._enabled = True  # desligado na tela de configurações = nunca aparece
         self.hide()
 
     def text(self) -> str:
-        """Corpo em texto puro (conteúdo e, se houver, o aviso na última linha)."""
-        if self._grid is not None:
-            return "\n".join(t for t in (grid_plain(self._grid[0], self._grid[3]), self._note) if t)
-        return to_plain(self._all_lines())
+        """Conteúdo em texto puro (e, se houver, o aviso na última linha)."""
+        return "\n".join(block.plain() for block in self._all())
 
-    def aside(self) -> str:
-        return self._aside.text()
+    def set_scale(self, k: float) -> None:
+        if k != self._k:
+            self._k = k
+            self._refresh()
 
-    def set_wrap(self, wrap: bool) -> None:
-        """Sem quebra, o painel cresce até caber a linha mais longa."""
-        self._body.setWordWrap(wrap)
-        self.setMaximumWidth(PANEL_MAX_WIDTH if wrap else 16777215)
-
-    def set_lines(self, lines: list[Line], aside: str = "") -> None:
-        self._grid = None
-        self._lines = lines
-        self._aside.setText(aside)
-        self._render()
-
-    def set_grid(
-        self, rows: list[list[Cell]], align: list[str], aside: str = "",
-        gaps: list[int] | None = None, joins: list[str] | None = None,
-    ) -> None:
-        """Conteúdo em colunas alinhadas (uma linha por item, uma célula por coluna)."""
-        self._grid = (rows, align, gaps, joins) if rows else None
-        self._lines = []
-        self._aside.setText(aside)
-        self._render()
-
-    def set_text(self, text: str) -> None:
-        """Texto simples, uma linha por quebra."""
-        self.set_lines([[(line, "")] for line in text.splitlines()] if text else [])
+    def set_blocks(self, blocks: list[Block]) -> None:
+        if blocks == self._blocks:
+            return  # nada mudou: não redesenha
+        self._blocks = blocks
+        self._refresh()
 
     @Slot(str)
     def set_note(self, note: str) -> None:
         """Aviso curto (ex.: erro de API) mostrado abaixo do conteúdo."""
         self._note = note
-        self._render()
-
-    def _all_lines(self) -> list[Line]:
-        return self._lines + ([[(self._note, "warn")]] if self._note else [])
+        self._refresh()
 
     def set_enabled_by_user(self, enabled: bool) -> None:
         self._enabled = enabled
-        self._render()
-
-    def _render(self) -> None:
-        if self._grid is not None:
-            rows, align, gaps, _ = self._grid
-            html = grid_html(rows, align, gaps) + (to_html([[(self._note, "warn")]]) if self._note else "")
-            self._body.setText(html)
-            self.setVisible(self._enabled)
-            return
-        lines = self._all_lines()
-        self._body.setText(to_html(lines))
-        self.setVisible(bool(lines) and self._enabled)
+        self._refresh()
 
     @Slot()
     def clear(self) -> None:
-        self.set_lines([])
+        self.set_blocks([])
+
+    def sizeHint(self) -> QSize:  # noqa: N802 (nome do Qt)
+        width = self.width_1080 * self._k
+        height = sum(b.height(width, self._k) + (b.gap * self._k if i else 0) for i, b in enumerate(self._all()))
+        return QSize(round(width), round(height))
+
+    def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 (nome do Qt)
+        painter = QPainter(self)
+        painter.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing)
+        y = 0.0
+        for i, block in enumerate(self._all()):
+            y += block.gap * self._k if i else 0
+            height = block.height(self.width(), self._k)
+            block.paint(painter, QRectF(0, y, self.width(), height), self._k, self.right)
+            y += height
+
+    def _all(self) -> list[Block]:
+        return self._blocks + ([Note(self._note)] if self._note else [])
+
+    def _refresh(self) -> None:
+        shown = bool(self._all()) and self._enabled
+        size, was_shown = self.size(), not self.isHidden()
+        if shown:
+            self.setFixedSize(self.sizeHint())
+        self.setVisible(shown)
+        self.update()
+        if was_shown != shown or (shown and self.size() != size):
+            self.resized.emit()
+
+    @Slot(str)
+    def _image_arrived(self, _key: str) -> None:
+        if not self.isHidden():
+            self.update()
 
 
 # --- riven ---
 
+BEST_USEFULNESS = 9  # três bônus muito úteis (core/riven_value.py)
 
-def _stat_line(stat: StatGrade, indent: str = "") -> Line:
-    """[nota] · +71.1% Fire Rate: nota colorida primeiro. Stat inútil fica apagado;
-    maldição em vermelho só quando atrapalha de verdade."""
+
+def _stat_row(stat: StatGrade) -> StatRow:
+    """Stat inútil fica apagado; maldição em brasa só quando atrapalha de verdade."""
     name = _PARENTHETICAL.sub("", stat.name)
     if not stat.unit and name.startswith("Damage to"):
         value = f"x{1 + stat.value:.2f}"  # como o jogo mostra stats de facção
@@ -141,16 +123,7 @@ def _stat_line(stat: StatGrade, indent: str = "") -> Line:
         value = f"{stat.value:+g}{stat.unit}"
     weight = stat_value(stat)
     harmful = stat.is_curse and weight < 0
-    useless = weight == 0
-    line: Line = [
-        (f"{indent}{stat.grade:.0f}", grade_role(stat.grade)),
-        SEP,
-        (f"{value} ", "muted" if useless else "name"),
-        (name, "bad" if harmful else "muted" if useless else ""),
-    ]
-    if stat.is_curse:
-        line.append((" ▾", "bad" if harmful else "muted"))
-    return line
+    return StatRow(stat.grade, value, name, EMBER if harmful else LIGHT, faded=weight == 0)
 
 
 def _short_name(grade: RivenGrade) -> str:
@@ -160,121 +133,96 @@ def _short_name(grade: RivenGrade) -> str:
     return grade.name
 
 
-def _card_header(
-    name: str, grade: RivenGrade, mark: str = "", gap: bool = False, compared: bool = False
-) -> Line:
-    """Nome · nota do roll; na comparação, "útil N · roll N" (utilidade de core.riven_value)."""
-    line: Line = [GAP] if gap else []
-    line.append((f"{mark}{name}", "name"))
-    if compared:
-        line += [SEP, (f"útil {usefulness(grade)}", "gold"), SEP, (f"roll {grade.overall:.0f}", grade_role(grade.overall))]
-    else:
-        line += [SEP, (f"{grade.overall:.0f}", grade_role(grade.overall))]
-    if grade.rank != 8:
-        line += [SEP, (f"rank {grade.rank}", "muted")]
-    return line
+def _rank(grade: RivenGrade) -> tuple[str, ...]:
+    return (f"rank {grade.rank}",) if grade.rank != 8 else ()
 
 
-def format_riven(grade: RivenGrade) -> list[Line]:
-    """Um card: nome e nota geral, depois a nota de cada stat."""
-    return [_card_header(grade.name, grade), *(_stat_line(s) for s in grade.stats)]
+def riven_blocks(grade: RivenGrade) -> list[Block]:
+    """Um card: a nota do roll e, embaixo, a de cada stat."""
+    head = Score(f"{grade.overall:.0f}", "roll", grade.overall / 100, grade.name, ("sorte do roll, de 0 a 100", *_rank(grade)))
+    return [head, *(_stat_row(stat) for stat in grade.stats)]
 
 
-def format_riven_comparison(first: RivenGrade, second: RivenGrade) -> list[Line]:
-    """Dois cards na tela de reroll: aponta o melhor e resume os dois.
+def riven_comparison_blocks(first: RivenGrade, second: RivenGrade) -> list[Block]:
+    """Dois cards na tela de reroll: o melhor primeiro nos olhos, com o motivo.
 
     O melhor é o de stats mais úteis para a arma; a sorte do roll só desempata.
-    O primeiro é o card em destaque (o selecionado, marcado com ▸).
+    O primeiro é o card em destaque no jogo (o selecionado).
     """
     verdict = compare(first, second)
-    if verdict.best is None:
-        head: Line = [("Empate", "gold"), SEP, (verdict.reason, "muted")]
-    else:
-        head = [("Melhor: ", "gold"), (_short_name(verdict.best), "name")]
-    lines = [head]
-    if verdict.best is not None:
-        lines.append([(verdict.reason, "muted")])
-    for mark, grade in (("▸ ", first), ("", second)):
-        lines.append(_card_header(_short_name(grade), grade, mark, gap=True, compared=True))
-        lines.extend(_stat_line(stat, "   ") for stat in grade.stats)
-    return lines
+    blocks: list[Block] = []
+    for grade, place in ((first, "card selecionado"), (second, "outro card")):
+        useful = usefulness(grade)
+        if verdict.best is None:
+            why = f"Empate: {verdict.reason}"
+        else:
+            why = f"Melhor: {verdict.reason}" if verdict.best is grade else place
+        blocks.append(Score(
+            str(useful), "útil", max(useful, 0) / BEST_USEFULNESS, _short_name(grade),
+            (why, ", ".join((f"sorte do roll {grade.overall:.0f}", *_rank(grade)))),
+            chosen=verdict.best is not (second if grade is first else first), gap=22,
+        ))
+        blocks.extend(_stat_row(stat) for stat in grade.stats)
+    return blocks
 
 
 class RivenPanel(Panel):
     """Nota do roll de riven; com dois cards na tela, compara os dois."""
 
     title = "Riven"
-    icon_name = "riven"
+    width_1080 = 420
 
     @Slot(list)
     def update_grades(self, grades: list[RivenGrade]) -> None:
         if not grades:
             self.clear()
         elif len(grades) == 1:
-            self.set_lines(format_riven(grades[0]))
+            self.set_blocks(riven_blocks(grades[0]))
         else:
-            self.set_lines(format_riven_comparison(grades[0], grades[1]), "reroll")
+            self.set_blocks(riven_comparison_blocks(grades[0], grades[1]))
 
 
 # --- preço ---
-
-
-def format_price(price: ItemPrice) -> list[Line]:
-    line: Line = [(price.item_name, "name"), SEP]
-    if price.error:
-        line.append((f"⚠ {price.error}", "warn"))
-    elif price.lowest_sell is None:
-        line.append(("sem vendedores online", "muted"))
-    else:
-        line += [(str(price.lowest_sell), "plat"), icon("plat")]
-    return [line]
 
 
 class MarketPanel(Panel):
     """Menor preço de venda do item sob o cursor."""
 
     title = "Preço"
-    icon_name = "plat"
+    width_1080 = 420
 
     @Slot(object)
     def update_price(self, price: ItemPrice | None) -> None:
-        self.set_lines(format_price(price) if price else [])
+        if price is None:
+            self.clear()
+        elif price.lowest_sell is not None and not price.error:
+            self.set_blocks([PriceRow(str(price.lowest_sell), price.item_name, "menor preço online, em platina")])
+        elif price.error:
+            self.set_blocks([Heading(price.item_name), Note(price.error)])
+        else:
+            self.set_blocks([Heading(price.item_name), Note("sem vendedor online", warns=False)])
 
 
 # --- recursos do mapa ---
-
-
-def _joined(names: tuple[str, ...], role: str = "") -> Line:
-    line: Line = []
-    for i, name in enumerate(names):
-        if i:
-            line.append(SEP)
-        line.append((name, role))
-    return line
-
-
-def format_loot(loot: MissionLoot) -> list[Line]:
-    """Nó e planeta e, embaixo, os recursos; os exclusivos do nó com ★."""
-    node = loot.label.split(" (")[0]
-    lines: list[Line] = [[(node, "name"), SEP, (loot.planet, "muted")]]
-    if loot.planet_resources:
-        lines.append(_joined(loot.planet_resources))
-    if loot.node_resources:
-        lines.append([("★ ", "gold"), *_joined(loot.node_resources, "gold")])
-    if len(lines) == 1:
-        lines.append([("sem recursos conhecidos", "muted")])
-    return lines
 
 
 class DropsPanel(Panel):
     """Recursos do mapa atual."""
 
     title = "Recursos"
-    icon_name = "resources"
+    width_1080 = 420
+    right = True
 
     @Slot(object)
     def update_loot(self, loot: MissionLoot | None) -> None:
-        self.set_lines(format_loot(loot) if loot else [])
+        self.set_blocks(loot_blocks(loot, self._images) if loot else [])
+
+
+def loot_blocks(loot: MissionLoot, images: ImageStore | None = None) -> list[Block]:
+    """Nó e planeta e, embaixo, os recursos; os exclusivos do nó vêm com estrela."""
+    names = [(n, True) for n in loot.node_resources] + [(n, False) for n in loot.planet_resources]
+    head = Heading(loot.label.split(" (")[0], loot.planet)
+    return [head, Items(names, images) if names else Note("sem recursos conhecidos", warns=False)]
 
 
 def _now() -> datetime:
@@ -284,24 +232,21 @@ def _now() -> datetime:
 # --- ciclos ---
 
 SHORT_CYCLE_NAMES = {"Orb Vallis": "Vallis", "Cambion Drift": "Cambion"}
-# Estados "claros" em dourado, "escuros" em azul; o resto sem cor própria.
 WARM_STATES = frozenset({"day", "warm", "fass", "joy"})
 COLD_STATES = frozenset({"night", "cold", "vome", "sorrow"})
 
 
-def _state_role(state: str) -> str:
-    return "gold" if state in WARM_STATES else "plat" if state in COLD_STATES else "name"
-
-
-def format_cycles(cycles: list[WorldCycle], now: datetime) -> list[Line]:
+def cycle_blocks(cycles: list[WorldCycle], now: datetime) -> list[Block]:
+    """Tempo até mudar, e o anel com quanto falta do período."""
     return [
-        [
-            (SHORT_CYCLE_NAMES.get(c.name, c.name), "muted"),
-            (" ", ""),
-            (c.state, _state_role(c.state)),
-            SEP,
-            (time_left(c.expires_at, now), ""),
-        ]
+        RingRow(
+            icon="sun" if c.state in WARM_STATES else "moon" if c.state in COLD_STATES else "dot",
+            fraction=fraction_left(c.started_at, c.expires_at, now) or 0,
+            title=time_left(c.expires_at, now),
+            detail=f"{SHORT_CYCLE_NAMES.get(c.name, c.name)}, {c.state}",
+            big_title=True,
+            pitch=54,
+        )
         for c in cycles
     ]
 
@@ -310,88 +255,120 @@ class CyclesPanel(Panel):
     """Ciclos do mundo."""
 
     title = "Ciclos"
-    icon_name = "cycles"
+    width_1080 = 260
+    right = True
 
     @Slot(list)
     def update_cycles(self, cycles: list[WorldCycle]) -> None:
-        self.set_lines(format_cycles(cycles, _now()))
+        self.set_blocks(cycle_blocks(cycles, _now()))
 
 
 # --- Baro ---
 
+BARO_AWAY = timedelta(days=12)  # ele vem a cada duas semanas e fica dois dias
 
-def format_baro(baro: BaroStatus, now: datetime) -> tuple[list[Line], str]:
-    """(linhas, tempo para o cabeçalho). Itens só durante a visita."""
-    lines: list[Line] = [[(baro.location, "name")]]
+
+def baro_blocks(baro: BaroStatus, now: datetime) -> list[Block]:
+    """Tempo até ele sair (ou chegar) e onde. Itens só durante a visita."""
     if not baro.is_active(now):
-        return lines, f"chega em {time_left(baro.arrives_at, now)}"
+        away = fraction_left(baro.arrives_at - BARO_AWAY, baro.arrives_at, now) or 0
+        return [RingRow("baro", away, time_left(baro.arrives_at, now), f"Baro chega em {baro.location}", big_title=True)]
+    left = fraction_left(baro.arrives_at, baro.leaves_at, now) or 0
+    blocks: list[Block] = [
+        RingRow("baro", left, time_left(baro.leaves_at, now), f"Baro sai de {baro.location}", big_title=True)
+    ]
     if baro.weapons:
-        lines.append([GAP, ("Armas: ", "label"), *_joined(baro.weapons)])
+        blocks.append(Listing("Armas", baro.weapons, gap=4))
     if baro.primed:
-        short = tuple(name.removeprefix("Primed ") for name in baro.primed)
-        lines.append([("Primed: ", "label"), *_joined(short)])
-    return lines, f"sai em {time_left(baro.leaves_at, now)}"
+        blocks.append(Listing("Primed", tuple(name.removeprefix("Primed ") for name in baro.primed), gap=4))
+    return blocks
 
 
 class BaroPanel(Panel):
     """Baro Ki'Teer."""
 
     title = "Baro Ki'Teer"
-    icon_name = "baro"
+    width_1080 = 360
+    right = True
 
     @Slot(object)
     def update_baro(self, baro: BaroStatus | None) -> None:
-        if baro is None:
-            self.clear()
-        else:
-            self.set_lines(*format_baro(baro, _now()))
+        self.set_blocks(baro_blocks(baro, _now()) if baro else [])
 
 
 # --- buffs ---
 
+ENDING_SECONDS = 3.0
+BUFF_ROOM = 620  # altura máxima da lista em 1080p; passando disso, as linhas se apertam
+# Primeira palavra encontrada no atributo decide o ícone.
+BUFF_ICONS = (
+    ("aim", ("critical", "accuracy", "crítico")),
+    ("haste", ("rate", "speed", "velocity", "mobility", "reload", "velocidade", "cadência")),
+    ("shield", ("shield", "armor", "resist", "reduction", "invulnerab", "immunity", "armadura", "escudo")),
+    ("heart", ("health", "heal", "life", "revive", "vida", "cura")),
+    ("energy", ("energy", "energia")),
+    ("bolt", ("damage", "multishot", "status", "viral", "toxin", "heat", "dano")),
+)
 
-# nome | stacks | bônus | atributo | duração
-BUFF_COLUMNS = ["left", "right", "right", "left", "right"]
-BUFF_GAPS = [0, 10, 10, 4, 10]  # bônus e atributo coladinhos ("+120% Multishot")
-BUFF_JOINS = [" · ", " · ", " · ", " ", " · "]  # texto puro: "+120% Multishot"
+
+def buff_icon(buff: BuffView) -> str:
+    if not buff.active:
+        return "dot"
+    if buff.debuff:
+        return "slow"
+    attribute = buff.attribute.casefold()
+    found = [(attribute.find(word), name) for name, words in BUFF_ICONS for word in words if word in attribute]
+    return min(found)[1] if found else "buff"
 
 
-def buff_rows(buffs: list[BuffView]) -> list[list[Cell]]:
-    """Uma linha por buff, em colunas: NOME | STACKS | BÔNUS | ATRIBUTO | DURAÇÃO.
+def seconds_of(duration: str) -> float | None:
+    """ "23,9s" -> 23.9; "∞" ou vazio -> None."""
+    try:
+        return float(duration.removesuffix("s").replace(",", ".")) if duration.endswith("s") else None
+    except ValueError:
+        return None
 
-    Nome em verde (buff) ou vermelho (debuff); cinza quando acabou. O atributo
-    vem do cadastro, com o total por stack na frente quando cadastrado ("+6%
-    Critical Chance"); sem total, a intensidade lida no HUD ("+209%").
+
+def buff_row(buff: BuffView, fraction: float) -> RingRow:
+    """Nome, o que aumenta e o tempo; o bônus grande na ponta.
+
+    Bônus: o total por stack, quando cadastrado ("+6%"); sem ele, a intensidade
+    lida no HUD ("+209%"). Em brasa: debuff e o que está para acabar.
     """
-    rows = []
-    for buff in buffs:
-        if not buff.active:  # acabou: fica no lugar, em cinza, até voltar
-            rows.append([[(buff.name, "muted")], [], [], [(buff.attribute, "muted")] if buff.attribute else [], []])
-            continue
-        name: Cell = [(buff.name, "bad" if buff.debuff else "good")]
-        stacks: Cell = [(f"x{buff.stacks}", "gold")] if buff.stacks is not None else []
-        bonus = buff.total or (("+" + buff.amount) if buff.amount and buff.amount[0].isdigit() else buff.amount)
-        amount: Cell = [(bonus, "gold")] if bonus else []
-        attribute: Cell = [(buff.attribute, "")] if buff.attribute else []
-        duration: Cell = [(buff.duration, "plat")] if buff.duration else []
-        rows.append([name, stacks, amount, attribute, duration])
-    return rows
+    if not buff.active:  # acabou: fica no lugar, apagado, até voltar
+        return RingRow("dot", 0, buff.name, buff.attribute, "acabou", faded=True)
+    bonus = buff.total or (("+" + buff.amount) if buff.amount and buff.amount[0].isdigit() else buff.amount)
+    stacks = f"x{buff.stacks}" if buff.stacks is not None else ""
+    seconds = seconds_of(buff.duration)
+    ending = seconds is not None and seconds <= ENDING_SECONDS
+    return RingRow(
+        buff_icon(buff), fraction, buff.name, ", ".join(t for t in (buff.attribute, stacks) if t), buff.duration, bonus,
+        color=EMBER if buff.debuff or ending else LIGHT, title_warns=buff.debuff,
+    )
 
 
 class BuffPanel(Panel):
     """Buffs ativos, lidos da fileira de ícones do HUD."""
 
     title = "Buffs"
-    icon_name = "buff"
+    width_1080 = 400
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.set_wrap(False)  # uma linha por buff, em colunas alinhadas
+        self._longest: dict[str, float] = {}  # maior tempo visto de cada buff: o anel cheio
+
+    def _fraction(self, buff: BuffView) -> float:
+        """O jogo só mostra o tempo que falta; a volta inteira é o maior já visto."""
+        seconds = seconds_of(buff.duration)
+        if seconds is None:
+            return 1.0  # sem prazo
+        longest = self._longest[buff.name] = max(seconds, self._longest.get(buff.name, 0.1))
+        return seconds / longest
 
     @Slot(list)
     def update_buffs(self, buffs: list[BuffView]) -> None:
-        active = sum(buff.active for buff in buffs)
-        if buffs:
-            self.set_grid(buff_rows(buffs), BUFF_COLUMNS, f"{active} ativos", BUFF_GAPS, BUFF_JOINS)
-        else:
-            self.set_lines([])
+        self._longest = {name: s for name, s in self._longest.items() if any(b.name == name and b.active for b in buffs)}
+        rows = [buff_row(buff, self._fraction(buff) if buff.active else 0) for buff in buffs]
+        for row in rows:
+            row.pitch = max(38, min(row.pitch, BUFF_ROOM / len(rows)))
+        self.set_blocks(rows)

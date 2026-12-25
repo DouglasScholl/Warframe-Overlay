@@ -289,19 +289,17 @@ def test_panel_line_format(qapp) -> None:
         BuffView("Arcane", None, "", "", "27,0s", "120%"),
     ])
     assert overlay.buffs.text() == (
-        "Cat's Eye · x3 · +6% Critical Chance · 13,5s\n"
-        "Wellspring · x18 · Energy Recovery · 23,9s\n"
+        "Cat's Eye · +6% · Critical Chance, x3 · 13,5s\n"
+        "Wellspring · Energy Recovery, x18 · 23,9s\n"
         "Arcane · +120% · 27,0s"
     )
-    assert overlay.buffs.aside() == "3 ativos"
     signals.buffs_changed.emit([
         BuffView("Cat's Eye", attribute="Critical Chance", active=False),
         BuffView("Molt Augmented", 223, "Ability Strength", "", "", "", False),
     ])
-    assert overlay.buffs.text() == "Cat's Eye · Critical Chance\nMolt Augmented · x223 · Ability Strength"
-    assert overlay.buffs.aside() == "1 ativos"
-    html = overlay.buffs._body.text()
-    assert html.count("<tr>") == 2 and "<table" in html  # colunas alinhadas, uma linha por buff
+    assert overlay.buffs.text() == (
+        "Cat's Eye · Critical Chance · acabou\nMolt Augmented · Ability Strength, x223"
+    )
     signals.combat_changed.emit(True)
     assert overlay.panels_hidden() and not overlay.buffs.isHidden()
     signals.buffs_changed.emit([])

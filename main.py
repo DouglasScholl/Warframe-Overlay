@@ -34,6 +34,7 @@ from core.drops import DropTableLoader, default_cache_dir
 from core.eelog import EELogTail, MissionMatcher, MissionWatcher, ToggleMatcher, default_log_path
 from core.game_window import Rect, find_game_rect, game_area, to_logical
 from core.hover import CursorState
+from core.item_images import ItemImages
 from core.market import ItemPrice, MarketClient
 from core.trade import TradeLookup
 from core.updater import install_kind
@@ -56,11 +57,14 @@ from ui.calibration import CalibrationController, CalibrationWindow
 from ui.codex import CodexWindow
 from ui.cursor import CursorTracker
 from ui.hotkey import GlobalHotkey
+from ui.images import ImageStore
 from ui.mission import MissionController
 from ui.mission_loot import MissionLoot
+from ui.mission_window import MissionWindow
 from ui.overlay import OverlayWindow
 from ui.settings import SettingsWindow
 from ui.signals import OverlaySignals
+from ui.theme import load_fonts
 from ui.tracker import GameWindowTracker, qt_screens
 from ui.trade import TradeWindow
 from ui.tray import TrayIcon, make_icon
@@ -105,17 +109,24 @@ def emit_demo_data(signals: OverlaySignals) -> None:
         MissionLoot("(demo) Nó (Planeta)", "Planeta", ("(demo) Recurso A", "(demo) Recurso B"), ())
     )
     signals.rewards_changed.emit(
-        [RewardTag("(demo) Item", ItemPrice("(demo) Item", 12), 45, 0.5, 0.5)]
+        [
+            RewardTag("(demo) Item", ItemPrice("(demo) Item", 12), 45, 0.42, 0.5),
+            RewardTag("(demo) Melhor", ItemPrice("(demo) Melhor", 38), 65, 0.58, 0.5),
+        ]
     )
     signals.buffs_changed.emit(
         [
             BuffView("(demo) Buff", 3, "Critical Chance", "+6%", "13,5s"),
             BuffView("(demo) Energia", None, "Energy Recovery", "", "23,9s"),
             BuffView("(demo) Debuff", None, "armadura", "", "6,0s", debuff=True),
+            BuffView("(demo) Acabou", attribute="Fire Rate", active=False),
         ]
     )
     now = datetime.now(UTC)
-    signals.cycles_changed.emit([WorldCycle("(demo) Ciclo", "estado", now + timedelta(minutes=26))])
+    signals.cycles_changed.emit([
+            WorldCycle("(demo) Ciclo", "day", now + timedelta(minutes=26), now - timedelta(minutes=74)),
+            WorldCycle("(demo) Outro", "night", now + timedelta(minutes=40), now - timedelta(minutes=10)),
+        ])
     signals.baro_changed.emit(
         BaroStatus(
             "(demo) Relay",
@@ -132,7 +143,7 @@ def publish_world(signals: OverlaySignals, state: WorldState) -> None:
     entregam na thread da interface."""
     signals.cycles_changed.emit(list(state.cycles))
     signals.baro_changed.emit(state.baro)
-    signals.world_note_changed.emit(f"⚠ {state.error}" if state.error else "")
+    signals.world_note_changed.emit(state.error or "")
 
 
 def start_mission_tracking(
@@ -140,12 +151,15 @@ def start_mission_tracking(
     signals: OverlaySignals,
     tray: TrayIcon,
     app: QApplication,
+    mission_window: MissionWindow,
     on_reward_screen: Callable[[bool], None] | None = None,
     on_new_mission: Callable[[bool], None] | None = None,
 ) -> MissionController:
     """Liga mapa atual e recursos: dados em segundo plano, EE.log se calibrado."""
     matcher = MissionMatcher(config.eelog_mission_pattern, config.eelog_mission_end_pattern)
-    controller = MissionController(signals, log_calibrated=matcher.calibrated, parent=app)
+    controller = MissionController(
+        signals, log_calibrated=matcher.calibrated, ask=mission_window.ask, parent=app
+    )
     tray.pick_mission_requested.connect(controller.choose_manually)
 
     def load() -> None:
@@ -215,15 +229,15 @@ def start_screen_reading(
         riven = RivenDataLoader(default_cache_dir()).load()
         market = client.load_items()
         notes = [note for note in (riven.note, market.note) if note]
-        signals.riven_note_changed.emit(f"⚠ {riven.note}" if riven.note else "")
-        signals.price_note_changed.emit(f"⚠ {market.note}" if market.note else "")
+        signals.riven_note_changed.emit(riven.note or "")
+        signals.price_note_changed.emit(market.note or "")
         if notes:
             logging.getLogger(__name__).warning("dados incompletos: %s", "; ".join(notes))
         return riven.data, market.items
 
     def on_rivens(grades: list[RivenGrade], note: str) -> None:
         signals.riven_changed.emit(grades)
-        signals.riven_note_changed.emit(f"⚠ {note}" if note else "")
+        signals.riven_note_changed.emit(note or "")
 
     worker = ScreenWorker(
         config,
@@ -234,7 +248,7 @@ def start_screen_reading(
         on_rivens,
         signals.rewards_changed.emit,
         signals.price_changed.emit,
-        lambda note: signals.riven_note_changed.emit(f"⚠ {note}" if note else ""),
+        lambda note: signals.riven_note_changed.emit(note or ""),
         on_buffs=signals.buffs_changed.emit if config.read_buffs else None,
         buff_folder=buff_folder(),
         profile=calibration.profile,
@@ -246,10 +260,10 @@ def start_screen_reading(
 
 
 def start_trade(
-    config: Config, signals: OverlaySignals, app: QApplication, client: MarketClient
+    config: Config, signals: OverlaySignals, app: QApplication, client: MarketClient, images: ImageStore
 ) -> TradeWindow:
     """Consulta de compra: janela aberta pelo atalho; a rede só começa na primeira vez."""
-    window = TradeWindow(config.whisper_template, config.hide_from_capture)
+    window = TradeWindow(config.whisper_template, config.hide_from_capture, images)
     lookup = TradeLookup(client, signals.trade_items_changed.emit, signals.trade_offers_changed.emit)
     signals.trade_items_changed.connect(window.set_items)
     signals.trade_offers_changed.connect(window.show_offers)
@@ -270,10 +284,10 @@ def start_trade(
 
 
 def start_codex(
-    config: Config, signals: OverlaySignals, app: QApplication, market: MarketClient
+    config: Config, signals: OverlaySignals, app: QApplication, market: MarketClient, images: ImageStore
 ) -> CodexWindow:
     """Codex: janela aberta pelo atalho; a rede só começa na primeira vez."""
-    window = CodexWindow(config.hide_from_capture)
+    window = CodexWindow(config.hide_from_capture, images)
 
     def prepare(context: CodexContext) -> None:
         # Recompensas de missão e recursos por planeta: do cache em disco quando possível.
@@ -305,6 +319,21 @@ def start_codex(
     return window
 
 
+def start_images(signals: OverlaySignals, app: QApplication) -> ImageStore:
+    """Imagens dos itens: a interface pede, a thread do core baixa e guarda em disco."""
+    store = ImageStore(app)
+    loader = ItemImages(
+        default_cache_dir(),
+        lambda: CodexClient(default_cache_dir()).load_index()[0],
+        signals.image_ready.emit,
+    )
+    signals.image_ready.connect(store.add)
+    store.wanted.connect(loader.request)
+    app.aboutToQuit.connect(loader.stop)
+    loader.start()
+    return store
+
+
 def buff_folder() -> Path:
     """Pasta dos buffs aprendidos, do efeitos.json e do índice da wiki."""
     return default_cache_dir().parent / "buffs"
@@ -333,7 +362,7 @@ def setup_logging() -> None:
 
 
 def start_updates(config: Config, tray: TrayIcon, app: QApplication, automatic: bool) -> UpdateController:
-    """Liga "Procurar atualizações…" ao menu; automatic = também consulta sozinho, 1x por dia."""
+    """Liga "Procurar atualizações" ao menu; automatic = também consulta sozinho, 1x por dia."""
     controller = UpdateController(
         config.update_repo, VERSION, install_kind(), default_settings_path().parent, tray, app.quit, parent=app
     )
@@ -353,7 +382,10 @@ def selftest() -> int:
 
     app = QApplication.instance() or QApplication(sys.argv[:1])
     app.setWindowIcon(make_icon())
-    windows = [OverlayWindow(), CodexWindow(), TradeWindow("{user} {item} {platinum}"), UpdateWindow(), CalibrationWindow()]
+    if not load_fonts():
+        print("selftest: fontes não foram empacotadas")
+        return 1
+    windows = [OverlayWindow(), CodexWindow(), TradeWindow("{user} {item} {platinum}"), UpdateWindow(), CalibrationWindow(), MissionWindow()]
     engine = OcrEngine()
     engine.read_preprocessed(np.zeros((32, 96, 3), np.uint8))
     for window in windows:
@@ -397,10 +429,12 @@ def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl+C no terminal encerra
 
     signals = OverlaySignals()
+    images = ImageStore(app) if demo else start_images(signals, app)
     overlay = OverlayWindow(
         hide_from_capture=config.hide_from_capture and not demo,
         hide_in_combat=config.hide_in_combat,
         combat_show_delay_ms=config.combat_show_delay_ms,
+        images=images,
     )
     overlay.connect_signals(signals)
 
@@ -431,12 +465,13 @@ def main(argv: list[str] | None = None) -> int:
     tray.settings_requested.connect(settings_window.open)
     buff_editor = BuffEditorWindow(buff_folder(), lambda: None)
     tray.buffs_requested.connect(buff_editor.open)
+    mission_window = MissionWindow()
     signals.message.connect(tray.notify)
     if QSystemTrayIcon.isSystemTrayAvailable():
         tray.show()
         if first_run and not demo:
             tray.notify(
-                "O ícone WF fica aqui na bandeja (talvez escondido na setinha ^). "
+                "O ícone do overlay, um anel branco, fica aqui na bandeja (talvez escondido na setinha ^). "
                 "Clique com o botão direito para configurações.",
                 "WF Overlay rodando",
             )
@@ -468,12 +503,12 @@ def main(argv: list[str] | None = None) -> int:
 
         tray.diagnostic_requested.connect(diagnostic)
         start_mission_tracking(
-            config, signals, tray, app, screen.set_reward_screen, screen.reset_buffs
+            config, signals, tray, app, mission_window, screen.set_reward_screen, screen.reset_buffs
         )
         if config.trade_hotkey:
-            capture_windows.append(start_trade(config, signals, app, market))
+            capture_windows.append(start_trade(config, signals, app, market, images))
         if config.codex_hotkey:
-            capture_windows.append(start_codex(config, signals, app, market))
+            capture_windows.append(start_codex(config, signals, app, market, images))
     start_updates(config, tray, app, automatic=settings.check_updates and not demo)
     tracker.start()
     code = app.exec()

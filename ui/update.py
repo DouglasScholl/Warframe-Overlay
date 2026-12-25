@@ -12,42 +12,21 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Qt, QUrl, Signal
-from PySide6.QtGui import QCloseEvent, QDesktopServices, QGuiApplication, QKeyEvent
-from PySide6.QtWidgets import (
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QProgressBar,
-    QPushButton,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtCore import QObject, QUrl, Signal
+from PySide6.QtGui import QCloseEvent, QDesktopServices
+from PySide6.QtWidgets import QHBoxLayout, QProgressBar
 
 from core import updater
 from core.updater import InstallKind, Update, UpdateState
-from ui.settings import SETTINGS_STYLE
-from ui.style import GOLD, icon_pixmap
 from ui.tray import TrayIcon
+from ui.window import CardWindow
 
 log = logging.getLogger(__name__)
 
-WIDTH = 400
-UPDATE_STYLE = SETTINGS_STYLE + f"""
-QPushButton#plain {{
-    color: #c8d4e6; background: transparent; border: 1px solid #3a4a66;
-    border-radius: 4px; padding: 5px 14px;
-}}
-QPushButton#plain:hover {{ border-color: {GOLD}; }}
-QProgressBar {{
-    background: #0b1424; border: 1px solid #3a4a66; border-radius: 4px;
-    color: #ffffff; text-align: center; font-size: 11px; min-height: 16px;
-}}
-QProgressBar::chunk {{ background: #7a6535; border-radius: 3px; }}
-"""
+WIDTH = 500
 
 
-class UpdateWindow(QWidget):
+class UpdateWindow(CardWindow):
     """Só exibe. `accepted` = botão principal; `dismissed` = fechou ou desistiu."""
 
     accepted = Signal()
@@ -55,64 +34,25 @@ class UpdateWindow(QWidget):
     notes_requested = Signal()
 
     def __init__(self) -> None:
-        super().__init__()
-        self.setWindowTitle("WF Overlay - atualização")
-        self.setWindowFlags(
-            Qt.WindowType.FramelessWindowHint
-            | Qt.WindowType.WindowStaysOnTopHint
-            | Qt.WindowType.Tool
-        )
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setStyleSheet(UPDATE_STYLE)
-        self.setFixedWidth(WIDTH)
-
-        card = QFrame()
-        card.setObjectName("tradeCard")
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(card)
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(16, 10, 16, 14)
-        layout.setSpacing(10)
-
-        badge = QLabel()
-        badge.setPixmap(icon_pixmap("gear"))
-        title = QLabel("ATUALIZAÇÃO")
-        title.setObjectName("panelTitle")
-        close = QPushButton("✕")
-        close.setObjectName("close")
-        close.setCursor(Qt.CursorShape.PointingHandCursor)
-        close.clicked.connect(self._dismiss)
-        header = QHBoxLayout()
-        header.addWidget(badge)
-        header.addWidget(title)
-        header.addStretch(1)
-        header.addWidget(close)
-        layout.addLayout(header)
-
-        self.text = QLabel()
-        self.text.setTextFormat(Qt.TextFormat.PlainText)
-        self.text.setWordWrap(True)
-        layout.addWidget(self.text)
+        super().__init__("Atualização", "atualização", WIDTH)
+        self.text = self.label(wrap=True)
+        self.note = self.label(name="hint", wrap=True)
         self.progress = QProgressBar()
-        layout.addWidget(self.progress)
+        self.progress.setTextVisible(False)
+        for part in (self.text, self.note, self.progress):
+            self.body.addWidget(part)
 
-        self.notes_button = self._button("O que mudou", "plain", self.notes_requested.emit)
-        self.dismiss_button = self._button("Fechar", "plain", self._dismiss)
-        self.accept_button = self._button("Atualizar agora", "save", self.accepted.emit)
+        self.notes_button = self.button("O que mudou", self.notes_requested.emit)
+        self.dismiss_button = self.button("Fechar", self.dismiss)
+        self.accept_button = self.button("Atualizar agora", self.accepted.emit, main=True)
         footer = QHBoxLayout()
+        footer.setSpacing(self.px(10))
         footer.addWidget(self.notes_button)
         footer.addStretch(1)
         footer.addWidget(self.dismiss_button)
         footer.addWidget(self.accept_button)
-        layout.addLayout(footer)
-
-    def _button(self, text: str, style: str, on_click: Callable[[], None]) -> QPushButton:
-        button = QPushButton(text)
-        button.setObjectName(style)
-        button.setCursor(Qt.CursorShape.PointingHandCursor)
-        button.clicked.connect(lambda: on_click())
-        return button
+        self.body.addSpacing(self.px(4))
+        self.body.addLayout(footer)
 
     def show_state(
         self,
@@ -122,37 +62,36 @@ class UpdateWindow(QWidget):
         notes: bool = False,
         progress: int | None = None,
     ) -> None:
-        """accept vazio esconde o botão principal; progress None esconde a barra."""
-        self.text.setText(text)
+        """A primeira linha do texto é o recado; as outras, a explicação, em letra menor.
+
+        accept vazio esconde o botão principal; progress None esconde a barra.
+        """
+        message, _, explanation = text.partition("\n")
+        self.text.setText(message)
+        self.note.setText(explanation)
+        self.note.setVisible(bool(explanation))
         self.accept_button.setText(accept)
         self.accept_button.setVisible(bool(accept))
         self.dismiss_button.setText(dismiss)
         self.notes_button.setVisible(notes)
         self.progress.setVisible(progress is not None)
         self.progress.setValue(progress or 0)
-        self.adjustSize()
+        self.refit()
 
     def open(self) -> None:
-        if not self.isVisible():
-            screen = QGuiApplication.primaryScreen().availableGeometry()
-            self.move(screen.x() + (screen.width() - WIDTH) // 2, screen.y() + screen.height() // 3)
-        self.show()
-        self.raise_()
-        self.activateWindow()
+        if self.isVisible():
+            self.raise_()
+            self.activateWindow()
+        else:
+            self.show_at(0.3)
 
-    def _dismiss(self) -> None:
+    def dismiss(self) -> None:
         self.hide()
         self.dismissed.emit()
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 (nome do Qt)
         self.dismissed.emit()
         super().closeEvent(event)
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 (nome do Qt)
-        if event.key() == Qt.Key.Key_Escape:
-            self._dismiss()
-        else:
-            super().keyPressEvent(event)
 
 
 class UpdateController(QObject):

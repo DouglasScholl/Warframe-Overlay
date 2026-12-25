@@ -5,47 +5,41 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import QObject, QRectF, Qt, Signal
-from PySide6.QtGui import (
-    QAction,
-    QColor,
-    QFont,
-    QIcon,
-    QImage,
-    QLinearGradient,
-    QPainter,
-    QPen,
-    QPixmap,
-)
+from PySide6.QtGui import QAction, QColor, QIcon, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
+from ui.icons import menu_icon
 from ui.overlay import OverlayWindow
-
+from ui.theme import LIGHT, VOID, load_fonts, menu_style, window_scale
 
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
 
 
+def draw_mark(p: QPainter, box: QRectF) -> None:
+    """A marca do app: um anel que já andou três quartos da volta e o ponto que ele observa."""
+    side = box.width()
+    ring = box.adjusted(side * 0.23, side * 0.23, -side * 0.23, -side * 0.23)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(QColor(LIGHT), side * 0.085, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+    p.drawArc(ring, 90 * 16, -290 * 16)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor(LIGHT))
+    dot = side * 0.115
+    p.drawEllipse(box.center(), dot, dot)
+
+
 def icon_image(size: int) -> QImage:
-    """O "WF" dourado em fundo escuro, desenhado em código no tamanho pedido."""
+    """O ícone do app: a marca em branco sobre um círculo escuro."""
     image = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-    k = size / 64
-    gradient = QLinearGradient(0, 0, 0, size)
-    gradient.setColorAt(0, QColor(22, 34, 56))
-    gradient.setColorAt(1, QColor(8, 12, 20))
-    painter.setBrush(gradient)
-    pen = QPen(QColor(212, 179, 106))
-    pen.setWidthF(max(1.0, 2.5 * k))
-    painter.setPen(pen)
-    painter.drawRoundedRect(QRectF(3 * k, 3 * k, 58 * k, 58 * k), 12 * k, 12 * k)
-    font = QFont()
-    font.setPixelSize(max(7, round(27 * k)))
-    font.setBold(True)
-    painter.setFont(font)
-    painter.setPen(QColor(232, 202, 128))
-    painter.drawText(QRectF(0, 0, size, size), Qt.AlignmentFlag.AlignCenter, "WF")
+    box = QRectF(0, 0, size, size)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(VOID))
+    painter.drawEllipse(box)
+    grow = size * (0.1 if size <= 24 else 0.04)  # pequeno, a marca ocupa mais do círculo
+    draw_mark(painter, box.adjusted(-grow, -grow, grow, grow))
     painter.end()
     return image
 
@@ -73,33 +67,32 @@ class TrayIcon(QSystemTrayIcon):
         self._overlay = overlay
         self.setToolTip("WF Overlay")
 
+        load_fonts()
+        k = window_scale()
         self._menu = QMenu()
-        self.toggle_action = QAction(self._menu)
-        self.toggle_action.triggered.connect(overlay.toggle)
-        self._menu.addAction(self.toggle_action)
-        self.pick_mission_action = QAction("Escolher missão…", self._menu)
-        self.pick_mission_action.triggered.connect(self.pick_mission_requested)
-        self._menu.addAction(self.pick_mission_action)
-        self.settings_action = QAction("Configurações…", self._menu)
-        self.settings_action.triggered.connect(self.settings_requested)
-        self._menu.addAction(self.settings_action)
-        self.buffs_action = QAction("Buffs…", self._menu)
-        self.buffs_action.triggered.connect(self.buffs_requested)
-        self._menu.addAction(self.buffs_action)
-        self.calibration_action = QAction("Calibrar leitura da tela…", self._menu)
-        self.calibration_action.triggered.connect(self.calibration_requested)
-        self._menu.addAction(self.calibration_action)
-        self.diagnostic_action = QAction("Salvar diagnóstico do HUD", self._menu)
-        self.diagnostic_action.triggered.connect(self.diagnostic_requested)
-        self._menu.addAction(self.diagnostic_action)
-        self.update_action = QAction(self._menu)
-        self.update_action.triggered.connect(self.update_requested)
+        # Sem moldura nem sombra do Windows, para os cantos redondos aparecerem.
+        self._menu.setWindowFlags(
+            Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint | Qt.WindowType.NoDropShadowWindowHint
+        )
+        self._menu.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self._menu.setStyleSheet(menu_style(k))
+
+        def add(icon: str, text: str, on_click: Callable[[], None]) -> QAction:
+            action = QAction(menu_icon(icon, round(18 * k)), text, self._menu)
+            action.triggered.connect(lambda: on_click())
+            self._menu.addAction(action)
+            return action
+
+        self.toggle_action = add("eye", "", overlay.toggle)
+        self.pick_mission_action = add("pin", "Escolher missão", self.pick_mission_requested.emit)
+        self.settings_action = add("gear", "Configurações", self.settings_requested.emit)
+        self.buffs_action = add("buff", "Meus buffs", self.buffs_requested.emit)
+        self.calibration_action = add("calibrate", "Calibrar leitura", self.calibration_requested.emit)
+        self.diagnostic_action = add("file", "Salvar diagnóstico", self.diagnostic_requested.emit)
+        self.update_action = add("update", "", self.update_requested.emit)
         self.offer_update("")
-        self._menu.addAction(self.update_action)
         self._menu.addSeparator()
-        self.quit_action = QAction("Sair", self._menu)
-        self.quit_action.triggered.connect(QApplication.quit)
-        self._menu.addAction(self.quit_action)
+        self.quit_action = add("power", "Sair", QApplication.quit)
         self.setContextMenu(self._menu)
 
         self._on_message_click: Callable[[], None] | None = None
@@ -111,7 +104,7 @@ class TrayIcon(QSystemTrayIcon):
     def offer_update(self, version: str) -> None:
         """Com uma versão, o item do menu a anuncia; com "", volta a ser a busca."""
         self.update_action.setText(
-            f"Atualizar para v{version}…" if version else "Procurar atualizações…"
+            f"Atualizar para v{version}" if version else "Procurar atualizações"
         )
 
     def notify(

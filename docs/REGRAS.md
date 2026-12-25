@@ -41,6 +41,8 @@ As decisões abaixo valem para todo o projeto. Não mude nenhuma por conta próp
 | Modo de janela | Borderless ou windowed (fullscreen exclusivo bloqueia o overlay) |
 | Mapa atual | EE.log somente leitura; plano B: OCR do nome da missão ou escolha manual |
 | Tabela de drops | JSON do WFCD em drops.warframestat.us (a tabela da DE já convertida), decidido em 2026-11-12 |
+| Imagens dos itens | Do WFCD (cdn.warframestat.us), baixadas uma vez e guardadas em disco; nunca no repositório nem no instalador, decidido em 2026-12-25 |
+| Visual | Órbita: as regras estão em [VISUAL.md](VISUAL.md), decidido em 2026-12-25 |
 | Ambiente de teste | Conta de teste, nunca a conta principal |
 
 ## Arquitetura e módulos

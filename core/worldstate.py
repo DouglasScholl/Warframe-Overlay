@@ -44,6 +44,7 @@ class WorldCycle:
     name: str
     state: str
     expires_at: datetime
+    started_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -92,6 +93,13 @@ def time_left(until: datetime, now: datetime) -> str:
     return f"{days}d {hours}h"
 
 
+def fraction_left(start: datetime | None, end: datetime, now: datetime) -> float | None:
+    """Quanto falta do período, de 1 (começou agora) a 0. None se o início é desconhecido."""
+    if start is None or end <= start:
+        return None
+    return min(max((end - now) / (end - start), 0.0), 1.0)
+
+
 def _parse_time(value: object) -> datetime:
     if not isinstance(value, str):
         raise ValueError("data ausente")
@@ -99,10 +107,14 @@ def _parse_time(value: object) -> datetime:
 
 
 def parse_cycle(name: str, data: object) -> WorldCycle:
-    """Converte um objeto *Cycle da API. Usa só "state" e "expiry"."""
+    """Converte um objeto *Cycle da API. Usa "state", "expiry" e, se vier, "activation"."""
     if not isinstance(data, dict) or not isinstance(data.get("state"), str):
         raise ValueError("ciclo sem estado")
-    return WorldCycle(name, data["state"], _parse_time(data.get("expiry")))
+    try:
+        started = _parse_time(data.get("activation"))
+    except ValueError:
+        started = None  # só o anel de tempo precisa dele
+    return WorldCycle(name, data["state"], _parse_time(data.get("expiry")), started)
 
 
 # Caminhos reais do inventário (2026-11-14):

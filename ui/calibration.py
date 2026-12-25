@@ -14,14 +14,14 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QGuiApplication, QImage, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen
-from PySide6.QtWidgets import QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFileDialog, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from config import Region
 from core.calibration import AREAS, CalibrationStore, Profile
 from core.calibration_preview import CalibrationFrame, Preview, load_frame
 from core.screens import ScreenWorker
-from ui.buff_editor import EDITOR_STYLE
-from ui.style import BAD, GOLD, GOOD, PLAT, TEXT
+from ui.theme import EMBER, LIGHT, MIST, VOID, load_fonts, window_scale, window_style
+from ui.window import Pick
 
 log = logging.getLogger(__name__)
 
@@ -74,7 +74,9 @@ class CalibrationWindow(QWidget):
         )
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setStyleSheet(EDITOR_STYLE)
+        load_fonts()
+        self._k = k = window_scale()
+        self.setStyleSheet(window_style(k))
         self._frame: CalibrationFrame | None = None
         self._picture = QImage()
         self._profile = Profile()
@@ -88,14 +90,17 @@ class CalibrationWindow(QWidget):
         self._timer.timeout.connect(self._ask_preview)
 
         self.bar = QFrame(self)
-        self.bar.setObjectName("tradeCard")
+        self.bar.setObjectName("card")
         self.bar.setCursor(Qt.CursorShape.ArrowCursor)
         layout = QVBoxLayout(self.bar)
-        layout.setContentsMargins(14, 10, 14, 10)
+        layout.setContentsMargins(round(26 * k), round(16 * k), round(26 * k), round(18 * k))
+        layout.setSpacing(round(10 * k))
         top = QHBoxLayout()
-        title = QLabel("CALIBRAR LEITURA")
-        title.setObjectName("panelTitle")
-        self.area = QComboBox()
+        top.setSpacing(round(16 * k))
+        title = QLabel("Calibrar leitura")
+        title.setObjectName("title")
+        self.area = Pick(k)
+        self.area.setMinimumWidth(round(260 * k))
         self.area.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         for key, area in AREAS.items():
             self.area.addItem(area.label, key)
@@ -108,20 +113,21 @@ class CalibrationWindow(QWidget):
         top.addWidget(self.size_label)
         layout.addLayout(top)
         self.hint = QLabel()
-        self.hint.setObjectName("note")
+        self.hint.setObjectName("hint")
         self.hint.setWordWrap(True)
         layout.addWidget(self.hint)
         self.result = QLabel()
         self.result.setTextFormat(Qt.TextFormat.PlainText)
         self.result.setWordWrap(True)
-        self.result.setMinimumHeight(32)
+        self.result.setMinimumHeight(round(28 * k))
         layout.addWidget(self.result)
         buttons = QHBoxLayout()
-        self.recapture = self._button("Capturar de novo", "nav", self.recapture_requested.emit)
-        self.open_file = self._button("Abrir print…", "nav", self.file_requested.emit)
-        self.default = self._button("Voltar ao padrão", "nav", self._reset_area)
-        self.cancel = self._button("Cancelar", "nav", self.close)
-        self.save = self._button("Salvar", "save", self._save)
+        buttons.setSpacing(round(10 * k))
+        self.recapture = self._button("Capturar de novo", "", self.recapture_requested.emit)
+        self.open_file = self._button("Abrir print…", "", self.file_requested.emit)
+        self.default = self._button("Voltar ao padrão", "", self._reset_area)
+        self.cancel = self._button("Cancelar", "", self.close)
+        self.save = self._button("Salvar", "main", self._save)
         for button in (self.recapture, self.open_file, self.default):
             buttons.addWidget(button)
         buttons.addStretch(1)
@@ -165,12 +171,12 @@ class CalibrationWindow(QWidget):
         if profile is not self._profile or result.key != self.key:
             return
         self._preview = result
-        self._set_result(("✓ " if result.ok else "⚠ ") + result.text, GOOD if result.ok else BAD)
+        self._set_result(("✓ " if result.ok else "⚠ ") + result.text, LIGHT if result.ok else EMBER)
         self.update()
 
     def _set_result(self, text: str, color: str) -> None:
         self.result.setText(text)
-        self.result.setStyleSheet(f"color: {color}; font-size: 12px;")
+        self.result.setStyleSheet(f"color: {color};")
         self._place_bar()
 
     def _select_area(self) -> None:
@@ -203,7 +209,7 @@ class CalibrationWindow(QWidget):
 
     def _changed(self) -> None:
         self._preview = None
-        self._set_result("Lendo…", TEXT)
+        self._set_result("Lendo…", MIST)
         self._timer.start()
         self.update()
 
@@ -239,7 +245,7 @@ class CalibrationWindow(QWidget):
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 (nome do Qt)
         painter = QPainter(self)
-        painter.fillRect(self.rect(), QColor("#05080f"))
+        painter.fillRect(self.rect(), QColor(VOID))
         if self._picture.isNull():
             return
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
@@ -252,11 +258,17 @@ class CalibrationWindow(QWidget):
         painter.fillRect(QRectF(QPointF(picture.left(), box.top()), box.bottomLeft()), shade)
         painter.fillRect(QRectF(box.topRight(), QPointF(picture.right(), box.bottom())), shade)
         w, h = self._picture.width(), self._picture.height()
-        painter.setPen(QPen(QColor(PLAT), 1))
+        painter.setPen(QPen(QColor(MIST), 1.2))
         for mark in self._preview.marks if self._preview else ():
             painter.drawRect(self._to_window(QRectF(mark.x * w, mark.y * h, mark.w * w, mark.h * h)))
-        painter.setPen(QPen(QColor(GOLD), 2))
+        painter.setPen(QPen(QColor(LIGHT), 2))
         painter.drawRect(box)
+        # Alças redondas nos cantos: é por ali que se puxa.
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QPen(QColor(VOID), 1.5))
+        painter.setBrush(QColor(LIGHT))
+        for corner in (box.topLeft(), box.topRight(), box.bottomLeft(), box.bottomRight()):
+            painter.drawEllipse(corner, 6 * self._k, 6 * self._k)
 
     def _edges_at(self, pos: QPointF) -> Edges | None:
         """Bordas sob o cursor; todas = dentro (mover); None = fora (desenhar outra)."""
@@ -321,7 +333,7 @@ class CalibrationWindow(QWidget):
 
     def _place_bar(self) -> None:
         """Barra embaixo, onde nenhuma das áreas padrão fica; sobe se a caixa estiver lá."""
-        width = min(760, self.width() - 24)
+        width = min(round(860 * self._k), self.width() - 24)
         self.bar.setFixedWidth(width)
         self.bar.adjustSize()
         y = self.height() - self.bar.height() - 12

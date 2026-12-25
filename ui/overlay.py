@@ -8,47 +8,27 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import Qt, QTimer, Signal, Slot
-from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
+from PySide6.QtCore import QRect, Qt, QTimer, Signal, Slot
+from PySide6.QtGui import QImage, QPainter, QPaintEvent
+from PySide6.QtWidgets import QWidget
 
 from core.game_window import Rect
+from ui.hud import scrim
+from ui.images import ImageStore
 from ui.panels import BaroPanel, BuffPanel, CyclesPanel, DropsPanel, MarketPanel, Panel, RivenPanel
 from ui.rewards import RewardLabels
 from ui.signals import OverlaySignals
+from ui.theme import hud_scale
 
-# Visual inspirado na interface do jogo: fundo azul-escuro translúcido, filete
-# dourado à esquerda, títulos pequenos em maiúsculas e texto azul-claro.
-STYLE = """
-#panel {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 rgba(14, 26, 46, 225), stop:1 rgba(8, 16, 30, 200));
-    border: 1px solid rgba(120, 170, 220, 60);
-    border-left: 2px solid rgba(214, 180, 106, 230);
-    border-radius: 3px;
-}
-QLabel {
-    color: #dcebff;
-    font-family: "Roboto Condensed", "Segoe UI", "Arial Narrow", sans-serif;
-    font-size: 12px;
-    background: transparent;
-}
-QLabel#panelTitle {
-    color: #d6b46a;
-    font-size: 10px;
-    font-weight: bold;
-    letter-spacing: 2px;
-}
-QLabel#panelAside {
-    color: #8ea5c2;
-    font-size: 10px;
-}
-"""
-
-
-# Topo de cada coluna, em fração da altura da janela.
-LEFT_TOP = 0.10  # abaixo do cabeçalho das telas de menu
-RIGHT_TOP = 0.30  # abaixo do minimapa
+# Onde cada coluna fica, em fração da altura da janela.
+LEFT_TOP = 0.135  # abaixo do cabeçalho das telas de menu, que o overlay lê
+RIGHT_TOP = 0.30  # abaixo do esquadrão...
+RIGHT_TOP_MIN = 0.18  # ...ou mais acima, se o conteúdo não couber até RIGHT_BOTTOM
+RIGHT_BOTTOM = 0.84  # acima da arma e das habilidades
 BUFFS_TOP = 0.42  # abaixo do objetivo da missão (print de 1440x900; não verificado em outras)
+BUFFS_TOP_MIN = 0.27
+BUFFS_BOTTOM = 0.94
+READ_BOTTOM = 0.09  # até aqui o leitor procura o cabeçalho e os buffs: nada escurece
 WDA_NONE = 0x00000000
 WDA_EXCLUDEFROMCAPTURE = 0x00000011
 
@@ -74,6 +54,58 @@ def include_in_capture(window_id: int) -> bool:
     return bool(ctypes.windll.user32.SetWindowDisplayAffinity(window_id, WDA_NONE))
 
 
+class HudColumn(QWidget):
+    """Painéis empilhados numa borda da tela, com o escurecido só atrás deles."""
+
+    MARGIN, GAP, FADE_IN, PAD = 30, 24, 230, 110  # px em 1080p
+
+    def __init__(
+        self, parent: QWidget, panels: tuple[Panel, ...], top: float, top_min: float, bottom: float, right: bool = False
+    ) -> None:
+        super().__init__(parent)
+        self._panels = panels
+        self._top, self._top_min, self._bottom, self._right = top, top_min, bottom, right
+        self._shade: QImage | None = None
+        self._shade_box = QRect()
+        for panel in panels:
+            panel.setParent(self)
+            panel.resized.connect(self.arrange)
+
+    def arrange(self) -> None:
+        """Posiciona os painéis visíveis; se não couberem, a coluna sobe até top_min."""
+        parent = self.parentWidget()
+        width, height = parent.width(), parent.height()
+        k = hud_scale(height)
+        shown = [panel for panel in self._panels if not panel.isHidden()]
+        if not shown:
+            self.hide()
+            return
+        gap, margin, pad = round(self.GAP * k), round(self.MARGIN * k), round(self.PAD * k)
+        content = sum(panel.height() for panel in shown) + gap * (len(shown) - 1)
+        top = max(self._top_min * height, min(self._top * height, self._bottom * height - content))
+        wide = min(max(panel.width() for panel in shown) + margin + round(self.FADE_IN * k), width)
+        self.setGeometry(width - wide if self._right else 0, 0, wide, height)
+        y = round(top)
+        above = min(pad, y - round(READ_BOTTOM * height))
+        self._shade_box = QRect(0, y - above, wide, above + content + pad)
+        for panel in shown:
+            panel.move(wide - margin - panel.width() if self._right else margin, y)
+            y += panel.height() + gap
+        if self._shade is None or self._shade.size() != self._shade_box.size():
+            tall = self._shade_box.height()
+            self._shade = scrim(wide, tall, self._right, above / tall, pad / tall)
+        self.show()
+        self.update()
+
+    def set_scale(self, k: float) -> None:
+        for panel in self._panels:
+            panel.set_scale(k)
+
+    def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 (nome do Qt)
+        if self._shade is not None:
+            QPainter(self).drawImage(self._shade_box.topLeft(), self._shade)
+
+
 class OverlayWindow(QWidget):
     """Cobre a janela do jogo e hospeda um painel por módulo."""
 
@@ -84,6 +116,7 @@ class OverlayWindow(QWidget):
         hide_from_capture: bool = False,
         hide_in_combat: bool = True,
         combat_show_delay_ms: int = 3000,
+        images: ImageStore | None = None,
     ) -> None:
         super().__init__()
         self._hide_in_combat = hide_in_combat
@@ -104,42 +137,28 @@ class OverlayWindow(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.setStyleSheet(STYLE)
 
         self.riven = RivenPanel()
         self.market = MarketPanel()
-        self.drops = DropsPanel()
+        self.drops = DropsPanel(images=images)
         self.cycles = CyclesPanel()
         self.baro = BaroPanel()
 
-        # Duas colunas, longe do que o jogo mostra em missão (objetivo no canto
-        # superior esquerdo, minimapa no superior direito):
+        # Longe do que o jogo mostra em missão (minimapa e objetivo à esquerda,
+        # vida, buffs e esquadrão no alto à direita, arma embaixo à direita):
         # - esquerda: riven e preço, que só aparecem em telas de menu;
-        # - direita, a meia altura: recursos, ciclos e Baro.
-        # As colunas ficam numa caixa própria, que some em combate; as
-        # etiquetas de preço das recompensas ficam fora dela.
+        # - direita: recursos, ciclos e Baro.
+        # As duas ficam numa caixa própria, que some em combate; os buffs e os
+        # preços das recompensas ficam fora dela.
         self.panels_box = QWidget(self)
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(self.panels_box)
-        root = QHBoxLayout(self.panels_box)
-        root.setContentsMargins(12, 0, 12, 12)
-        self._left = QVBoxLayout()
-        self._right = QVBoxLayout()
-        for column, panels, side in (
-            (self._left, (self.riven, self.market), Qt.AlignmentFlag.AlignLeft),
-            (self._right, (self.drops, self.cycles, self.baro), Qt.AlignmentFlag.AlignRight),
-        ):
-            column.setSpacing(6)
-            for panel in panels:
-                column.addWidget(panel, alignment=side)
-            column.addStretch(1)
-        root.addLayout(self._left)
-        root.addStretch(1)
-        root.addLayout(self._right)
-
-        # Buffs: abaixo do objetivo da missão, fora da caixa que some em combate.
-        self.buffs = BuffPanel(self)
+        self._columns = (
+            HudColumn(self.panels_box, (self.riven, self.market), LEFT_TOP, LEFT_TOP, BUFFS_BOTTOM),
+            HudColumn(
+                self.panels_box, (self.drops, self.cycles, self.baro), RIGHT_TOP, RIGHT_TOP_MIN, RIGHT_BOTTOM, right=True
+            ),
+        )
+        self.buffs = BuffPanel()
+        self._buff_column = HudColumn(self, (self.buffs,), BUFFS_TOP, BUFFS_TOP_MIN, BUFFS_BOTTOM)
 
         self.rewards = RewardLabels(self)
         self._user_visible = True
@@ -161,13 +180,11 @@ class OverlayWindow(QWidget):
 
     def resizeEvent(self, event) -> None:  # noqa: N802 (nome do Qt)
         super().resizeEvent(event)
-        self.rewards.reposition()
-        self._place_buffs()
-
-    def _place_buffs(self) -> None:
-        self.buffs.adjustSize()
-        self.buffs.move(12, round(BUFFS_TOP * self.height()))
-        self.buffs.raise_()
+        self.panels_box.setGeometry(self.rect())
+        for column in (*self._columns, self._buff_column):
+            column.set_scale(hud_scale(self.height()))
+            column.arrange()
+        self.rewards.set_scale(hud_scale(self.height()))
 
     def panels(self) -> list[Panel]:
         return [self.riven, self.market, self.drops, self.cycles, self.baro]
@@ -186,7 +203,6 @@ class OverlayWindow(QWidget):
         signals.world_note_changed.connect(self.cycles.set_note)
         signals.combat_changed.connect(self.set_combat)
         signals.buffs_changed.connect(self.buffs.update_buffs)
-        signals.buffs_changed.connect(lambda _b: self._place_buffs())
 
     @Slot(object)
     def set_game_rect(self, rect: Rect | None) -> None:
@@ -194,10 +210,6 @@ class OverlayWindow(QWidget):
         self._has_game = rect is not None
         if rect is not None:
             self.setGeometry(rect.left, rect.top, rect.width, rect.height)
-            # Os painéis começam abaixo do cabeçalho da tela do jogo, que o
-            # overlay lê para saber em que tela o jogador está.
-            self._left.setContentsMargins(0, round(LEFT_TOP * rect.height), 0, 0)
-            self._right.setContentsMargins(0, round(RIGHT_TOP * rect.height), 0, 0)
         self._refresh()
 
     def user_visible(self) -> bool:

@@ -13,8 +13,11 @@ ICON = ROOT / "build" / "wf-overlay.ico"
 a = Analysis(
     [str(ROOT / "main.py")],
     pathex=[str(ROOT)],
-    # Modelos e config.yaml do OCR, e as DLLs do onnxruntime.
-    datas=collect_data_files("rapidocr_onnxruntime") + collect_data_files("certifi") + [(str(ROOT / "core" / "data" / name), "core/data") for name in ("buff_catalog.json", "buff_icons.npz")],
+    # Modelos e config.yaml do OCR, certificados, dados dos buffs e fontes da interface.
+    datas=collect_data_files("rapidocr_onnxruntime")
+    + collect_data_files("certifi")
+    + [(str(ROOT / "core" / "data" / name), "core/data") for name in ("buff_catalog.json", "buff_icons.npz")]
+    + [(str(ROOT / "ui" / "assets" / "fonts"), "ui/assets/fonts")],
     binaries=collect_dynamic_libs("onnxruntime"),
     hiddenimports=["logging.handlers"],
     excludes=["tkinter", "pytest", "matplotlib", "IPython"],
