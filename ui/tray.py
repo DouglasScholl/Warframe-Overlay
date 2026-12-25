@@ -4,32 +4,59 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QObject, QRectF, Qt, Signal
-from PySide6.QtGui import QAction, QColor, QIcon, QImage, QPainter, QPen, QPixmap
+from PySide6.QtCore import QObject, QPointF, QRectF, Qt, Signal
+from PySide6.QtGui import QAction, QColor, QIcon, QImage, QPainter, QPainterPath, QPen, QPixmap, QTransform
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from ui.icons import menu_icon
 from ui.overlay import OverlayWindow
 from ui.theme import LIGHT, VOID, load_fonts, menu_style, window_scale
 
-ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
+ICON_SIZES = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
+SMALL = 24  # até aqui (bandeja e barra de tarefas) o traço engrossa e o vão abre
+UNITS = 1000.0  # a marca é montada grande e depois reduzida: pequena, o Qt facetaria as curvas
+TILT = -28
 
 
-def draw_mark(p: QPainter, box: QRectF) -> None:
-    """A marca do app: um anel que já andou três quartos da volta e o ponto que ele observa."""
-    side = box.width()
-    ring = box.adjusted(side * 0.23, side * 0.23, -side * 0.23, -side * 0.23)
-    p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(QPen(QColor(LIGHT), side * 0.085, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-    p.drawArc(ring, 90 * 16, -290 * 16)
+def _mark(small: bool) -> QPainterPath:
+    """Planeta com um anel, num quadrado de UNITS centrado em 0. O vão mostra quem está na frente."""
+    planet, across, down = 0.205, 0.405, 0.142
+    width, gap = (0.08, 0.055) if small else (0.055, 0.04)
+    if small:
+        planet, down = 0.21, 0.155
+
+    def oval(a: float, b: float) -> QPainterPath:
+        path = QPainterPath()
+        path.addEllipse(QPointF(0, 0), a * UNITS, b * UNITS)
+        return path
+
+    def band(half: float) -> QPainterPath:
+        return tilt.map(oval(across + half, down + half).subtracted(oval(across - half, down - half)))
+
+    tilt = QTransform().rotate(TILT)
+    near = QPainterPath()
+    near.addRect(QRectF(-UNITS, 0, 2 * UNITS, UNITS))
+    near = tilt.map(near)
+    ring = band(width / 2)
+    body = oval(planet, planet).subtracted(band(width / 2 + gap).intersected(near))
+    front = ring.intersected(near)
+    back = ring.subtracted(near).subtracted(oval(planet + gap, planet + gap))
+    return body.united(front).united(back)
+
+
+def draw_mark(p: QPainter, box: QRectF, small: bool = False) -> None:
+    """A marca do app: um planeta e a sua órbita."""
+    p.save()
+    p.translate(box.center())
+    p.scale(box.width() / UNITS, box.width() / UNITS)
     p.setPen(Qt.PenStyle.NoPen)
     p.setBrush(QColor(LIGHT))
-    dot = side * 0.115
-    p.drawEllipse(box.center(), dot, dot)
+    p.drawPath(_mark(small))
+    p.restore()
 
 
 def icon_image(size: int) -> QImage:
-    """O ícone do app: a marca em branco sobre um círculo escuro."""
+    """O ícone do app: a marca em branco sobre um círculo escuro, com um aro fino em volta."""
     image = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
@@ -38,8 +65,12 @@ def icon_image(size: int) -> QImage:
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(QColor(VOID))
     painter.drawEllipse(box)
-    grow = size * (0.1 if size <= 24 else 0.04)  # pequeno, a marca ocupa mais do círculo
-    draw_mark(painter, box.adjusted(-grow, -grow, grow, grow))
+    draw_mark(painter, box, small=size <= SMALL)
+    rim = max(1.0, size * 0.012)
+    painter.setOpacity(0.3)  # como o trilho dos anéis: aparece no fundo escuro e some no claro
+    painter.setPen(QPen(QColor(LIGHT), rim))
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawEllipse(box.adjusted(rim / 2, rim / 2, -rim / 2, -rim / 2))
     painter.end()
     return image
 

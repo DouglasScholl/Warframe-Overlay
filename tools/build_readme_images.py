@@ -150,7 +150,7 @@ def banner() -> QImage:
     p.fillRect(box, glow)
     orbits(p, sun, (118, 196, 290), 46)
 
-    side = 210 * K
+    side = 184 * K
     draw_mark(p, QRectF(sun.x() - side / 2, sun.y() - side / 2, side, side))
 
     def place(radius: float, degrees: float) -> QPointF:

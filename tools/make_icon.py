@@ -50,7 +50,7 @@ def wizard_images() -> dict[str, QImage]:
     side.fill(QColor(VOID))
     painter = QPainter(side)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    draw_mark(painter, QRectF(-4, 0, 190, 190))
+    draw_mark(painter, QRectF(19, -7, 190, 190))  # alinhada à esquerda com o nome
     painter.setPen(QColor(LIGHT))
     painter.setFont(font(THIN, 58))
     painter.drawText(QPointF(40, 524), "WF")
