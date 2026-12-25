@@ -285,3 +285,22 @@ def test_combat_hiding_can_be_turned_off(qapp) -> None:
     overlay = OverlayWindow(hide_in_combat=False)
     overlay.set_combat(True)
     assert not overlay.panels_hidden()
+
+
+def test_reward_labels_say_what_to_do_with_each_piece(qapp) -> None:
+    from core.sales import Sales
+
+    overlay = OverlayWindow()
+    overlay.set_game_rect(Rect(0, 0, 1920, 1080))
+    tags = [
+        RewardTag("Barata", ItemPrice("Barata", 3, sales=Sales(2, 70)), 45, 0.4, 0.5),
+        RewardTag("Cara", ItemPrice("Cara", 20, sales=Sales(18, 3)), 45, 0.6, 0.5),
+    ]
+    overlay.rewards.set_tags(tags)
+    assert overlay.rewards.texts() == [
+        "3p\n45 ducats, melhor trocar\nsai por 2 (10 por dia)",
+        "20p\n45 ducats\nsai por 18 (3 na semana)",
+    ]
+    assert [label.best for label in overlay.rewards._labels] == [False, True]
+    overlay.rewards.set_ducat_limit(0)  # muda com os preços na tela
+    assert "trocar" not in overlay.rewards.texts()[0]

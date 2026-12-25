@@ -108,3 +108,23 @@ def test_resolution_is_chosen_from_the_list(qapp, tmp_path: Path) -> None:
     save_settings(saved[-1], path)
     assert load_settings(path).resolution == "1920x1080"
     assert SettingsWindow(load_settings(path), lambda key, on: None).resolution.currentData() == "1920x1080"
+
+
+def test_ducat_limit_is_saved_and_tolerates_a_bad_file(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    save_settings(UserSettings(ducat_limit=15), path)
+    assert load_settings(path).ducat_limit == 15
+    for bad in (True, "10", -1, 1000, None):
+        path.write_text(json.dumps({"ducat_limit": bad}), encoding="utf-8")
+        assert load_settings(path).ducat_limit == UserSettings().ducat_limit
+
+
+def test_ducat_limit_is_chosen_in_the_settings_window(qapp) -> None:
+    from ui.settings import SettingsWindow
+
+    window = SettingsWindow(UserSettings(ducat_limit=8), lambda key, on: None)
+    assert window.current().ducat_limit == 8
+    window.ducats.setCurrentIndex(window.ducats.findData(0))
+    assert window.current().ducat_limit == 0
+    hand_made = SettingsWindow(UserSettings(ducat_limit=7), lambda key, on: None)  # editado no arquivo
+    assert hand_made.current().ducat_limit == 7

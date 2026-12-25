@@ -18,6 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from core.codex import CodexIndex
+from core.files import write_atomic
 from core.http import HttpError, http_get
 
 log = logging.getLogger(__name__)
@@ -105,10 +106,7 @@ class ItemImages(threading.Thread):
             body = self._fetch(IMAGE_URL.format(name=urllib.parse.quote(name)), self._timeout)
             if len(body) > MAX_BYTES or not body.startswith(SIGNATURES):
                 raise HttpError("resposta não é uma imagem")
-            self._folder.mkdir(parents=True, exist_ok=True)
-            temp = path.with_name(path.name + ".tmp")
-            temp.write_bytes(body)
-            temp.replace(path)
+            write_atomic(path, body)
         except (HttpError, OSError) as exc:
             log.info("sem a imagem de %s: %s", key, exc)
             self._missing.add(name)

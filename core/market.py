@@ -1,8 +1,9 @@
-"""Preço no warframe.market (API pública v2), no máximo 3 requisições por segundo.
+"""Preço no warframe.market (API pública), no máximo 3 requisições por segundo.
 
 - Lista de itens (nome -> slug): baixada uma vez e guardada em disco por 24 h.
 - Preço: menor oferta de venda entre jogadores online, do endpoint de "top
   orders" do item, com cache curto em memória.
+- Preço típico: vendas fechadas dos últimos dias (core/sales.py), da API v1.
 
 Só se envia o slug do item consultado; nenhum dado do jogador sai da máquina.
 As chamadas bloqueiam: use fora da thread da interface.
@@ -12,23 +13,33 @@ from __future__ import annotations
 
 import difflib
 import json
+import logging
 import os
 import re
 import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
+from core.files import write_atomic
 from core.game_window import Rect
 from core.http import HttpError, http_get
 from core.ocr import TextLine
+from core.sales import DaySales, Sales, parse_statistics, summarize
+
+log = logging.getLogger(__name__)
 
 ITEMS_URL = "https://api.warframe.market/v2/items"
 TOP_ORDERS_URL = "https://api.warframe.market/v2/orders/item/{slug}/top"
 ITEM_URL = "https://api.warframe.market/v2/item/{slug}"
+STATISTICS_URL = "https://api.warframe.market/v1/items/{slug}/statistics"  # não existe na v2
 CACHE_ITEMS = "marketItems.json"
 ITEMS_MAX_AGE_SECONDS = 24 * 3600
+SALES_TTL_SECONDS = 6 * 3600  # as estatísticas ganham uma linha por dia
+SALES_PAUSE_SECONDS = 600  # estatísticas fora do ar: tempo sem insistir
+SALES_TIMEOUT_SECONDS = 4.0  # são um complemento: não seguram a tela
 MAX_REQUESTS_PER_SECOND = 3.0
 ONLINE_STATUSES = frozenset({"ingame", "online"})
 MIN_NAME_LENGTH = 4
@@ -51,11 +62,13 @@ class ItemPrice:
     """Menor preço de venda (platina) entre jogadores online.
 
     lowest_sell None sem erro = ninguém online vendendo. error = mensagem curta.
+    sales: por quanto costuma sair; None = não se sabe.
     """
 
     item_name: str
     lowest_sell: int | None
     error: str | None = None
+    sales: Sales | None = None
 
 
 _NOT_ALNUM = re.compile(r"[^a-z0-9]+")
@@ -288,6 +301,7 @@ class OffersResult:
     offers: tuple[SellOffer, ...]
     error: str | None = None
     tax: int | None = None
+    sales: Sales | None = None
 
 
 def parse_trading_tax(body: bytes) -> int | None:
@@ -322,10 +336,12 @@ class MarketClient:
         self._prices: dict[str, tuple[float, ItemPrice]] = {}
         self._offers: dict[tuple[str, int | None], tuple[float, OffersResult]] = {}
         self._taxes: dict[str, int | None] = {}
+        self._sales: dict[str, tuple[float, list[DaySales] | None]] = {}
+        self._sales_paused_until = float("-inf")
 
-    def _get(self, url: str) -> bytes:
+    def _get(self, url: str, timeout: float | None = None) -> bytes:
         self._limiter.wait()
-        return self._fetch(url, self._timeout)
+        return self._fetch(url, timeout or self._timeout)
 
     def load_items(self) -> MarketItemsResult:
         """Lista de itens, do cache em disco se tiver menos de 24 h. Não levanta exceção."""
@@ -345,10 +361,7 @@ class MarketClient:
                 return MarketItemsResult(cached, f"itens do cache ({exc})")
             return MarketItemsResult(None, f"sem lista de itens ({exc})")
         try:
-            self._cache_dir.mkdir(parents=True, exist_ok=True)
-            temp = self._cache_dir / f"{CACHE_ITEMS}.{threading.get_ident()}.tmp"
-            temp.write_bytes(body)
-            temp.replace(path)
+            write_atomic(path, body)
         except OSError:
             pass
         return MarketItemsResult(items)
@@ -386,6 +399,31 @@ class MarketClient:
             result = OffersResult(item, rank, (), str(exc))
         self._offers[key] = (self._monotonic(), result)
         return result
+
+    def sales(self, item: MarketItem, rank: int | None = None) -> Sales | None:
+        """Por quanto o item costuma sair. None = não se sabe. Não levanta exceção.
+
+        Uma consulta serve para todos os ranks. Com o site sem responder, fica um tempo
+        sem perguntar: numa relíquia, quatro esperas seguidas travariam a leitura.
+        """
+        now = self._monotonic()
+        hit = self._sales.get(item.slug)
+        if hit is None or now - hit[0] >= SALES_TTL_SECONDS:
+            if now < self._sales_paused_until:
+                return None
+            try:
+                days = parse_statistics(self._get(STATISTICS_URL.format(slug=item.slug), SALES_TIMEOUT_SECONDS))
+            except HttpError as exc:
+                log.info("sem as estatísticas do market: %s", exc)
+                self._sales_paused_until = self._monotonic() + SALES_PAUSE_SECONDS
+                return None
+            except ValueError:
+                log.info("estatísticas inesperadas para %s", item.slug)
+                days = None
+            hit = self._sales[item.slug] = (self._monotonic(), days)
+        if hit[1] is None:
+            return None
+        return summarize(hit[1], rank, datetime.fromtimestamp(self._now(), UTC))
 
     def trading_tax(self, item: MarketItem) -> int | None:
         """Taxa de troca em créditos. Muda pouco: fica em memória até fechar o programa.

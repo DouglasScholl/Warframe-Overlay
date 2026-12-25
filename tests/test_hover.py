@@ -6,6 +6,7 @@ from core.game_window import Rect, ScreenInfo, to_native
 from core.hover import CursorState, HoverReader, hover_box
 from core.market import ItemPrice, MarketItem, MarketItemsResult, parse_items
 from core.ocr import Preprocess, TextLine
+from core.sales import Sales
 
 ITEMS = parse_items((Path(__file__).parent / "fixtures" / "wfm_items_sample.json").read_bytes())
 GAME = Rect(100, 50, 1000, 500)
@@ -45,6 +46,7 @@ class FakeEngine:
 class FakeClient:
     def __init__(self) -> None:
         self.asked: list[str] = []
+        self.typical: Sales | None = None
 
     def load_items(self) -> MarketItemsResult:
         return MarketItemsResult(ITEMS)
@@ -52,6 +54,9 @@ class FakeClient:
     def lowest_sell(self, item: MarketItem) -> ItemPrice:
         self.asked.append(item.slug)
         return ItemPrice(item.name, 42)
+
+    def sales(self, item: MarketItem, rank: int | None = None) -> Sales | None:
+        return self.typical
 
 
 def make_reader():
@@ -99,6 +104,18 @@ def test_waits_for_cursor_to_stop_then_prices_the_item() -> None:
     reader.step()  # mesma imagem: não repete OCR nem consulta
     assert engine.calls == 1
     assert client.asked == ["braton_prime_barrel"]
+
+
+def test_the_typical_price_arrives_after_the_lowest_one() -> None:
+    reader, state, grabber, engine, client, shown = make_reader()
+    client.typical = Sales(40, 70)
+    engine.texts = ["Braton Prime Barrel"]
+    reader.step()
+    reader.step()
+    assert shown == [
+        ItemPrice("Braton Prime Barrel", 42),
+        ItemPrice("Braton Prime Barrel", 42, sales=Sales(40, 70)),
+    ]
 
 
 def test_same_item_after_image_change_does_not_repeat_the_query() -> None:

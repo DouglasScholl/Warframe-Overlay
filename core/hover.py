@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
+from dataclasses import replace
 
 from config import FULL_SCREEN
 from core.game_window import Rect
@@ -112,4 +113,11 @@ class HoverReader:
         if item == self._current:
             return
         self._current = item
-        self._on_price(self._client.lowest_sell(item) if item else None)
+        if item is None:
+            self._on_price(None)
+            return
+        price = self._client.lowest_sell(item)
+        self._on_price(price)
+        sales = self._client.sales(item)  # chega logo depois, sem segurar o preço
+        if sales is not None:
+            self._on_price(replace(price, sales=sales))

@@ -2,6 +2,7 @@ import pytest
 
 from core.codex import CardResult, CodexCard, Row, Section, Source
 from core.market import ItemPrice
+from core.sales import Sales
 from tests.test_codex import INDEX, card_for
 
 
@@ -31,7 +32,8 @@ def test_card_html_has_facts_price_parts_and_links(window) -> None:
     from ui.codex import card_html
 
     entry = INDEX.find("Nikana Prime")
-    html = card_html(CardResult(entry, card_for("Nikana Prime", "nikana_prime"), None, ItemPrice("Nikana Prime Set", 43), 6000), INDEX)
+    html = card_html(CardResult(entry, card_for("Nikana Prime", "nikana_prime"), None, ItemPrice("Nikana Prime Set", 43, sales=Sales(40, 231)), 6000), INDEX)
+    assert "costuma sair por 40 (33 por dia)" in html
     assert "taxa de troca 6.000" in html
     for text in (">Nikana Prime<", "MR 12", "15.000 créditos · 12h", "Como construir", "Conjunto no Market: ", ">43<"):
         assert text in html
@@ -83,3 +85,45 @@ def test_config_rejects_repeated_hotkeys() -> None:
     assert Config().codex_hotkey == "Ctrl+Shift+I"
     with pytest.raises(ValueError):
         Config(codex_hotkey="Ctrl+Shift+M")
+
+
+def open_card(window, name: str) -> None:
+    window.open_entry(INDEX.find(name))
+    window.show_card(CardResult(INDEX.find(name), CodexCard(name, "x")))
+
+
+def test_mark_and_unmark_an_item(window) -> None:
+    changes = []
+    window.wishes_changed.connect(changes.append)
+    assert window.wish.isHidden()  # sem ficha, nada a marcar
+    open_card(window, "Nikana Prime")
+    assert not window.wish.isHidden() and window.wish.text().strip() == "Quero este"
+    window.wish.click()
+    assert changes == [("Nikana Prime",)] and window.wish.text().strip() == "Na sua lista"
+    assert window.wish.objectName() == "main"  # branco cheio: ligado
+    open_card(window, "Rhino Prime")
+    assert window.wish.text().strip() == "Quero este" and window.wish.objectName() == ""
+    window.wish.click()
+    open_card(window, "Nikana Prime")
+    window.wish.click()
+    assert changes[1:] == [("Nikana Prime", "Rhino Prime"), ("Rhino Prime",)]
+
+
+def test_only_what_can_show_up_can_be_marked(window) -> None:
+    open_card(window, "Orokin Cell")  # recurso não sai de relíquia nem vem com o Baro
+    assert window.wish.isHidden()
+
+
+def test_empty_search_shows_the_list(qapp) -> None:
+    from ui.codex import CodexWindow
+
+    window = CodexWindow(wishes=("Rhino Prime", "Item Que Sumiu", "Nikana Prime"))
+    window.set_index(INDEX, "")
+    assert window.suggestion_names() == ["Rhino Prime", "Nikana Prime"]
+    assert "lista de desejos" in window.status_text()
+    window._choose_first()
+    assert window.current().name == "Rhino Prime" and window.suggestions.isHidden()
+    assert not window.back.isHidden()
+    window.go_back()  # sem ficha anterior: volta para a lista
+    assert window.current() is None and window.suggestion_names() == ["Rhino Prime", "Nikana Prime"]
+    assert window.scroll.isHidden() and window.wish.isHidden() and window.back.isHidden()

@@ -6,37 +6,49 @@ from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPaintEvent
 from PySide6.QtWidgets import QWidget
 
+from core.reward_choice import RewardChoice, choose
+from core.sales import Sales
 from core.screens import RewardTag
+from core.settings import DUCAT_LIMIT
 from ui.hud import Run, draw_icon, draw_price, draw_runs, run_width
-from ui.theme import BODY, EMBER, LIGHT
+from ui.theme import BODY, EMBER, LIGHT, MIST, STRONG, VOID
 
 
-def format_tag(tag: RewardTag) -> str:
-    """Versão em texto puro: "12p" e "45 ducats"."""
-    if tag.price.error:
-        price = "preço: " + tag.price.error
-    elif tag.price.lowest_sell is None:
-        price = "sem vendedor"
+def format_choice(choice: RewardChoice) -> str:
+    """Versão em texto puro, uma informação por linha: "12p", "45 ducats, melhor trocar"."""
+    price, ducats = choice.tag.price, choice.tag.ducats
+    if price.error:
+        lines = ["preço: " + price.error]
+    elif price.lowest_sell is None:
+        lines = ["sem vendedor"]
     else:
-        price = f"{tag.price.lowest_sell}p"
-    return price if tag.ducats is None else f"{price}\n{tag.ducats} ducats"
+        lines = [f"{price.lowest_sell}p"]
+    if ducats is not None:
+        lines.append(f"{ducats} ducats" + (", melhor trocar" if choice.trade else ""))
+    if price.sales:
+        lines.append(usual(price.sales))
+    if choice.wished:
+        lines.append("na sua lista")
+    return "\n".join(lines)
 
 
-def best_price(tags: list[RewardTag]) -> int | None:
-    """Maior preço, para destacar; None se não há o que comparar (menos de dois, ou todos iguais)."""
-    prices = [tag.price.lowest_sell for tag in tags if tag.price.lowest_sell is not None and not tag.price.error]
-    return max(prices) if len(prices) > 1 and max(prices) > min(prices) else None
+def usual(sales: Sales) -> str:
+    """O mesmo que Sales.text, no espaço de uma recompensa."""
+    if sales.median is None:
+        return "ninguém compra"
+    return f"sai por {sales.median} ({sales.pace})"
 
 
 class RewardLabel(QWidget):
-    """Círculo com o preço em platina e, embaixo, os ducats."""
+    """Círculo com o menor preço; embaixo, os ducats e por quanto a peça costuma sair."""
 
-    CIRCLE, PILL, WIDTH = 100, 30, 180  # px em 1080p
+    CIRCLE, PILL, PITCH, WIDTH = 100, 30, 35, 190  # px em 1080p
 
-    def __init__(self, tag: RewardTag, best: bool, k: float, parent: QWidget) -> None:
+    def __init__(self, choice: RewardChoice, k: float, parent: QWidget) -> None:
         super().__init__(parent)
-        self.tag, self.best, self._k = tag, best, k
-        self.setFixedSize(QSize(round(self.WIDTH * k), round((self.CIRCLE + self.PILL + 10) * k)))
+        self.choice, self._k = choice, k
+        self.tag, self.best = choice.tag, choice.best
+        self.setFixedSize(QSize(round(self.WIDTH * k), round((self.CIRCLE + 8 + 2 * self.PITCH) * k)))
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 (nome do Qt)
         p, k = QPainter(self), self._k
@@ -47,20 +59,31 @@ class RewardLabel(QWidget):
             draw_price(p, circle, "", k, best=False)
             inset = 32 * k
             draw_icon(p, "warn", circle.adjusted(inset, inset, -inset, -inset), EMBER)
-            self._pill(p, [Run(price.error, 15, BODY, EMBER)], "")
+            self._pill(p, 0, [Run(price.error, 15, BODY, EMBER)])
             return
         if price.lowest_sell is None:
-            draw_price(p, circle, "sem\nvendedor", k, best=False, px=15)
+            draw_price(p, circle, "sem\nvendedor", k, best=self.best, px=15)
         else:
             draw_price(p, circle, str(price.lowest_sell), k, self.best)
+        if self.choice.wished:
+            side = 18 * k
+            star = QRectF(circle.center().x() - side / 2, circle.top() + 9 * k, side, side)
+            draw_icon(p, "star", star, VOID if self.best else LIGHT)
+        row = 0
         if self.tag.ducats is not None:
-            self._pill(p, [Run(str(self.tag.ducats), 17)], "ducat")
+            words = [Run(str(self.tag.ducats), 17)]
+            if self.choice.trade:
+                words.append(Run("  melhor trocar", 15, STRONG))
+            self._pill(p, row, words, "ducat")
+            row += 1
+        if price.sales:
+            self._pill(p, row, [Run(usual(price.sales), 15, BODY, MIST)])
 
-    def _pill(self, p: QPainter, runs: list[Run], icon: str) -> None:
+    def _pill(self, p: QPainter, row: int, runs: list[Run], icon: str = "") -> None:
         k = self._k
         lead = 24 * k if icon else 0
         wide = min(run_width(runs, k) + lead + 26 * k, self.width())
-        pill = QRectF((self.width() - wide) / 2, (self.CIRCLE + 8) * k, wide, self.PILL * k)
+        pill = QRectF((self.width() - wide) / 2, (self.CIRCLE + 8 + row * self.PITCH) * k, wide, self.PILL * k)
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor(13, 15, 16, 225))
         p.drawRoundedRect(pill, pill.height() / 2, pill.height() / 2)
@@ -78,13 +101,23 @@ class RewardLabels:
         self._labels: list[RewardLabel] = []
         self._tags: list[RewardTag] = []
         self._k = 1.0
+        self._ducat_limit = DUCAT_LIMIT
+        self._wishes: tuple[str, ...] = ()
         self.enabled = True  # desligado na tela de configurações
 
     def texts(self) -> list[str]:
-        return [format_tag(label.tag) for label in self._labels]
+        return [format_choice(label.choice) for label in self._labels]
 
     def set_scale(self, k: float) -> None:
         self._k = k
+        self.set_tags(self._tags)
+
+    def set_ducat_limit(self, limit: int) -> None:
+        self._ducat_limit = limit
+        self.set_tags(self._tags)
+
+    def set_wishes(self, wishes: tuple[str, ...]) -> None:
+        self._wishes = wishes
         self.set_tags(self._tags)
 
     def set_tags(self, tags: list[RewardTag]) -> None:
@@ -92,10 +125,9 @@ class RewardLabels:
             label.hide()
             label.deleteLater()
         self._tags = list(tags) if self.enabled else []
-        best = best_price(self._tags)
         self._labels = [
-            RewardLabel(tag, best is not None and tag.price.lowest_sell == best, self._k, self._parent)
-            for tag in self._tags
+            RewardLabel(choice, self._k, self._parent)
+            for choice in choose(self._tags, self._ducat_limit, self._wishes)
         ]
         width, height = self._parent.width(), self._parent.height()
         for label in self._labels:  # cada um centrado na coluna da sua recompensa

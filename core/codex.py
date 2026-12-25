@@ -19,10 +19,11 @@ import threading
 import time
 import urllib.parse
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from core.drops import DropTable, Mission
+from core.files import write_atomic
 from core.http import HttpError, http_get
 from core.market import ItemPrice, MarketClient
 from core.resources import PlanetResources
@@ -55,6 +56,11 @@ CATEGORIES: dict[str, str] = {
     "Enemy": "Inimigo",
     "Node": "Missão",
 }
+# O que pode sair de uma relíquia ou vir com o Baro: só isso entra na lista de desejos.
+WISHABLE = frozenset({
+    "Warframes", "Primary", "Secondary", "Melee", "Arch-Gun", "Arch-Melee", "Archwing", "Sentinels", "Pets",
+    "Mods", "Relics",
+})
 RELIC_STATES = ("Intact", "Exceptional", "Flawless", "Radiant")
 TOP_SOURCES = 4
 TOP_LIST = 8
@@ -628,10 +634,7 @@ def _cached(
     except HttpError as exc:
         return cached, (f"dados do cache ({exc})" if cached else str(exc))
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temp = path.with_name(f"{path.name}.{threading.get_ident()}.tmp")
-        temp.write_bytes(body)
-        temp.replace(path)
+        write_atomic(path, body)
     except OSError:
         pass
     return body, ""
@@ -765,6 +768,6 @@ class CodexLookup(threading.Thread):
             result.entry,
             result.card,
             result.error,
-            self._market.lowest_sell(item),
+            replace(self._market.lowest_sell(item), sales=self._market.sales(item)),
             self._market.trading_tax(item),
         )

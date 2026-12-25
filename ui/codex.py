@@ -2,8 +2,9 @@
 
 Aberta por atalho. Recebe foco e teclado como a janela do market: o jogador
 busca um nome e vê a ficha. Nomes sublinhados na ficha (peças, recursos,
-relíquias, missões) abrem a ficha deles; "Voltar" volta. Os dados vêm prontos do
-core (CodexLookup); esta janela só pede e exibe.
+relíquias, missões) abrem a ficha deles; "Voltar" volta. A estrela marca o item na
+lista de desejos, que aparece com a busca vazia. Os dados vêm prontos do core
+(CodexLookup); esta janela só pede e exibe.
 """
 
 from __future__ import annotations
@@ -15,16 +16,18 @@ from PySide6.QtCore import QRectF, Qt, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices, QGuiApplication, QImage, QKeyEvent, QPainter
 from PySide6.QtWidgets import QLabel, QListWidgetItem, QScrollArea
 
-from core.codex import CardResult, CodexCard, CodexIndex, IndexEntry, Row, Section, Source, pretty_place
+from core.codex import WISHABLE, CardResult, CodexCard, CodexIndex, IndexEntry, Row, Section, Source, pretty_place
 from core.item_images import file_key
-from ui.icons import icon_uri, image_uri
+from ui.icons import icon_pixmap, icon_uri, image_uri
 from ui.images import ImageStore
-from ui.theme import ASH, BODY, EMBER, FALLBACK, LIGHT, STRONG, THIN
+from ui.theme import ASH, BODY, EMBER, FALLBACK, LIGHT, STRONG, THIN, VOID
 from ui.window import CardWindow, RowList, RowView, SearchField, draw_photo
 
 WIDTH = 880
 LINK = "codex:"
 MAX_ROWS = 7.5
+HINT = "Digite o nome em inglês, como no jogo."
+LIST_HINT = "Sua lista de desejos. Digite para buscar outro item."
 PHOTO, PART_PHOTO = 200, 62
 
 Photo = Callable[[str, int], str]  # (chave, lado em px) -> data URI
@@ -91,6 +94,8 @@ class _Writer:
         else:
             value = self.soft(price.error or "ninguém online vendendo", 16)
         out = self.span(where) + value
+        if price.sales:
+            out += f"<br>{self.soft(price.sales.text)}"
         if result.tax is not None:
             amount = f"{result.tax:,}".replace(",", ".")
             out += f'<br>{self.soft(f"taxa de troca {amount}")}&nbsp;{self.icon("credits", 16)}'
@@ -172,10 +177,12 @@ class CodexWindow(CardWindow):
     """Busca -> ficha, com links entre fichas e histórico para voltar. Esc fecha."""
 
     card_requested = Signal(object)  # IndexEntry
+    wishes_changed = Signal(object)  # tuple[str, ...]
 
-    def __init__(self, hide_from_capture: bool = False, images: ImageStore | None = None) -> None:
-        super().__init__("Codex", "codex", WIDTH, hide_from_capture)
+    def __init__(self, images: ImageStore | None = None, wishes: tuple[str, ...] = ()) -> None:
+        super().__init__("Codex", "codex", WIDTH)
         self._index: CodexIndex | None = None
+        self._wishes = wishes
         self._history: list[IndexEntry] = []
         self._current: IndexEntry | None = None
         self._result: CardResult | None = None
@@ -191,7 +198,9 @@ class CodexWindow(CardWindow):
         self.back = self.button("Voltar", self.go_back, icon="back")
         self.wiki = self.button("Wiki", self._open_wiki, icon="external")
         self.wiki.setToolTip("Abre a página da wiki no navegador")
-        for i, button in enumerate((self.back, self.wiki)):
+        self.wish = self.button("", self._toggle_wish, icon="star")
+        self.wish.setToolTip("O overlay avisa quando ele sair numa relíquia ou vier com o Baro")
+        for i, button in enumerate((self.wish, self.back, self.wiki)):
             self.header.insertWidget(2 + i, button)
 
         self.search = SearchField("Arma, warframe, mod, relíquia, recurso, inimigo ou missão", self.k)
@@ -215,7 +224,7 @@ class CodexWindow(CardWindow):
         self.suggestions.itemActivated.connect(self._choose)
         self.suggestions.itemClicked.connect(self._choose)
         self.scroll.hide()
-        self._set_status("Digite o nome em inglês, como no jogo.")
+        self._set_status(HINT)
         self._update_suggestions("")
         self._update_buttons()
 
@@ -238,11 +247,12 @@ class CodexWindow(CardWindow):
     @Slot(object, str)
     def set_index(self, index: CodexIndex | None, note: str) -> None:
         self._index = index
+        self._update_suggestions(self.search.text())
         if index is None:
             self._set_status(note or "Sem a lista de itens.", warns=True)
         elif note:
             self._set_status(note, warns=True)
-        self._update_suggestions(self.search.text())
+        self._fit()
 
     @Slot(object)
     def show_card(self, result: CardResult) -> None:
@@ -292,6 +302,12 @@ class CodexWindow(CardWindow):
     def go_back(self) -> None:
         if self._history:
             self.open_entry(self._history.pop(), remember=False)
+        elif self._wishes:
+            self._current, self._result, self._wiki = None, None, None
+            self.search.clear()
+            self._update_suggestions("")
+            self._update_buttons()
+            self.search.setFocus()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 (nome do Qt)
         if event.key() == Qt.Key.Key_Down and self.search.hasFocus() and self.suggestions.isVisible():
@@ -312,8 +328,26 @@ class CodexWindow(CardWindow):
         self.status.setVisible(bool(text))
 
     def _update_buttons(self) -> None:
-        self.back.setVisible(bool(self._history))
+        opened = self._current is not None
+        self.back.setVisible(bool(self._history) or (opened and bool(self._wishes)))
         self.wiki.setVisible(bool(self._wiki))
+        self.wish.setVisible(self._result is not None and opened and self._current.category in WISHABLE)
+        if opened:
+            marked = self._current.name in self._wishes
+            self.wish.setText(" Na sua lista" if marked else " Quero este")
+            self.wish.setIcon(icon_pixmap("star", self.px(18), VOID if marked else LIGHT))
+            self.wish.setObjectName("main" if marked else "")
+            self.wish.style().polish(self.wish)  # o estilo depende do nome
+
+    def _toggle_wish(self) -> None:
+        name = self._current.name
+        others = tuple(wish for wish in self._wishes if wish != name)
+        self._wishes = others if name in self._wishes else (*others, name)
+        self._update_buttons()
+        self.wishes_changed.emit(self._wishes)
+
+    def _wished_entries(self) -> list[IndexEntry]:
+        return [entry for entry in map(self._index.find, self._wishes) if entry is not None]
 
     def _open_wiki(self) -> None:
         if self._wiki:
@@ -354,7 +388,12 @@ class CodexWindow(CardWindow):
             self.suggestions.hide()
             self._fit()
             return
-        for entry in self._index.search(text):
+        wished = [] if text.strip() else self._wished_entries()
+        if wished:
+            self._set_status(LIST_HINT)
+        elif self.status.text() == LIST_HINT:
+            self._set_status(HINT)
+        for entry in wished or self._index.search(text):
             self.suggestions.add(RowView(entry.name, entry.kind), entry)
         self.suggestions.setCurrentRow(0)  # a que o Enter escolhe
         visible = self.suggestions.count() > 0

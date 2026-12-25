@@ -11,6 +11,7 @@ from core.buffs import (
     describe,
     signature,
     similarity,
+    total_bonus,
 )
 from core.buff_icons import IconBank, reference_print
 from core.game_window import Rect
@@ -247,6 +248,13 @@ def test_buff_without_an_end_shows_infinite_until_the_clock_starts() -> None:
     assert describe("Vitality Mote", Effect("Healing"), "∞", "82", False).amount == "82"
 
 
+def test_small_totals_are_not_rounded_away() -> None:
+    assert total_bonus("0.24%", 1) == "+0.24%"
+    assert total_bonus("0.24%", 5) == "+1.2%"
+    assert total_bonus("1.25%", 1) == "+1.25%"
+    assert total_bonus("100%", 1) == "+100%"  # os zeros do número ficam
+
+
 def test_stacks_above_the_game_limit_are_not_shown() -> None:
     chamber = Effect("Multishot", None, "30%", 5)
     assert describe("Galvanized Chamber", chamber, "x4", "", False).total == "+120%"
@@ -366,14 +374,6 @@ def test_worker_diagnostic_without_game_explains(tmp_path: Path) -> None:
         buff_folder=tmp_path,
     )
     assert "Jogo não encontrado" in worker._save_diagnostic(FakeGrabber(), Engine())
-
-
-def test_capture_toggle_is_safe_outside_windows(qapp) -> None:
-    from ui.overlay import OverlayWindow
-
-    overlay = OverlayWindow(hide_from_capture=True)
-    overlay.set_hide_from_capture(False)
-    overlay.set_hide_from_capture(True)
 
 
 def reference(shape: str) -> np.ndarray:

@@ -5,6 +5,7 @@ import pytest
 
 from config import Config
 from core.market import MarketItem, MarketItems, MarketItemsResult, OffersResult, SellOffer
+from core.sales import Sales
 from core.trade import DEFAULT_WHISPER_TEMPLATE, TradeLookup, check_template, whisper
 
 FLOW = MarketItem("Primed Flow", "primed_flow", None, 10)
@@ -51,6 +52,9 @@ class FakeClient:
     def trading_tax(self, item: MarketItem) -> int | None:
         return 1000000
 
+    def sales(self, item: MarketItem, rank: int | None = None) -> Sales | None:
+        return Sales(85, 349) if rank == 10 else None
+
 
 def test_lookup_loads_items_then_answers_only_the_latest_request() -> None:
     client = FakeClient()
@@ -74,7 +78,7 @@ def test_lookup_loads_items_then_answers_only_the_latest_request() -> None:
     assert len(items) == 1 and len(items[0]) == 2
     assert client.calls == [(FLOW, 10)]
     assert results[0].offers[0].rank == 10
-    assert results[0].tax == 1000000
+    assert results[0].tax == 1000000 and results[0].sales == Sales(85, 349)
 
 
 def test_window_flow_search_choose_and_copy(qapp) -> None:
@@ -100,7 +104,8 @@ def test_window_flow_search_choose_and_copy(qapp) -> None:
     assert window.offer_texts() == []  # resposta de uma busca anterior
 
     offers = (SellOffer("Player0", 70, 2, 10, True), SellOffer("Player1", 75, 1, 10, False))
-    window.show_offers(OffersResult(FLOW, 10, offers, tax=1000000))
+    window.show_offers(OffersResult(FLOW, 10, offers, tax=1000000, sales=Sales(85, 349)))
+    assert window.sales_text() == "Costuma sair por 85 (50 por dia)"
     assert window.tax_text() == "Taxa de troca: 1.000.000 créditos"
     assert window.offer_texts() == [
         "70p · Player0 · x2 · R10",
@@ -129,4 +134,4 @@ def test_window_shows_errors_and_empty_results(qapp) -> None:
     assert window.status_text() == "Tempo esgotado"
     window.show_offers(OffersResult(SET, None, ()))
     assert window.status_text() == "Ninguém online vendendo agora.\nTente de novo daqui a pouco."
-    assert window.tax_text() == ""  # sem taxa conhecida, sem linha
+    assert window.tax_text() == window.sales_text() == ""  # nada conhecido, nenhuma linha

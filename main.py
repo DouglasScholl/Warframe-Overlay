@@ -46,6 +46,7 @@ from core.process import lower_priority
 from core.resources import ResourcesLoader
 from core.riven import RivenGrade, StatGrade
 from core.riven_data import RivenDataLoader
+from core.sales import Sales
 from core.screens import RewardTag, ScreenWorker
 from core.settings import PANELS, UserSettings, default_settings_path, load_settings, save_settings
 from core.worldstate import (
@@ -57,6 +58,7 @@ from core.worldstate import (
 )
 from ui.buff_editor import BuffEditorWindow
 from ui.calibration import CalibrationController, CalibrationWindow
+from ui.capture import CaptureShield
 from ui.codex import CodexWindow
 from ui.cursor import CursorTracker
 from ui.fissures import FissuresWindow
@@ -107,11 +109,14 @@ class Preferences:
         self._path = path
 
     def save(self, new: UserSettings) -> None:
-        """Da janela de configurações, que não conhece o filtro das fendas."""
-        self._write(replace(new, fissures=self.current.fissures))
+        """Da janela de configurações, que não conhece o filtro das fendas nem a lista de desejos."""
+        self._write(replace(new, fissures=self.current.fissures, wishes=self.current.wishes))
 
     def save_fissures(self, wanted: FissureFilter) -> None:
         self._write(replace(self.current, fissures=wanted))
+
+    def save_wishes(self, wishes: tuple[str, ...]) -> None:
+        self._write(replace(self.current, wishes=wishes))
 
     def _write(self, settings: UserSettings) -> None:
         self.current = settings
@@ -130,14 +135,14 @@ def emit_demo_data(signals: OverlaySignals) -> None:
     """Dados inventados, só para ver os painéis sem o jogo."""
     demo_stat = StatGrade("(demo) Stat", "%", 120.5, False, 100.0, 122.2, 92.3)
     signals.riven_changed.emit([RivenGrade("(demo) Arma", 8, False, (demo_stat,), 92.3)])
-    signals.price_changed.emit(ItemPrice("(demo) Item", 15))
+    signals.price_changed.emit(ItemPrice("(demo) Item", 15, sales=Sales(12, 210)))
     signals.drops_changed.emit(
         MissionLoot("(demo) Nó (Planeta)", "Planeta", ("(demo) Recurso A", "(demo) Recurso B"), ())
     )
     signals.rewards_changed.emit(
         [
-            RewardTag("(demo) Item", ItemPrice("(demo) Item", 12), 45, 0.42, 0.5),
-            RewardTag("(demo) Melhor", ItemPrice("(demo) Melhor", 38), 65, 0.58, 0.5),
+            RewardTag("(demo) Item", ItemPrice("(demo) Item", 5, sales=Sales(4, 40)), 45, 0.42, 0.5),
+            RewardTag("(demo) Melhor", ItemPrice("(demo) Melhor", 38, sales=Sales(35, 90)), 65, 0.58, 0.5),
         ]
     )
     signals.buffs_changed.emit(
@@ -176,6 +181,14 @@ def publish_world(signals: OverlaySignals, state: WorldState, watcher: NoticeWat
     signals.fissures_changed.emit(list(state.fissures))
     signals.world_note_changed.emit(state.error or "")
     for notice in watcher.update(state, now):
+        signals.notice.emit(notice)
+
+
+def publish_reward_notices(
+    signals: OverlaySignals, tags: list[RewardTag], watcher: NoticeWatcher, now: datetime
+) -> None:
+    """Recompensas na tela: avisa se alguma está na lista de desejos. Roda na thread da interface."""
+    for notice in watcher.rewards([tag.name for tag in tags], now):
         signals.notice.emit(notice)
 
 
@@ -298,7 +311,7 @@ def start_trade(
     config: Config, signals: OverlaySignals, app: QApplication, client: MarketClient, images: ImageStore
 ) -> TradeWindow:
     """Consulta de compra: janela aberta pelo atalho; a rede só começa na primeira vez."""
-    window = TradeWindow(config.whisper_template, config.hide_from_capture, images)
+    window = TradeWindow(config.whisper_template, images)
     lookup = TradeLookup(client, signals.trade_items_changed.emit, signals.trade_offers_changed.emit)
     signals.trade_items_changed.connect(window.set_items)
     signals.trade_offers_changed.connect(window.show_offers)
@@ -319,10 +332,15 @@ def start_trade(
 
 
 def start_codex(
-    config: Config, signals: OverlaySignals, app: QApplication, market: MarketClient, images: ImageStore
+    config: Config,
+    signals: OverlaySignals,
+    app: QApplication,
+    market: MarketClient,
+    images: ImageStore,
+    wishes: tuple[str, ...],
 ) -> CodexWindow:
     """Codex: janela aberta pelo atalho; a rede só começa na primeira vez."""
-    window = CodexWindow(config.hide_from_capture, images)
+    window = CodexWindow(images, wishes)
 
     def prepare(context: CodexContext) -> None:
         # Recompensas de missão e recursos por planeta: do cache em disco quando possível.
@@ -463,10 +481,10 @@ def main(argv: list[str] | None = None) -> int:
     app.setQuitOnLastWindowClosed(False)
     signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl+C no terminal encerra
 
+    shield = CaptureShield(app, config.hide_from_capture and not demo)
     signals = OverlaySignals()
     images = ImageStore(app) if demo else start_images(signals, app)
     overlay = OverlayWindow(
-        hide_from_capture=config.hide_from_capture and not demo,
         hide_in_combat=config.hide_in_combat,
         combat_show_delay_ms=config.combat_show_delay_ms,
         images=images,
@@ -483,8 +501,12 @@ def main(argv: list[str] | None = None) -> int:
     settings_window = SettingsWindow(settings, overlay.set_panel_enabled)
 
     preferences = Preferences(settings, settings_path)
-    watcher = NoticeWatcher(settings.notices, settings.fissures)
+    watcher = NoticeWatcher(settings.notices, settings.fissures, settings.wishes)
     overlay.fissures.set_filter(settings.fissures)
+    overlay.rewards.set_ducat_limit(settings.ducat_limit)
+    overlay.rewards.set_wishes(settings.wishes)
+    overlay.baro.set_wishes(settings.wishes)
+    signals.rewards_changed.connect(lambda tags: publish_reward_notices(signals, tags, watcher, datetime.now(UTC)))
     fissures_window = FissuresWindow(settings.fissures)
     signals.fissures_changed.connect(lambda found: fissures_window.set_fissures(found, datetime.now(UTC)))
 
@@ -495,13 +517,17 @@ def main(argv: list[str] | None = None) -> int:
 
     fissures_window.changed.connect(on_fissures)
 
-    capture_windows: list = [overlay]  # janelas que seguem a opção "esconder dos prints"
+    def on_wishes(wishes: tuple[str, ...]) -> None:
+        overlay.rewards.set_wishes(wishes)
+        overlay.baro.set_wishes(wishes)
+        watcher.wishes = wishes
+        preferences.save_wishes(wishes)
 
     def on_saved(new: UserSettings) -> None:
         locator.resolution = new.resolution
-        for window in capture_windows:
-            window.set_hide_from_capture(new.hide_from_capture and not demo)
+        shield.set_hide(new.hide_from_capture and not demo)
         watcher.enabled = new.notices
+        overlay.rewards.set_ducat_limit(new.ducat_limit)
         preferences.save(new)
 
     settings_window.saved.connect(on_saved)
@@ -554,9 +580,10 @@ def main(argv: list[str] | None = None) -> int:
             game_open=lambda: is_game_running(config.game_window_title),
         )
         if config.trade_hotkey:
-            capture_windows.append(start_trade(config, signals, app, market, images))
+            start_trade(config, signals, app, market, images)
         if config.codex_hotkey:
-            capture_windows.append(start_codex(config, signals, app, market, images))
+            codex = start_codex(config, signals, app, market, images, settings.wishes)
+            codex.wishes_changed.connect(on_wishes)
     start_updates(config, tray, app, automatic=settings.check_updates and not demo)
     tracker.start()
     code = app.exec()
