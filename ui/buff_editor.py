@@ -17,7 +17,7 @@ from core.buff_catalog import load_catalog, merge, with_limits
 from core.buffs import EFFECTS_FILE, Effect, read_effects_table, save_effects
 from ui.window import CardWindow, Pick
 
-WIDTH = 880
+WIDTH = 900
 KINDS = ("automático", "buff", "debuff")
 
 
@@ -39,7 +39,7 @@ class BuffEditorWindow(CardWindow):
         self.table.horizontalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.table.horizontalHeader().setHighlightSections(False)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        self.table.setColumnWidth(0, self.px(230))
+        self.table.setColumnWidth(0, self.px(236))
         self.table.setColumnWidth(2, self.px(100))
         self.table.setColumnWidth(3, self.px(150))
         self.table.verticalHeader().hide()
