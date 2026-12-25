@@ -1,50 +1,170 @@
-# WF Overlay
+<p align="center">
+  <img src="docs/img/banner.png" alt="WF Overlay: olha a tela, nunca toca no jogo. Buffs, rivens, preços e relógios do Warframe." width="100%">
+</p>
 
-Overlay passivo para **Warframe** no Windows. Ele lê a tela, o `EE.log` e dados públicos para mostrar informações úteis por cima do jogo, e nunca interage com o jogo.
+<p align="center">
+  <a href="../../releases/latest"><img src="docs/img/aba-baixar.png" alt="Baixar" height="42"></a>
+  <a href="#funcoes"><img src="docs/img/aba-funcoes.png" alt="Funções" height="42"></a>
+  <a href="#seguranca"><img src="docs/img/aba-seguranca.png" alt="Segurança" height="42"></a>
+  <a href="#instalar"><img src="docs/img/aba-instalar.png" alt="Instalar" height="42"></a>
+  <a href="#perguntas"><img src="docs/img/aba-perguntas.png" alt="Perguntas" height="42"></a>
+  <a href="CONTRIBUTING.md"><img src="docs/img/aba-contribuir.png" alt="Contribuir" height="42"></a>
+</p>
 
-> **Aviso:** projeto independente, sem vínculo nem aval da Digital Extremes. A DE não endossa ferramentas externas, e o uso é por sua conta e risco. Teste sempre em uma conta de teste antes de usar na conta principal. Warframe é marca registrada da Digital Extremes Ltd.
+**WF Overlay** mostra, por cima do Warframe, o que você pararia o jogo para procurar: quanto falta para o buff acabar, qual recompensa da relíquia vale mais, se o riven novo é melhor que o antigo e quando o Baro chega. É gratuito, de código aberto e roda no Windows, sem precisar de administrador.
+
+Ele foi feito com uma regra acima de todas: **olhar a tela e nunca tocar no jogo**.
+
+> [!IMPORTANT]
+> Projeto independente, sem vínculo nem aval da Digital Extremes. A DE não endossa ferramentas externas, e o uso é por sua conta e risco. Teste primeiro em uma conta de teste. Warframe é marca registrada da Digital Extremes Ltd.
+
+<a id="funcoes"></a>
 
 ## O que ele mostra
 
-- **Buffs em missão**: os buffs ativos, com nome, o que aumentam, stacks, tempo e o bônus em destaque. Um anel em volta do ícone mostra quanto falta, medido pelo maior tempo já visto.
-  - Arcanos e habilidades são reconhecidos pelo desenho do ícone.
-  - Se você trocou a cor do HUD no jogo, o overlay aprende a cor sozinho em um ou dois segundos de buffs na tela.
-  - Pode abrir o overlay no meio da missão: ele acha a missão em andamento no `EE.log`.
-  - Mods e focus são reconhecidos pelo nome que o jogo escreve quando o buff entra.
-  - O tempo é contado pelo próprio overlay, e buff sem prazo aparece com ∞.
-  - Só entram os seus: os do companheiro e do esquadrão, menores e logo abaixo, são ignorados.
-  - Cada buff fica sempre na mesma linha, e quando acaba a linha se apaga. A cor de alerta marca só debuffs e o que está nos últimos 3 segundos.
-- **Avaliador de riven**: dá nota ao card na tela de mods. Na tela de reroll, compara as duas opções e diz qual é a melhor e por quê. A fórmula está em [docs/RIVEN.md](docs/RIVEN.md).
-- **Recompensas de relíquia**: menor preço no warframe.market, ducats e por quanto a peça costuma sair, embaixo de cada item. A que mais vale vem num círculo branco. Quando a peça rende mais em ducats do que em platina, aparece **melhor trocar**; quantas platinas valem 100 ducats, você escolhe em **Configurações**.
-- **Mapa atual**: recursos do planeta e do nó, lidos do `EE.log`. Também dá para escolher a missão à mão, numa busca.
-- **Ciclos do mundo** (Cetus, Vallis, Cambion, Zariman, Duviri) e **Baro Ki'Teer** (local, horário e itens à venda).
-- **Fendas do Void**: fora de missão, as quatro que duram mais. Em **Fendas do Void**, no menu da bandeja, você vê todas e filtra por relíquia, missão, Steel Path e tempestade.
-- **Avisos**: no canto superior direito, por 8 segundos, quando o Baro chega, quando anoitece em Cetus, quando aparece um item da sua lista de desejos e, se você marcar na janela das fendas, quando abre uma do seu filtro. Em combate eles esperam a calma. Dá para desligar em **Configurações**.
-- **Consulta de compra** (Ctrl+Shift+M): vendedores online mais baratos no warframe.market, por quanto o item costuma sair e a taxa de troca. Clique num vendedor para copiar a mensagem e cole no chat do jogo. Só consulta: nada é anunciado nem comprado pelo programa.
-- **Codex** (Ctrl+Shift+I): ficha de armas, warframes, mods, arcanos, relíquias, recursos, inimigos e missões, com foto, peças, onde conseguir e preço.
-- **Lista de desejos**: abra um item no Codex e clique em **Quero este**. O overlay marca com uma estrela e avisa no canto da tela quando uma peça dele sai numa relíquia ou quando ele vem com o Baro. Com a busca do Codex vazia, a lista aparece.
+As imagens desta página usam o desenho real do overlay, com dados de exemplo e um fundo ilustrado no lugar do jogo.
 
-Os painéis somem durante o combate e voltam após alguns segundos de calma. **Ctrl+Shift+O** mostra ou oculta o overlay mesmo com o jogo em foco.
+### Buffs em missão
 
-## Instalação
+![Lista de buffs: cada um com um anel de tempo, nome, atributo e bônus. O que está acabando aparece em laranja.](docs/img/buffs.png)
 
-1. Baixe o `WFOverlay-Setup-<versão>.exe` na página de [Releases](../../releases).
+O anel mostra quanto falta, e o número grande, quanto o buff está dando. Nos últimos 3 segundos a linha muda de cor. Só entram os seus: os do companheiro e do esquadrão ficam de fora.
+
+<details>
+<summary><b>Como os buffs são lidos</b></summary>
+
+- Arcanos e habilidades são reconhecidos pelo desenho do ícone. Mods e focus, pelo nome que o jogo escreve quando o buff entra.
+- Se você trocou a cor do HUD no jogo, o overlay aprende a cor sozinho em um ou dois segundos de buffs na tela.
+- Pode abrir o overlay no meio da missão: ele acha a missão em andamento no `EE.log`.
+- O tempo é contado pelo próprio overlay, e buff sem prazo aparece com ∞. O anel mede pelo maior tempo já visto.
+- Cada buff fica sempre na mesma linha, e quando acaba a linha se apaga. A cor de alerta marca só debuffs e o que está nos últimos 3 segundos.
+
+</details>
+
+### Recompensas de relíquia
+
+![Quatro recompensas com preço em platina, ducats e por quanto costumam sair. A mais valiosa está num círculo branco.](docs/img/reliquia.png)
+
+O menor preço no warframe.market, os ducats e por quanto a peça costuma sair de verdade. O círculo branco é a que mais vale, e a estrela marca o que está na sua lista de desejos. Quando a peça rende mais em ducats do que em platina, aparece **melhor trocar**; quantas platinas valem 100 ducats, você escolhe em **Configurações**.
+
+### Avaliador de riven
+
+![Dois rivens comparados: o melhor aparece aceso, com o motivo, e o outro apagado.](docs/img/riven.png)
+
+Dá nota ao card na tela de mods. Na tela de reroll, compara as duas opções e diz qual é a melhor e por quê. A fórmula é aberta: [docs/RIVEN.md](docs/RIVEN.md).
+
+### Fendas, ciclos, Baro e avisos
+
+![Aviso de que o Baro chegou, fendas do Void, ciclos de Cetus e Vallis e os itens do Baro.](docs/img/mundo.png)
+
+- **Ciclos do mundo**: Cetus, Vallis, Cambion, Zariman e Duviri.
+- **Baro Ki'Teer**: lugar, horário e o que ele trouxe, com destaque para o que você quer.
+- **Fendas do Void**: fora de missão, as quatro que duram mais. No menu da bandeja, **Fendas do Void** mostra todas e filtra por relíquia, missão, Steel Path e tempestade.
+- **Mapa atual**: recursos do planeta e do nó, lidos do `EE.log`. Também dá para escolher a missão à mão.
+- **Avisos** por 8 segundos no canto da tela: o Baro chegou, anoiteceu em Cetus, saiu um item da sua lista de desejos ou, se você marcar, abriu uma fenda do seu filtro. Em combate eles esperam a calma, e dá para desligar em **Configurações**.
+
+### Market
+
+![Janela do Market com vendedores de Primed Flow, do mais barato ao mais caro.](docs/img/market.png)
+
+**Ctrl+Shift+M** abre os vendedores online mais baratos do warframe.market, com o preço típico e a taxa de troca. Clique num vendedor para copiar a mensagem e cole no chat do jogo. Só consulta: o programa não anuncia, não compra e não escreve no chat por você.
+
+### Codex e lista de desejos
+
+![Ficha da Nikana Prime no Codex, com preço, maestria, peças e onde conseguir.](docs/img/codex.png)
+
+**Ctrl+Shift+I** abre a ficha de armas, warframes, mods, arcanos, relíquias, recursos, inimigos e missões. Clique em **Quero este** e o overlay avisa quando uma peça dele sair numa relíquia ou vier com o Baro. Com a busca vazia, a sua lista aparece.
+
+### Atalhos
+
+| Atalho | O que faz |
+| --- | --- |
+| **Ctrl+Shift+O** | Mostra ou oculta o overlay, mesmo com o jogo em foco |
+| **Ctrl+Shift+M** | Market |
+| **Ctrl+Shift+I** | Codex |
+
+Os painéis de menu somem durante o combate e voltam após alguns segundos de calma.
+
+<a id="seguranca"></a>
+
+## Feito para não dar motivo a banimento
+
+Essa é a intenção do projeto: ajudar o jogador sem encostar no jogo. Ele só tem duas janelas para o Warframe: a imagem da tela, a mesma que você vê, e o `EE.log`, o registro que o próprio jogo grava no seu computador.
+
+| O que deixa uma ferramenta arriscada | O que o WF Overlay faz |
+| --- | --- |
+| Ler ou alterar a memória do jogo | **Nunca.** Lê a imagem da tela, como um print |
+| Injetar DLL ou usar hooks | **Nunca.** É uma janela separada, por cima do jogo |
+| Interceptar o tráfego do jogo | **Nunca.** Consulta sites públicos por conta própria |
+| Jogar por você: teclas, cliques, macros | **Nunca.** Nada é enviado ao jogo |
+| Alterar arquivos do jogo | **Nunca.** Só lê o `EE.log`, sem escrever nem travar o arquivo |
+
+Se uma função nova exigir quebrar uma dessas regras, ela não entra. As regras completas estão em [docs/REGRAS.md](docs/REGRAS.md).
+
+**O que ninguém pode prometer:** risco zero. A DE não endossa programas externos, este incluído, e a posição dela é que o uso é [por conta e risco do jogador](https://support.warframe.com/hc/en-us/articles/360030014351-Third-Party-Software-and-You). Nós evitamos o que costuma dar problema, mas a palavra final é sempre da DE. Desconfie de quem garantir o contrário.
+
+<details>
+<summary><b>Confira você mesmo no código</b></summary>
+
+| Pergunta | Onde olhar |
+| --- | --- |
+| Como a tela é lida? | [`core/screen.py`](core/screen.py) e [`core/ocr.py`](core/ocr.py) |
+| Como o `EE.log` é aberto? | [`core/eelog.py`](core/eelog.py), função `open_shared_readonly` |
+| O que ele pergunta ao Windows sobre o jogo? | [`core/game_window.py`](core/game_window.py): só se a janela existe, onde está e o tamanho |
+| Os atalhos usam hook de teclado? | Não. [`ui/hotkey.py`](ui/hotkey.py) usa `RegisterHotKey`, o registro de atalhos do próprio Windows |
+| Quem monta o instalador? | O GitHub, a partir deste código: [`build.yml`](.github/workflows/build.yml) |
+
+</details>
+
+<details>
+<summary><b>Privacidade: o que sai do seu computador</b></summary>
+
+Tudo é processado no próprio computador. Não há cadastro, telemetria nem envio de prints. O overlay só faz consultas públicas:
+
+| Destino | Para quê |
+| --- | --- |
+| [warframestat.us](https://warframestat.us) (WFCD) | Ciclos, Baro, fendas, drops, dados e imagens dos itens |
+| [warframe.market](https://warframe.market) | Preços e vendedores, até cerca de 3 consultas por segundo |
+| GitHub | Ver se há versão nova e baixar o instalador quando você aceitar |
+
+Preferências, cadastro de buffs e log ficam em `%LOCALAPPDATA%\wf-overlay`.
+
+</details>
+
+<a id="instalar"></a>
+
+## Instalar
+
+1. Baixe o `WFOverlay-Setup-<versão>.exe` na página de [Releases](../../releases/latest).
 2. Instale. Não precisa de Python nem de administrador.
-3. Abra o **WF Overlay** pelo menu Iniciar. O ícone, um anel branco com um ponto no meio, aparece na bandeja do sistema (talvez escondido na setinha **^**). Pelo botão direito do mouse no ícone você acessa Configurações, Meus buffs, a escolha de missão e a saída.
+3. Abra o **WF Overlay** pelo menu Iniciar. O ícone, um anel branco com um ponto no meio, aparece na bandeja do sistema, talvez escondido na setinha **^**. Clique nele com o botão direito para ver as opções.
 
-**Atualizações:** clique com o botão direito no ícone da bandeja e escolha **Procurar atualizações**. Se houver versão nova, o overlay pergunta se você quer atualizar. Ao aceitar, ele baixa o instalador, instala e abre de novo sozinho, com suas preferências mantidas.
+**Você precisa de:** Windows, jogo **em inglês** e janela **borderless** ou **windowed**.
 
-Ele também procura sozinho ao abrir, no máximo uma vez por dia, e avisa na bandeja: clique no aviso para atualizar. Dá para desligar essa busca automática em **Configurações**. O instalador só roda se o SHA-256 conferir com o publicado pelo GitHub.
+### Guias
 
-Também há um `.zip` portátil: extraia e abra `WFOverlay.exe`. Ele avisa quando há versão nova, mas a troca é manual. Preferências, cadastro de buffs e log ficam em `%LOCALAPPDATA%\wf-overlay`.
+<details>
+<summary><b>Atualizar</b></summary>
 
-**Requisitos:** Windows, jogo **em inglês** e janela **borderless** ou **windowed**. As regiões de tela foram medidas em 1440x900 (16:10); nas outras, a escala é automática.
+Clique com o botão direito no ícone da bandeja e escolha **Procurar atualizações**. Se houver versão nova, o overlay pergunta se você quer atualizar. Ao aceitar, ele baixa o instalador, instala e abre de novo sozinho, com suas preferências mantidas.
 
-### Resolução
+Ele também procura sozinho ao abrir, no máximo uma vez por dia, e avisa na bandeja: clique no aviso para atualizar. Dá para desligar essa busca em **Configurações**. O instalador só roda se o SHA-256 conferir com o publicado pelo GitHub.
 
-O overlay usa o tamanho da janela do jogo. Se ele não acertar (por exemplo, com faixas pretas em volta da imagem), escolha a resolução do jogo na lista em **Configurações → Resolução do jogo**. Vale ao salvar.
+Também há um `.zip` portátil: extraia e abra `WFOverlay.exe`. Ele avisa quando há versão nova, mas a troca é manual.
 
-### Calibrar a leitura da tela
+</details>
+
+<details>
+<summary><b>Acertar a resolução</b></summary>
+
+O overlay usa o tamanho da janela do jogo. As regiões de tela foram medidas em 1440x900 (16:10); nas outras, a escala é automática.
+
+Se ele não acertar (por exemplo, com faixas pretas em volta da imagem), escolha a resolução do jogo na lista em **Configurações → Resolução do jogo**. Vale ao salvar.
+
+</details>
+
+<details>
+<summary><b>Calibrar a leitura da tela</b></summary>
 
 Só é preciso se, mesmo com a resolução certa, buffs, rivens ou preços não aparecem (ultrawide ou escala de HUD diferente):
 
@@ -55,69 +175,62 @@ Só é preciso se, mesmo com a resolução certa, buffs, rivens ou preços não 
 
 Nos buffs, a altura da caixa deve ser a de **um** ícone com o número dele, bem justa: dela sai a escala da leitura. A fileira é inclinada, então os outros ícones podem passar da caixa. A calibração trabalha sobre a imagem parada e não interage com o jogo.
 
-### Buffs
+</details>
 
-O painel mostra os buffs cadastrados na janela **Meus buffs** (menu da bandeja). O botão **Trazer do catálogo** adiciona cerca de 650 arcanos, mods e habilidades, com o atributo e o bônus por stack tirados das descrições do WFCD quando dá. Depois de atualizar o overlay, use o botão de novo para receber os buffs novos do catálogo, como os motes da Wisp. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. Só aparece na cor de alerta, além do que está acabando, o que estiver marcado como debuff.
+<details>
+<summary><b>Cadastrar buffs</b></summary>
 
-Se algo sair errado, use **Salvar diagnóstico** no menu da bandeja durante a missão. Ele grava só a área dos buffs, sem os nomes do esquadrão, e o que o leitor viu.
+O painel mostra os buffs cadastrados na janela **Meus buffs** (menu da bandeja). O botão **Trazer do catálogo** adiciona cerca de 650 arcanos, mods e habilidades, com o atributo e o bônus por stack tirados das descrições do WFCD quando dá.
 
-## Como funciona e privacidade
+Depois de atualizar o overlay, use o botão de novo para receber os buffs novos do catálogo, como os motes da Wisp. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. Só aparece na cor de alerta, além do que está acabando, o que estiver marcado como debuff.
 
-O overlay só **observa**:
+</details>
 
-1. Não lê a memória do jogo, não injeta DLL e não usa hooks.
-2. Não intercepta o tráfego de rede do jogo.
-3. Não envia teclas, cliques nem macros ao jogo.
-4. Abre o `EE.log` somente para leitura, sem lock.
-5. Usa só fontes públicas: [warframestat.us](https://warframestat.us), [warframe.market](https://warframe.market) (até cerca de 3 requisições por segundo) e os dados e imagens de itens do [WFCD](https://github.com/WFCD), baixados uma vez e guardados no computador. O GitHub só é consultado pelo atualizador, para ver se há versão nova.
-6. Processa tudo no próprio computador. Nada do jogador sai da máquina além dessas consultas públicas.
+<a id="perguntas"></a>
 
-Detalhes e decisões de projeto em [docs/REGRAS.md](docs/REGRAS.md). As regras da aparência estão em [docs/VISUAL.md](docs/VISUAL.md).
+## Perguntas
 
-## Desenvolvimento
+<details>
+<summary><b>Posso ser banido?</b></summary>
 
-Requer **Python 3.12**: o `rapidocr-onnxruntime` 1.4.4 não instala no 3.13.
+O overlay foi feito para não dar motivo: não lê a memória, não injeta nada e não joga por você. Mesmo assim, ninguém fora da DE pode garantir. Leia [Feito para não dar motivo a banimento](#seguranca) e comece por uma conta de teste.
 
-```bash
-pip install -r requirements.txt
-```
+</details>
 
-```bash
-python main.py
-```
+<details>
+<summary><b>O overlay não aparece. E agora?</b></summary>
 
-```bash
-python main.py --demo
-```
+1. O jogo precisa estar aberto, em **borderless** ou **windowed**. Tela cheia exclusiva cobre o overlay.
+2. Aperte **Ctrl+Shift+O**: ele pode estar oculto.
+3. Em combate, os painéis de menu somem de propósito.
 
-```bash
-pytest
-```
+</details>
 
-- `--demo` mostra os painéis com dados de exemplo, sem o jogo.
-- No Windows, `instalar.bat` cria o `.venv`; `iniciar.bat` e `iniciar_demo.bat` abrem o overlay.
-- `python tools/ocr_bench.py print.png --region x,y,w,h` roda o OCR num print salvo.
-- `python -m tools.build_buff_catalog` gera de novo o catálogo de buffs e as impressões dos ícones a partir do WFCD (`core/data/`).
-- `python tools/build_fonts.py Saira.ttf` gera de novo as fontes embutidas (`ui/assets/fonts/`).
+<details>
+<summary><b>Por que ele não sai nos meus prints?</b></summary>
 
-| Caminho | Papel |
-| --- | --- |
-| `main.py` | Ponto de entrada |
-| `config.py` | Regiões de tela (frações de 0 a 1), frequência de leitura e regex do `EE.log` |
-| `core/` | Leituras (tela, OCR, `EE.log`, APIs) e a lógica de cada módulo |
-| `ui/` | Janela, painéis e bandeja; só exibe o que recebe por sinais Qt |
-| `tools/` | Utilitários de desenvolvimento |
-| `packaging/` | PyInstaller e instalador (Inno Setup) |
-| `tests/` | Testes; as fixtures guardam só texto de OCR e linhas filtradas de log, sem imagens nem dados pessoais |
+As janelas do overlay pedem ao Windows para ficar fora das capturas. Sem isso, ele leria a si mesmo na tela.
 
-### Publicar uma versão
+</details>
 
-Em **Actions → build-windows → Run workflow**, informe a versão (ex.: `0.2.0`). A versão precisa ter o formato `X.Y.Z`. O workflow testa, gera o executável e o instalador, atualiza a última versão publicada para a nova num Windows de verdade, cria a tag e publica o Release. Quem já tem o overlay instalado passa a receber a oferta de atualização. Em pull requests, o mesmo build roda e deixa os arquivos em "Artifacts".
+<details>
+<summary><b>Funciona com o jogo em português?</b></summary>
 
-## Contribuindo
+Ainda não. A leitura depende dos nomes em inglês. O overlay em si é em português.
 
-Issues e pull requests são bem-vindos. Antes, leia [docs/REGRAS.md](docs/REGRAS.md): nenhuma mudança pode fazer o programa interagir com o jogo. Para agentes de código, há instruções em [AGENTS.md](AGENTS.md).
+</details>
 
-## Licença
+<details>
+<summary><b>Um buff saiu errado ou não apareceu</b></summary>
 
-[GPL-3.0](LICENSE). Dados de jogo do [WFCD](https://github.com/WFCD) e de [warframestat.us](https://warframestat.us); preços do [warframe.market](https://warframe.market). Imagens dos itens são da Digital Extremes, servidas pelo WFCD. Fonte [Saira](https://github.com/Omnibus-Type/Saira), sob a [OFL](ui/assets/fonts/OFL.txt).
+Use **Salvar diagnóstico** no menu da bandeja durante a missão. Ele grava só a área dos buffs, sem os nomes do esquadrão, e o que o leitor viu. Depois, [abra uma issue](../../issues/new) contando qual era o buff. As issues são públicas: confira a imagem antes de anexar.
+
+</details>
+
+## Contribuir
+
+Ideias, problemas e código são bem-vindos. [CONTRIBUTING.md](CONTRIBUTING.md) mostra como rodar o projeto, e [docs/VISUAL.md](docs/VISUAL.md), as regras da aparência. Achou uma falha de segurança? Veja [SECURITY.md](SECURITY.md).
+
+## Licença e créditos
+
+Código sob [GPL-3.0](LICENSE). Dados de jogo do [WFCD](https://github.com/WFCD) e de [warframestat.us](https://warframestat.us); preços do [warframe.market](https://warframe.market). As imagens dos itens são da Digital Extremes, servidas pelo WFCD, e não ficam neste repositório. Fonte [Saira](https://github.com/Omnibus-Type/Saira), sob a [OFL](ui/assets/fonts/OFL.txt).
