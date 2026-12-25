@@ -61,9 +61,11 @@ class Harness:
         self.now = 0.0
         self.grabber, self.engine = FakeGrabber(), Engine()
         self.shown: list[list[BuffView]] = []
+        self.unknown: list[str] = []
         self.reader = BuffReader(
             self.grabber, self.engine, registry or REGISTRY, self.shown.append,
             clock=lambda: self.now, icons=icons or IconBank([], np.zeros((0, 576), np.float32)),
+            on_unknown=self.unknown.append,
         )
 
     def frame(
@@ -104,7 +106,8 @@ def test_only_registered_buffs_whose_name_was_read_show_up() -> None:
     views = h.frame([(150, "box", "11,3"), (200, "cross", "x19")])  # o nome sumiu: continua
     assert views == [BuffView("Wellspring", 19, "Energy Recovery")]
     h.frame([(150, "box", "10,3"), (200, "cross", "x19")], name="Inner Might", under=150)
-    assert [v.name for v in h.shown[-1]] == ["Wellspring"]  # não cadastrado: ignorado
+    assert [v.name for v in h.shown[-1]] == ["Wellspring"]  # não cadastrado: fora do painel
+    assert h.unknown == ["Inner Might"]  # mas o nome é avisado, para a janela Meus buffs oferecer
 
 
 def test_tracked_buff_follows_its_icon_and_leaves_when_it_ends() -> None:
@@ -374,6 +377,36 @@ def test_worker_diagnostic_without_game_explains(tmp_path: Path) -> None:
         buff_folder=tmp_path,
     )
     assert "Jogo não encontrado" in worker._save_diagnostic(FakeGrabber(), Engine())
+
+
+def test_worker_notes_the_names_that_are_not_registered(tmp_path: Path) -> None:
+    """Do leitor de tela até o arquivo que a janela Meus buffs lê."""
+    import time
+
+    from config import DEFAULT_CONFIG
+    from core.screens import ScreenWorker
+    from core.unknown_buffs import UNKNOWN_FILE, UnknownBuffs
+
+    engine, grabber = Engine(), FakeGrabber()
+    engine.scene = Scene().row([(LEFT, "box", "25,8")])
+    engine.scene.write_name("Void Lullaby", LEFT)
+    grabber.image = engine.scene.image
+    grabber.close = lambda: None
+    worker = ScreenWorker(
+        DEFAULT_CONFIG, lambda: GAME, lambda: None, None, lambda: (None, None),
+        lambda g, n: None, lambda t: None, lambda p: None, lambda n: None,
+        on_buffs=lambda buffs: None, buff_folder=tmp_path, tick_seconds=0.01,
+        engine_factory=lambda: engine, grabber_factory=lambda: grabber,
+    )
+    worker.start()
+    unknown, until = UnknownBuffs(tmp_path / UNKNOWN_FILE), time.monotonic() + 10
+    while not (names := unknown.names(Registry([]))) and time.monotonic() < until:
+        time.sleep(0.05)
+        grabber.image = grabber.image.copy()
+        grabber.image[0:3, 0:3] = (int(grabber.image[0, 0, 0]) + 90) % 250  # o cenário muda sempre
+    worker.stop()
+    worker.join(5)
+    assert names == ["Void Lullaby"]
 
 
 def reference(shape: str) -> np.ndarray:

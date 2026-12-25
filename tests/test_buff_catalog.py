@@ -208,3 +208,89 @@ def test_descriptions_fit_the_column_of_the_editor(qapp, tmp_path: Path) -> None
     cut = [name for name, e in load_catalog() if text(name) > room[0] or text(e.attribute) > room[1]]
     editor.close()
     assert cut == []
+
+
+# --- buffs novos entram sozinhos ---
+
+
+def names_in(folder: Path) -> list[str]:
+    return [name for name, _ in read_effects_table(folder / EFFECTS_FILE)]
+
+
+def of_edition(number: int) -> list[tuple[str, Effect]]:
+    from core.buff_catalog import editions
+
+    born = editions()
+    return [(name, e) for name, e in load_catalog() if born[_key(name)] == number]
+
+
+def test_new_install_starts_with_the_whole_catalog(tmp_path: Path) -> None:
+    from core.buff_catalog import sync_catalog
+
+    assert sync_catalog(tmp_path) == len(load_catalog())
+    assert len(names_in(tmp_path)) == len(load_catalog())
+    assert sync_catalog(tmp_path) == 0
+
+
+def test_update_brings_only_what_is_new_and_removed_buffs_stay_removed(tmp_path: Path) -> None:
+    from core.buff_catalog import sync_catalog
+
+    # Quem importou os 650 da 0.1.20, apagou o Roar e escreveu um buff próprio.
+    old = [(name, e) for name, e in of_edition(1) if name != "Roar"]
+    assert len(old) == 649
+    save_effects(tmp_path / EFFECTS_FILE, [("Meu Buff", Effect("meu texto")), *old])
+    assert sync_catalog(tmp_path) == len(of_edition(2)) == 374
+    names = names_in(tmp_path)
+    assert "Roar" not in names and "Kill Joy" in names and names[0] == "Meu Buff"
+
+    # Apagou um dos novos: na próxima abertura ele não volta.
+    save_effects(tmp_path / EFFECTS_FILE, [r for r in read_effects_table(tmp_path / EFFECTS_FILE) if r[0] != "Kill Joy"])
+    assert sync_catalog(tmp_path) == 0
+    assert "Kill Joy" not in names_in(tmp_path)
+
+
+def test_who_already_has_the_newest_catalog_gets_nothing_back(tmp_path: Path) -> None:
+    from core.buff_catalog import sync_catalog
+
+    save_effects(tmp_path / EFFECTS_FILE, [(name, e) for name, e in load_catalog() if name not in ("Roar", "Kill Joy")])
+    assert sync_catalog(tmp_path) == 0
+    assert not {"Roar", "Kill Joy"} & set(names_in(tmp_path))
+
+
+def test_a_short_list_made_by_hand_is_left_alone(tmp_path: Path) -> None:
+    from core.buff_catalog import sync_catalog
+
+    save_effects(tmp_path / EFFECTS_FILE, [("Roar", Effect("dano")), ("Meu Buff", Effect())])
+    assert sync_catalog(tmp_path) == 0
+    assert names_in(tmp_path) == ["Roar", "Meu Buff"]
+
+
+@pytest.mark.parametrize("text", ["{quebrado", "{}"])
+def test_a_broken_or_emptied_register_is_never_overwritten(tmp_path: Path, text: str) -> None:
+    from core.buff_catalog import sync_catalog
+
+    (tmp_path / EFFECTS_FILE).write_text(text, encoding="utf-8")
+    assert sync_catalog(tmp_path) == 0
+    assert (tmp_path / EFFECTS_FILE).read_text(encoding="utf-8") == text
+
+
+def test_catalog_button_counts_as_having_the_catalog(qapp, tmp_path: Path) -> None:
+    from core.buff_catalog import sync_catalog
+    from ui.buff_editor import BuffEditorWindow
+
+    save_effects(tmp_path / EFFECTS_FILE, [("Roar", Effect("dano"))])
+    editor = BuffEditorWindow(tmp_path, lambda: None)
+    editor.fill_from_catalog()
+    save_effects(tmp_path / EFFECTS_FILE, [("Roar", Effect("dano"))])  # apagou quase tudo depois
+    assert sync_catalog(tmp_path) == 0 and names_in(tmp_path) == ["Roar"]
+
+
+def test_saving_the_catalog_numbers_what_came_in(tmp_path: Path) -> None:
+    from core.buff_catalog import editions, save_catalog
+
+    path = tmp_path / "catalogo.json"
+    save_catalog(path, {"Roar": Effect("Damage")})
+    assert editions(path) == {"roar": 1}
+    save_catalog(path, {"Roar": Effect("Damage"), "Kill Joy": Effect("Attack Speed")})
+    save_catalog(path, {"Roar": Effect("Damage"), "Kill Joy": Effect("Attack Speed")})  # gerar de novo não muda
+    assert editions(path) == {"roar": 1, "killjoy": 2}
