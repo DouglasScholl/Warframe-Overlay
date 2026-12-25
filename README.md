@@ -34,12 +34,13 @@ O anel mostra quanto falta, e o número grande, quanto o buff está dando. Nos �
 <summary><b>Como os buffs são lidos</b></summary>
 
 - Arcanos e habilidades são reconhecidos pelo desenho do ícone. Mods e focus, pelo nome que o jogo escreve quando o buff entra.
+- Depois de reconhecido, o buff é acompanhado pelo desenho, mesmo quando a fila muda de ordem ou vira duas linhas.
 - Se você trocou a cor do HUD no jogo, o overlay aprende a cor sozinho em um ou dois segundos de buffs com tempo ou stacks na tela.
 - O tamanho do HUD é medido pelos próprios ícones, a partir de dois buffs na tela.
 - Se há buffs na tela e nenhum foi reconhecido, o painel avisa quantos são, em vez de ficar vazio.
 - Pode abrir o overlay no meio da missão: ele acha a missão em andamento no `EE.log`.
 - O tempo é contado pelo próprio overlay, e buff sem prazo aparece com ∞. O anel mede pelo maior tempo já visto.
-- Cada buff fica sempre na mesma linha, e quando acaba a linha se apaga. A cor de alerta marca só debuffs e o que está nos últimos 3 segundos.
+- Cada buff fica sempre na mesma linha, e quando acaba a linha se apaga. Se ele não for renovado em 10 segundos, ela sai da lista. A cor de alerta marca só debuffs e o que está nos últimos 3 segundos.
 
 </details>
 

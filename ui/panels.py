@@ -472,7 +472,7 @@ def buff_row(buff: BuffView, fraction: float) -> RingRow:
     Bônus: o total por stack, quando cadastrado ("+6%"); sem ele, a intensidade
     lida no HUD ("+209%"). Em brasa: debuff e o que está para acabar.
     """
-    if not buff.active:  # acabou: fica no lugar, apagado, até voltar
+    if not buff.active:  # acabou: fica no lugar, apagado, até voltar ou sair da lista
         return RingRow("dot", 0, buff.name, buff.attribute, "acabou", faded=True)
     bonus = buff.total or (("+" + buff.amount) if buff.amount and buff.amount[0].isdigit() else buff.amount)
     stacks = f"x{buff.stacks}" if buff.stacks is not None else ""

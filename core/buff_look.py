@@ -1,0 +1,62 @@
+"""Saber se dois recortes do HUD são o mesmo ícone, pelo desenho.
+
+O jogo muda os ícones de lugar e de linha o tempo todo, e só escreve o nome quando
+o buff entra. Para um buff sem prazo, o desenho é a única coisa que diz que ele
+continua ali depois que a fila se reorganiza.
+
+O que se guarda é o ciano em volta do ícone, de tamanho fixo, e a comparação
+aceita alguns pixels de folga. Recortar no contorno do desenho não serve: com
+cenário claro atrás a cor só acha parte dos traços, o recorte muda de tamanho e o
+desenho sai esticado. Medido com oito ícones reais sobre quatro cenários reais
+(2026-12-25), 240 vezes cada:
+
+- mesmo ícone: 0,63 ou mais em 99% das vezes (Molt Augmented: 0,75);
+- ícones diferentes: 0,55 no máximo.
+
+Sem montagem, em três prints reais da mesma conta: 0,94 a 0,98 e 0,61 no máximo.
+Pelo contorno, o Molt Augmented não se reconhecia em 20% das vezes.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from core.screen import Image
+
+HALF_W, HALF_H = 26, 24  # px de 1440x900 guardados para cada lado do centro
+SLACK_X, SLACK_Y = 8, 6  # folga: o HUD balança e o centro achado varia
+SAME = 0.65  # daqui para cima é o mesmo ícone que estava na tela
+SURE = 0.75  # e daqui para cima, o de um buff que já tinha acabado: há arcanos quase iguais
+BELOW_BADGE = HALF_H - 2  # o selo cobre o desenho até aqui
+BADGE_PENALTY = 0.1  # só com a parte de baixo, ícones diferentes chegam a 0,70
+MAX_INK = 160  # brilho do cenário não pesa mais que o traço do ícone
+MIN_INK, MIN_PIXELS = 50, 40  # menos traço que isso não é um desenho (ex.: debuff, que é vermelho)
+
+
+def portrait(image: Image, x: float, y: float) -> np.ndarray | None:
+    """Desenho em volta de (x, y) na imagem em 1440x900; None = nada em ciano ali."""
+    left, top = round(x) - HALF_W, round(y) - HALF_H
+    height, width = image.shape[:2]
+    x0, y0, x1, y1 = max(0, left), max(0, top), min(width, left + 2 * HALF_W), min(height, top + 2 * HALF_H)
+    look = np.zeros((2 * HALF_H, 2 * HALF_W), np.float32)
+    if x1 <= x0 or y1 <= y0:
+        return None
+    part = image[y0:y1, x0:x1].astype(np.float32)
+    ink = np.clip(np.minimum(part[:, :, 0], part[:, :, 1]) - part[:, :, 2], 0, MAX_INK)
+    look[y0 - top : y1 - top, x0 - left : x1 - left] = ink
+    inner = look[SLACK_Y:-SLACK_Y, SLACK_X:-SLACK_X]
+    return look if np.count_nonzero(inner > MIN_INK) >= MIN_PIXELS else None
+
+
+def likeness(known: np.ndarray | None, seen: np.ndarray | None, badge: bool = False) -> float:
+    """Quanto o desenho visto é o conhecido (SAME ou mais: é ele). badge: um dos dois tem selo em cima."""
+    import cv2
+
+    if known is None or seen is None:
+        return 0.0
+    top = BELOW_BADGE if badge else SLACK_Y
+    inner = known[top:-SLACK_Y, SLACK_X:-SLACK_X]
+    if np.ptp(inner) < MIN_INK:
+        return 0.0
+    score = float(cv2.matchTemplate(seen[top - SLACK_Y :], inner, cv2.TM_CCOEFF_NORMED).max())
+    return score - BADGE_PENALTY if badge else score

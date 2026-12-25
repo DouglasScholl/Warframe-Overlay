@@ -23,6 +23,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
+from core.buff_look import portrait
 from core.hud_color import Color, recolor
 from core.ocr import LineReader
 from core.screen import Image
@@ -31,7 +32,9 @@ MIN_PITCH, MAX_PITCH = 29, 58  # distância entre ícones vizinhos: ~43 do jogad
 TEAM_PITCH_MAX = 38.5
 VALUE_DY = 22  # do centro do ícone ao centro do número
 TEAM_VALUE_MAX = 18  # número mais perto que isso do ícone = linha do companheiro
-MIN_W, MAX_W, MIN_H, MAX_H = 9, 40, 8, 38  # tamanho de um ícone
+# Tamanho de um ícone. O do Molt Augmented tem 40 px de largura (visto em 2026-12-25), mais a
+# folga da escala medida e do balanço do HUD.
+MIN_W, MAX_W, MIN_H, MAX_H = 9, 46, 8, 42
 STROKE = 15  # px: maior espessura de um traço de ícone
 ICON_WIDTH = 24  # px: ícone típico
 JOIN = 2  # px: partes do mesmo ícone separadas por até o dobro disso
@@ -83,6 +86,7 @@ class HudSlot:
     value: str = ""
     badge: str = ""
     row: int = 0
+    look: Image | None = None  # o que há de ciano ali, para reconhecer o ícone depois
 
 
 @dataclass(frozen=True, eq=False)
@@ -90,6 +94,9 @@ class HudReading:
     slots: list[HudSlot] = field(default_factory=list)
     rows: list[Row] = field(default_factory=list)  # do jogador, de cima para baixo
     team: list[Row] = field(default_factory=list)
+    # Ícones de linhas em que nenhum número foi lido: pode ser cenário azul, ou um buff com
+    # cenário claro atrás do número. Só servem para quem reconhece o desenho.
+    silent: list[HudSlot] = field(default_factory=list)
 
 
 def icon_mask(image: Image) -> np.ndarray:
@@ -365,6 +372,7 @@ def _row_slots(
 ) -> list[HudSlot]:
     """Número e selo de cada ícone das linhas. drawn: imagem de onde sai o desenho dos ícones."""
     slots = []
+    small = to_reference(drawn, scale)
     for index, row in enumerate(found.rows):
         places: list[tuple[float, Icon | None]] = []
         for icon in row.icons:
@@ -383,13 +391,13 @@ def _row_slots(
             value = read_number(engine, cell, scale)
             if icon is None:
                 if value:
-                    slots.append(HudSlot(x, y, ICON_WIDTH, None, value, "", index))
+                    slots.append(HudSlot(x, y, ICON_WIDTH, None, value, "", index, portrait(small, x, y)))
                 continue
             # Com ícones brancos o desenho se mistura ao selo: melhor sem selo do que errado.
             badge = "" if white_icons else read_number(engine, _crop(image, scale, x - 7, y - 19, x + 22, y - 3), scale)
             drawing = _crop(drawn, scale, icon.x - icon.w / 2 - 1, icon.y - icon.h / 2 - 1,
                             icon.x + icon.w / 2 + 1, icon.y + icon.h / 2 + 1)
-            slots.append(HudSlot(x, icon.y, icon.w, drawing, value, badge, index))
+            slots.append(HudSlot(x, icon.y, icon.w, drawing, value, badge, index, portrait(small, x, icon.y)))
     return slots
 
 
@@ -424,6 +432,7 @@ def read_hud(engine: LineReader, image: Image, scale: float, color: Color | None
         [replace(slot, row=order[slot.row]) for slot in slots if slot.row in order],
         [found.rows[index] for index in written],
         found.team,
+        [replace(slot, row=len(written) + slot.row) for slot in slots if slot.row not in order],
     )
 
 
@@ -442,8 +451,8 @@ def name_strip(image: Image, scale: float, reading: HudReading) -> tuple[Image, 
     if not reading.slots:
         return None
     row = reading.rows[max(slot.row for slot in reading.slots)]
-    x0 = max(0.0, row.icons[0].x - NAME_SIDE)
-    x1 = min(image.shape[1] / scale, row.icons[-1].x + NAME_SIDE)
+    x0 = max(0.0, min(r.icons[0].x for r in reading.rows) - NAME_SIDE)
+    x1 = min(image.shape[1] / scale, max(r.icons[-1].x for r in reading.rows) + NAME_SIDE)
     # Origem de cada ponto da faixa: acompanha a inclinação da linha.
     origin = np.float32([[1, 0, x0 * scale], [row.slope, 1, (row.y_at(x0) + NAME_TOP) * scale]])
     size = (round((x1 - x0) * scale), round((NAME_BOTTOM - NAME_TOP) * scale))
