@@ -32,7 +32,7 @@ from core.calibration import CALIBRATION_FILE, CalibrationStore
 from core.codex import CodexClient, CodexContext, CodexLookup
 from core.drops import DropTableLoader, default_cache_dir
 from core.eelog import EELogTail, MissionMatcher, MissionWatcher, ToggleMatcher, default_log_path
-from core.game_window import Rect, find_game_rect, game_area, to_logical
+from core.game_window import Rect, find_game_rect, game_area, is_game_running, to_logical
 from core.hover import CursorState
 from core.item_images import ItemImages
 from core.market import ItemPrice, MarketClient
@@ -506,7 +506,7 @@ def main(argv: list[str] | None = None) -> int:
         tray.diagnostic_requested.connect(diagnostic)
         start_mission_tracking(
             config, signals, tray, app, mission_window, screen.set_reward_screen, screen.reset_buffs,
-            game_open=lambda: locator.window() is not None,
+            game_open=lambda: is_game_running(config.game_window_title),
         )
         if config.trade_hotkey:
             capture_windows.append(start_trade(config, signals, app, market, images))

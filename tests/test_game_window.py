@@ -40,3 +40,33 @@ def test_chosen_resolution_gives_the_picture_inside_the_window() -> None:
     assert game_area(Rect(0, 0, 3440, 1440), "2560x1440") == Rect(440, 0, 2560, 1440)  # e dos lados
     assert game_area(Rect(0, 0, 1366, 768), "1920x1080") == Rect(0, 0, 1366, 768)
     assert game_area(window, "lixo") == window
+
+
+def test_minimized_game_is_running_even_without_a_visible_area(monkeypatch) -> None:
+    """Overlay aberto com o jogo minimizado no meio da missão: ainda vale procurar a missão no log."""
+    import ctypes
+    import sys
+    from types import SimpleNamespace
+
+    from core.game_window import find_game_rect, is_game_running
+
+    class Call:  # função do user32: aceita argtypes/restype e devolve sempre o mesmo
+        def __init__(self, result: int) -> None:
+            self.result = result
+
+        def __call__(self, *args) -> int:
+            return self.result
+
+    def windows(handle: int) -> None:
+        user32 = SimpleNamespace(
+            FindWindowW=Call(handle), IsIconic=Call(1), GetClientRect=Call(0), ClientToScreen=Call(0)
+        )
+        monkeypatch.setattr(ctypes, "windll", SimpleNamespace(user32=user32), raising=False)
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    windows(handle=7)
+    assert find_game_rect("Warframe") is None and is_game_running("Warframe")
+    windows(handle=0)
+    assert not is_game_running("Warframe")
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert not is_game_running("Warframe")
