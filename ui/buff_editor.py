@@ -1,7 +1,7 @@
 """Janela "Meus buffs": cadastro dos buffs que o painel pode mostrar.
 
-Uma linha por buff: nome (como o jogo escreve), atributo que ele aumenta, bônus
-por stack e se é buff ou debuff. O painel só mostra buffs cadastrados aqui: o
+Uma linha por buff: nome (como o jogo escreve), o atributo que ele aumenta ou o que
+ele faz, bônus por stack e se é buff ou debuff. O painel só mostra buffs cadastrados aqui: o
 nome lido na tela é comparado com esta lista, tolerando erros do OCR.
 """
 
@@ -13,11 +13,11 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QAbstractItemView, QHBoxLayout, QHeaderView, QTableWidget, QTableWidgetItem
 
-from core.buff_catalog import load_catalog, merge
+from core.buff_catalog import load_catalog, merge, with_limits
 from core.buffs import EFFECTS_FILE, Effect, read_effects_table, save_effects
 from ui.window import CardWindow, Pick
 
-WIDTH = 760
+WIDTH = 880
 KINDS = ("automático", "buff", "debuff")
 
 
@@ -38,8 +38,8 @@ class BuffEditorWindow(CardWindow):
         self.table.setHorizontalHeaderLabels(["Nome", "Atributo", "Por stack", "Tipo"])
         self.table.horizontalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.table.horizontalHeader().setHighlightSections(False)
-        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.table.setColumnWidth(0, self.px(230))
         self.table.setColumnWidth(2, self.px(100))
         self.table.setColumnWidth(3, self.px(150))
         self.table.verticalHeader().hide()
@@ -72,14 +72,16 @@ class BuffEditorWindow(CardWindow):
     # --- dados ---
 
     def reload(self) -> None:
-        """Lê de novo o efeitos.json."""
+        """Lê de novo o efeitos.json, com os campos vazios completados como no painel."""
         self.table.setRowCount(0)
-        rows = read_effects_table(self._folder / EFFECTS_FILE)
+        catalog = load_catalog()
+        rows = with_limits(read_effects_table(self._folder / EFFECTS_FILE), catalog)
         for name, effect in rows:
             self._add(name, effect)
+        missing = merge(rows, catalog)[1]
         self.status.setText(
-            f"{len(rows)} buffs cadastrados." if rows
-            else "Nenhum buff cadastrado ainda. O catálogo traz arcanos, mods e habilidades prontos."
+            "Nenhum buff cadastrado ainda. O catálogo traz arcanos, mods e habilidades prontos." if not rows
+            else f"{len(rows)} buffs cadastrados." + (f" O catálogo tem mais {missing}." if missing else "")
         )
 
     def _add(self, name: str, effect: Effect) -> None:
@@ -88,7 +90,9 @@ class BuffEditorWindow(CardWindow):
         name_item = QTableWidgetItem(name)
         name_item.setData(Qt.ItemDataRole.UserRole, effect.max_stacks)  # teto do catálogo, sem coluna
         self.table.setItem(row, 0, name_item)
-        self.table.setItem(row, 1, QTableWidgetItem(effect.attribute))
+        attribute_item = QTableWidgetItem(effect.attribute)
+        attribute_item.setToolTip(effect.attribute)  # inteiro, quando a coluna corta
+        self.table.setItem(row, 1, attribute_item)
         self.table.setItem(row, 2, QTableWidgetItem(effect.per_stack))
         kind = Pick(self.k)
         kind.addItems(KINDS)

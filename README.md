@@ -194,9 +194,9 @@ Nos buffs, a caixa só diz onde olhar, e não precisa ser justa: o overlay mede 
 <details>
 <summary><b>Cadastrar buffs</b></summary>
 
-O painel mostra os buffs cadastrados na janela **Meus buffs** (menu da bandeja). O botão **Trazer do catálogo** adiciona cerca de 650 arcanos, mods e habilidades, com o atributo e o bônus por stack tirados das descrições do WFCD quando dá.
+O painel mostra os buffs cadastrados na janela **Meus buffs** (menu da bandeja). O botão **Trazer do catálogo** adiciona cerca de 1.000 buffs: arcanos, mods, habilidades, passivas, status, evoluções Incarnon, bônus de companheiros, Focus e decretos de Duviri. Cada um traz o atributo que aumenta ou, quando não aumenta nada, uma descrição curta do que está causando.
 
-Depois de atualizar o overlay, use o botão de novo para receber os buffs novos do catálogo, como os motes da Wisp. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. Só aparece na cor de alerta, além do que está acabando, o que estiver marcado como debuff.
+Depois de atualizar o overlay, use o botão de novo para receber os buffs novos do catálogo; a janela avisa quantos faltam. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. Só aparece na cor de alerta, além do que está acabando, o que estiver marcado como debuff.
 
 </details>
 
@@ -247,4 +247,4 @@ Ideias, problemas e código são bem-vindos. [CONTRIBUTING.md](CONTRIBUTING.md) 
 
 ## Licença e créditos
 
-Código sob [GPL-3.0](LICENSE). Dados de jogo do [WFCD](https://github.com/WFCD) e de [warframestat.us](https://warframestat.us); preços do [warframe.market](https://warframe.market). As imagens dos itens são da Digital Extremes, servidas pelo WFCD, e não ficam neste repositório. Fonte [Saira](https://github.com/Omnibus-Type/Saira), sob a [OFL](ui/assets/fonts/OFL.txt).
+Código sob [GPL-3.0](LICENSE). Dados de jogo do [WFCD](https://github.com/WFCD) e de [warframestat.us](https://warframestat.us); preços do [warframe.market](https://warframe.market). As imagens dos itens são da Digital Extremes, servidas pelo WFCD, e não ficam neste repositório. Os buffs que o WFCD não lista foram conferidos na [wiki do Warframe](https://wiki.warframe.com); as descrições são próprias. Fonte [Saira](https://github.com/Omnibus-Type/Saira), sob a [OFL](ui/assets/fonts/OFL.txt).

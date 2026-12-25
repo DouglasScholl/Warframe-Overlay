@@ -257,9 +257,13 @@ class Registry:
             prefixed = [k for k in self._keys if k.startswith(key)]
             if len(prefixed) == 1:
                 return self._keys[prefixed[0]]
-        scored = sorted(
-            ((difflib.SequenceMatcher(None, key, k).ratio(), k) for k in self._keys), reverse=True
-        )
+        scored = []
+        for k in self._keys:
+            pair = difflib.SequenceMatcher(None, key, k)
+            # Os dois tetos são baratos: descartam quase todo o cadastro sem a conta inteira.
+            if pair.real_quick_ratio() >= 0.7 and pair.quick_ratio() >= 0.7:
+                scored.append((pair.ratio(), k))
+        scored.sort(reverse=True)
         if not scored or scored[0][0] < 0.75:
             return None
         if len(scored) > 1 and scored[1][0] > scored[0][0] - 0.05:

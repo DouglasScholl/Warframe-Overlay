@@ -2,10 +2,12 @@
 
 O HUD escreve o nome do arcano, do mod ou da habilidade que deu o buff. O WFCD
 tem a descrição de cada um; daqui sai o atributo e, quando o efeito acumula
-("Stacks up to 5x"), o bônus por stack. O catálogo vai junto com o programa
-(core/data/buff_catalog.json, gerado por tools/build_buff_catalog.py) e entra
-no cadastro do jogador pelo botão "Trazer do catálogo" da janela Meus buffs.
-Nada é consultado na rede durante o jogo.
+("Stacks up to 5x"), o bônus por stack. Quando a descrição não diz um atributo,
+vale o texto curto de tools/buff_notes.json, que também traz os buffs que o WFCD
+não lista (status, passivas, evoluções Incarnon, decretos). O catálogo vai junto
+com o programa (core/data/buff_catalog.json, gerado por
+tools/build_buff_catalog.py) e entra no cadastro do jogador pelo botão "Trazer do
+catálogo" da janela Meus buffs. Nada é consultado na rede durante o jogo.
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ CATALOG_FILE = Path(__file__).parent / "data" / "buff_catalog.json"
 # Tipos do WFCD sem buff no HUD da missão a pé.
 SKIP_TYPES = {"Plexus Mod", "Archwing Mod", "K-Drive Mod", "Necramech Mod", "Arch-Gun Mod"}
 _TIMED = re.compile(r"for \d+(?:\.\d+)?s|[Ss]tacks? up to")
-_STACKS = re.compile(r"[Ss]tacks? up to (\d+)")
+_STACKS = re.compile(r"[Ss]tacks? up to (\d+)(%?)")
 # "+30% Multishot", "+5 Energy Rate", "+0.24% Ability Strength"
 _BONUS = re.compile(r"\+(\d+(?:\.\d+)?%?)\s+([A-Z][A-Za-z'-]*(?:\s+[A-Z][A-Za-z'-]*){0,3})")
 # "60% increased critical chance", "increases weapon damage by 12%"
@@ -31,11 +33,12 @@ _INCREASES = re.compile(r"increases?\s+([a-z]+(?:\s+[a-z]+)?)\s+by\s+(\d+(?:\.\d
 # "gain 5 Energy/s", "Gain 65% ammo efficiency"
 _GAIN = re.compile(r"\bgains?\s+(\d+(?:\.\d+)?%?)\s+([A-Za-z]+(?:\s+[a-z]+)?)", re.I)
 _TAG = re.compile(r"<[^>]+>")
+_REVIVE = re.compile(r"\+\d+ Arcane Revive")  # todo arcano no rank máximo tem; não é o efeito do buff
 _STOP = {"For", "To", "And", "On", "While", "With", "Per", "When"}
 
 
 def _clean(text: str) -> str:
-    return _TAG.sub("", text.replace("\\n", "\n"))
+    return _REVIVE.sub("", _TAG.sub("", text.replace("\\n", "\n")))
 
 
 def _attribute_words(words: str) -> str:
@@ -45,6 +48,17 @@ def _attribute_words(words: str) -> str:
             break
         kept.append(word)
     return " ".join(kept)
+
+
+def _stack_limit(text: str, amount: str) -> int | None:
+    """"Stacks up to 5x" -> 5. "Stacks up to 480%", a 12% cada -> 40."""
+    found = _STACKS.search(text)
+    if not found:
+        return None
+    if not found[2]:
+        return int(found[1])
+    each = float(amount.removesuffix("%")) if amount.endswith("%") else 0
+    return round(int(found[1]) / each) if each else None
 
 
 def parse_effect(description: str) -> Effect | None:
@@ -72,8 +86,8 @@ def parse_effect(description: str) -> Effect | None:
             amount, attribute = gain[1], gain[2].title()
         else:
             return Effect()
-    stacks = _STACKS.search(part)
-    return Effect(attribute, None, amount if stacks else "", int(stacks[1]) if stacks else None)
+    limit = _stack_limit(part, amount)
+    return Effect(attribute, None, amount if limit else "", limit)
 
 
 # Atributo pelo texto quando não há "+N% Atributo": palavras que o jogo usa para o
@@ -163,15 +177,46 @@ def build_catalog(mods: list[dict], arcanes: list[dict], warframes: list[dict]) 
     return catalog
 
 
+def with_notes(catalog: dict[str, Effect], notes: dict[str, dict[str, str | list]]) -> dict[str, Effect]:
+    """Catálogo com os textos curtos escritos à mão, por grupo: {"grupo": {"Nome": "o que faz"}}.
+
+    Troca o atributo dos que já existem e acrescenta os que o WFCD não lista. Quando o
+    efeito acumula: ["Attack Speed", "10%", 5] (atributo, bônus por stack, teto).
+    """
+    catalog = dict(catalog)
+    names = {_key(name): name for name in catalog}
+    for group in notes.values():
+        for name, note in group.items():
+            attribute, per_stack, limit = note if isinstance(note, list) else (note, "", None)
+            known = catalog.get(names.get(_key(name), name), Effect())
+            catalog[names.get(_key(name), name)] = replace(
+                known, attribute=attribute, per_stack=per_stack or known.per_stack, max_stacks=limit or known.max_stacks,
+            )
+    return catalog
+
+
+def old_attributes(path: Path = CATALOG_FILE) -> dict[str, set[str]]:
+    """Chave do buff -> atributos que versões antigas do catálogo davam a ele."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {_key(name): set(value["was"]) for name, value in raw.items() if isinstance(value, dict) and value.get("was")}
+
+
 def save_catalog(path: Path, catalog: dict[str, Effect]) -> None:
-    data = {
-        name: {
+    """Grava o catálogo. O atributo que mudou fica em "was", para corrigir quem já importou o antigo."""
+    before = {_key(name): effect.attribute for name, effect in load_catalog(path)}
+    was = old_attributes(path)
+    data = {}
+    for name, e in sorted(catalog.items()):
+        old = (was.get(_key(name), set()) | {before.get(_key(name), "")}) - {"", e.attribute}
+        data[name] = {
             "attribute": e.attribute,
             **({"per_stack": e.per_stack} if e.per_stack else {}),
             **({"max_stacks": e.max_stacks} if e.max_stacks else {}),
+            **({"was": sorted(old)} if old else {}),
         }
-        for name, e in sorted(catalog.items())
-    }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
 
@@ -202,8 +247,10 @@ def with_limits(rows: list[tuple[str, Effect]], catalog: list[tuple[str, Effect]
     """Completa pelo catálogo só os campos vazios: atributo, bônus por stack e teto.
 
     Cadastros feitos antes de o catálogo ter esses dados ficam completos sem que
-    o jogador perca o que escreveu.
+    o jogador perca o que escreveu. Atributo que veio de um catálogo antigo e foi
+    corrigido depois conta como vazio.
     """
+    outdated = old_attributes()
     known = {_key(name): e for name, e in (load_catalog() if catalog is None else catalog)}
     out = []
     for name, effect in rows:
@@ -211,7 +258,7 @@ def with_limits(rows: list[tuple[str, Effect]], catalog: list[tuple[str, Effect]
         if source is not None:
             effect = replace(
                 effect,
-                attribute=effect.attribute or source.attribute,
+                attribute=source.attribute if effect.attribute in outdated.get(_key(name), ()) else effect.attribute or source.attribute,
                 per_stack=effect.per_stack or source.per_stack,
                 max_stacks=effect.max_stacks or source.max_stacks,
             )

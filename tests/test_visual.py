@@ -192,6 +192,18 @@ def test_buff_icon_follows_the_first_attribute() -> None:
     assert icons == {"Critical Chance": "aim", "Energy, Critical Chance": "energy", "Fire Rate": "haste", "": "buff"}
 
 
+def test_buff_icon_understands_the_short_descriptions() -> None:
+    icons = {a: buff_icon(BuffView("A", attribute=a)) for a in (
+        "Damage Reduction", "Imune a status", "Reduz o dano; cheia, gasta Energy", "Bloqueia o próximo golpe",
+        "Você recebe menos dano", "Cura o warframe", "Mais dano por stack de Cold", "Congela o alvo",
+    )}
+    assert icons == {
+        "Damage Reduction": "shield", "Imune a status": "shield", "Reduz o dano; cheia, gasta Energy": "shield",
+        "Bloqueia o próximo golpe": "shield", "Você recebe menos dano": "shield", "Cura o warframe": "heart",
+        "Mais dano por stack de Cold": "bolt", "Congela o alvo": "buff",
+    }
+
+
 def test_ring_is_full_at_the_longest_time_seen(qapp) -> None:
     panel = OverlayWindow().buffs
     assert seconds_of("23,9s") == 23.9 and seconds_of("∞") is None
