@@ -8,6 +8,8 @@ Overlay passivo para **Warframe** no Windows. Ele lê a tela, o `EE.log` e dados
 
 - **Buffs em missão**: os buffs ativos, com nome, o que aumentam, stacks, tempo e o bônus em destaque. Um anel em volta do ícone mostra quanto falta, medido pelo maior tempo já visto.
   - Arcanos e habilidades são reconhecidos pelo desenho do ícone.
+  - Se você trocou a cor do HUD no jogo, o overlay aprende a cor sozinho em um ou dois segundos de buffs na tela.
+  - Pode abrir o overlay no meio da missão: ele acha a missão em andamento no `EE.log`.
   - Mods e focus são reconhecidos pelo nome que o jogo escreve quando o buff entra.
   - O tempo é contado pelo próprio overlay, e buff sem prazo aparece com ∞.
   - Só entram os seus: os do companheiro e do esquadrão, menores e logo abaixo, são ignorados.

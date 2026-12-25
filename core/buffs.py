@@ -25,9 +25,10 @@ from pathlib import Path
 
 import numpy as np
 
-from core.buff_hud import INFINITE, HudReading, HudSlot, name_strip, read_hud
+from core.buff_hud import INFINITE, HudReading, HudSlot, icon_cell, name_strip, read_hud
 from core.calibration import BuffLayout
 from core.game_window import Rect
+from core.hud_color import ColorLearner, drawing_color
 from core.ocr import LineReader, RegionGrabber, TextLine
 from core.buff_icons import IconBank, hud_print, load_bank
 from core.screen import ChangeDetector, Image
@@ -469,6 +470,7 @@ class BuffReader:
         self._clock = clock
         self._save_sample = save_sample
         self._detector = ChangeDetector()
+        self._hud = ColorLearner()  # vale até o overlay fechar: a cor não muda com a missão
         self._at = float("-inf")
         self._tracked: list[_Tracked] = []
         self._slots: list[tuple[float, np.ndarray, str, str]] = []
@@ -533,10 +535,17 @@ class BuffReader:
         image = self._grabber.capture_region(layout.region(game), game)
         if self._detector.changed("buffs", image):
             scale = layout.scale(game)
-            reading = read_hud(self._engine, image, scale)
+            reading = read_hud(self._engine, image, scale, self._hud.color)
+            self._learn_color(image, scale, reading)
             self._read_row(reading.slots, now)
             self._read_name(image, scale, reading, now)
         self._publish(self._views(now))
+
+    def _learn_color(self, image: Image, scale: float, reading: HudReading) -> None:
+        """Números sem nenhum ícone na cor conhecida: aprende a cor do que está acima deles."""
+        if reading.slots and all(slot.drawing is None for slot in reading.slots):
+            colors = [drawing_color(icon_cell(image, scale, slot)) for slot in reading.slots]
+            self._hud.observe([color for color in colors if color is not None])
 
     def _read_row(self, found: list[HudSlot], now: float = 0.0) -> None:
         """Atualiza os buffs acompanhados com os ícones da leitura atual; os que sumiram saem."""
@@ -848,7 +857,7 @@ def save_diagnostic(
         "scale": round(scale, 3),
         "buffs": [
             {"row": s.row, "x": round(s.x), "y": round(s.y), "value": s.value, "badge": s.badge,
-             "guesses": _icon_guesses(bank, s)}
+             "color": drawing_color(icon_cell(hud, scale, s)), "guesses": _icon_guesses(bank, s)}
             for s in reading.slots
         ],
         "rows": [{"icons": len(r.icons), "slope": round(r.slope, 3), "pitch": round(r.pitch, 1)} for r in reading.rows],
