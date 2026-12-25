@@ -57,6 +57,7 @@ from core.worldstate import (
 )
 from ui.buff_editor import BuffEditorWindow
 from ui.calibration import CalibrationController, CalibrationWindow
+from ui.capture import CaptureShield
 from ui.codex import CodexWindow
 from ui.cursor import CursorTracker
 from ui.fissures import FissuresWindow
@@ -298,7 +299,7 @@ def start_trade(
     config: Config, signals: OverlaySignals, app: QApplication, client: MarketClient, images: ImageStore
 ) -> TradeWindow:
     """Consulta de compra: janela aberta pelo atalho; a rede só começa na primeira vez."""
-    window = TradeWindow(config.whisper_template, config.hide_from_capture, images)
+    window = TradeWindow(config.whisper_template, images)
     lookup = TradeLookup(client, signals.trade_items_changed.emit, signals.trade_offers_changed.emit)
     signals.trade_items_changed.connect(window.set_items)
     signals.trade_offers_changed.connect(window.show_offers)
@@ -322,7 +323,7 @@ def start_codex(
     config: Config, signals: OverlaySignals, app: QApplication, market: MarketClient, images: ImageStore
 ) -> CodexWindow:
     """Codex: janela aberta pelo atalho; a rede só começa na primeira vez."""
-    window = CodexWindow(config.hide_from_capture, images)
+    window = CodexWindow(images)
 
     def prepare(context: CodexContext) -> None:
         # Recompensas de missão e recursos por planeta: do cache em disco quando possível.
@@ -463,10 +464,10 @@ def main(argv: list[str] | None = None) -> int:
     app.setQuitOnLastWindowClosed(False)
     signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl+C no terminal encerra
 
+    shield = CaptureShield(app, config.hide_from_capture and not demo)
     signals = OverlaySignals()
     images = ImageStore(app) if demo else start_images(signals, app)
     overlay = OverlayWindow(
-        hide_from_capture=config.hide_from_capture and not demo,
         hide_in_combat=config.hide_in_combat,
         combat_show_delay_ms=config.combat_show_delay_ms,
         images=images,
@@ -495,12 +496,9 @@ def main(argv: list[str] | None = None) -> int:
 
     fissures_window.changed.connect(on_fissures)
 
-    capture_windows: list = [overlay]  # janelas que seguem a opção "esconder dos prints"
-
     def on_saved(new: UserSettings) -> None:
         locator.resolution = new.resolution
-        for window in capture_windows:
-            window.set_hide_from_capture(new.hide_from_capture and not demo)
+        shield.set_hide(new.hide_from_capture and not demo)
         watcher.enabled = new.notices
         preferences.save(new)
 
@@ -554,9 +552,9 @@ def main(argv: list[str] | None = None) -> int:
             game_open=lambda: is_game_running(config.game_window_title),
         )
         if config.trade_hotkey:
-            capture_windows.append(start_trade(config, signals, app, market, images))
+            start_trade(config, signals, app, market, images)
         if config.codex_hotkey:
-            capture_windows.append(start_codex(config, signals, app, market, images))
+            start_codex(config, signals, app, market, images)
     start_updates(config, tray, app, automatic=settings.check_updates and not demo)
     tracker.start()
     code = app.exec()

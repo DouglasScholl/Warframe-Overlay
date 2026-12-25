@@ -14,6 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from core.files import write_atomic
 from core.http import HttpError, http_get
 
 DATA_URL = "https://drops.warframestat.us/data/missionRewards.json"
@@ -196,10 +197,7 @@ class DropTableLoader:
     def _write_cache(self, body: bytes, remote_hash: str) -> None:
         """Grava o cache; falha de disco não impede o uso da tabela."""
         try:
-            self._cache_dir.mkdir(parents=True, exist_ok=True)
-            temp = self._cache_dir / (CACHE_DATA + ".tmp")
-            temp.write_bytes(body)
-            temp.replace(self._cache_dir / CACHE_DATA)
-            (self._cache_dir / CACHE_HASH).write_text(remote_hash, encoding="utf-8")
+            write_atomic(self._cache_dir / CACHE_DATA, body)
+            write_atomic(self._cache_dir / CACHE_HASH, remote_hash.encode())
         except OSError:
             pass

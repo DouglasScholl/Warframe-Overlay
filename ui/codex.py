@@ -173,8 +173,8 @@ class CodexWindow(CardWindow):
 
     card_requested = Signal(object)  # IndexEntry
 
-    def __init__(self, hide_from_capture: bool = False, images: ImageStore | None = None) -> None:
-        super().__init__("Codex", "codex", WIDTH, hide_from_capture)
+    def __init__(self, images: ImageStore | None = None) -> None:
+        super().__init__("Codex", "codex", WIDTH)
         self._index: CodexIndex | None = None
         self._history: list[IndexEntry] = []
         self._current: IndexEntry | None = None

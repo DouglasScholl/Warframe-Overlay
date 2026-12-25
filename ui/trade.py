@@ -48,9 +48,9 @@ class TradeWindow(CardWindow):
     offers_requested = Signal(object, object)  # MarketItem, rank (int | None)
 
     def __init__(
-        self, whisper_template: str, hide_from_capture: bool = False, images: ImageStore | None = None
+        self, whisper_template: str, images: ImageStore | None = None
     ) -> None:
-        super().__init__("Market", "consulta de compra", WIDTH, hide_from_capture)
+        super().__init__("Market", "consulta de compra", WIDTH)
         self._template = whisper_template
         self._items: MarketItems | None = None
         self._item: MarketItem | None = None

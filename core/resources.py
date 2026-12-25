@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from core.files import write_atomic
 from core.http import HttpError, http_get
 
 ITEMS_URL = "https://api.warframestat.us/items?language=en&only=name,description"
@@ -115,10 +116,7 @@ class ResourcesLoader:
                 return ResourcesResult(cached, f"recursos do cache ({exc})")
             return ResourcesResult(None, f"sem lista de recursos ({exc})")
         try:
-            self._path.parent.mkdir(parents=True, exist_ok=True)
-            temp = self._path.with_suffix(".tmp")
-            temp.write_bytes(body)
-            temp.replace(self._path)
+            write_atomic(self._path, body)
         except OSError:
             pass
         return ResourcesResult(resources)

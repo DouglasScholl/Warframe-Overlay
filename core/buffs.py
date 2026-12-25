@@ -154,7 +154,7 @@ def total_bonus(per_stack: str, stacks: int | None) -> str:
     if not match:
         return ""
     number = float(match[1].replace(",", ".")) * (stacks or 1)
-    text = f"{number:+.1f}".rstrip("0").rstrip(".")
+    text = f"{number:+.2f}".rstrip("0").rstrip(".")
     return text + match[2]
 
 

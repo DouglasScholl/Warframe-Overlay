@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from core.drops import DropTable, Mission
+from core.files import write_atomic
 from core.http import HttpError, http_get
 from core.market import ItemPrice, MarketClient
 from core.resources import PlanetResources
@@ -628,10 +629,7 @@ def _cached(
     except HttpError as exc:
         return cached, (f"dados do cache ({exc})" if cached else str(exc))
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temp = path.with_name(f"{path.name}.{threading.get_ident()}.tmp")
-        temp.write_bytes(body)
-        temp.replace(path)
+        write_atomic(path, body)
     except OSError:
         pass
     return body, ""

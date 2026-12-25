@@ -32,7 +32,6 @@ from PySide6.QtWidgets import (
 from ui.hud import Run, draw_icon, fit, run_width
 from ui.icons import icon_pixmap
 from ui.images import ImageStore
-from ui.overlay import exclude_from_capture, include_in_capture
 from ui.theme import ASH, BODY, FIELD, LIGHT, STRONG, THIN, VOID, font, load_fonts, pill, window_scale, window_style
 
 MARGIN = 26
@@ -41,11 +40,10 @@ MARGIN = 26
 class CardWindow(QWidget):
     """Janela sem moldura do Windows: cartão escuro, título fino e X. Esc fecha."""
 
-    def __init__(self, heading: str, window_title: str, width: int, hide_from_capture: bool = False) -> None:
+    def __init__(self, heading: str, window_title: str, width: int) -> None:
         super().__init__()
         load_fonts()
         self.k = window_scale()
-        self._hide_from_capture = hide_from_capture
         self._grab: QPoint | None = None
         self.setWindowTitle(f"WF Overlay - {window_title}")
         self.setWindowFlags(
@@ -124,16 +122,6 @@ class CardWindow(QWidget):
         self.show()
         self.raise_()
         self.activateWindow()
-
-    def showEvent(self, event) -> None:  # noqa: N802 (nome do Qt)
-        super().showEvent(event)
-        if self._hide_from_capture:
-            exclude_from_capture(int(self.winId()))
-
-    def set_hide_from_capture(self, hide: bool) -> None:
-        self._hide_from_capture = hide
-        if self.isVisible():
-            (exclude_from_capture if hide else include_in_capture)(int(self.winId()))
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 (nome do Qt)
         if event.key() == Qt.Key.Key_Escape:

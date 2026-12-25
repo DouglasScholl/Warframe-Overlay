@@ -6,7 +6,6 @@ nenhum input. Só exibe dados que chegam por sinais Qt.
 
 from __future__ import annotations
 
-import sys
 
 from PySide6.QtCore import QRect, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QImage, QPainter, QPaintEvent
@@ -40,29 +39,6 @@ BUFFS_TOP = 0.42  # abaixo do objetivo da missão (print de 1440x900; não verif
 BUFFS_TOP_MIN = 0.27
 BUFFS_BOTTOM = 0.94
 READ_BOTTOM = 0.09  # até aqui o leitor procura o cabeçalho e os buffs: nada escurece
-WDA_NONE = 0x00000000
-WDA_EXCLUDEFROMCAPTURE = 0x00000011
-
-
-def exclude_from_capture(window_id: int) -> bool:
-    """Tira ESTA janela (a do overlay) das capturas de tela (Windows 10 2004+).
-
-    Assim o OCR do overlay não lê os próprios painéis. Não afeta o jogo.
-    """
-    if sys.platform != "win32":
-        return False
-    import ctypes
-
-    return bool(ctypes.windll.user32.SetWindowDisplayAffinity(window_id, WDA_EXCLUDEFROMCAPTURE))
-
-
-def include_in_capture(window_id: int) -> bool:
-    """Desfaz exclude_from_capture: a janela volta a aparecer em prints e gravações."""
-    if sys.platform != "win32":
-        return False
-    import ctypes
-
-    return bool(ctypes.windll.user32.SetWindowDisplayAffinity(window_id, WDA_NONE))
 
 
 class HudColumn(QWidget):
@@ -144,7 +120,6 @@ class OverlayWindow(QWidget):
 
     def __init__(
         self,
-        hide_from_capture: bool = False,
         hide_in_combat: bool = True,
         combat_show_delay_ms: int = 3000,
         images: ImageStore | None = None,
@@ -155,7 +130,6 @@ class OverlayWindow(QWidget):
         self._calm_timer.setSingleShot(True)
         self._calm_timer.setInterval(combat_show_delay_ms)
         self._calm_timer.timeout.connect(self._show_panels)
-        self._hide_from_capture = hide_from_capture
         self.setWindowTitle("WF Overlay")
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
@@ -198,20 +172,6 @@ class OverlayWindow(QWidget):
         self.rewards = RewardLabels(self)
         self._user_visible = True
         self._has_game = False
-
-    def showEvent(self, event) -> None:  # noqa: N802 (nome do Qt)
-        super().showEvent(event)
-        if self._hide_from_capture:
-            exclude_from_capture(int(self.winId()))
-
-    def set_hide_from_capture(self, hide: bool) -> None:
-        """Muda na hora se o overlay aparece em prints (Win+Shift+S, gravação, OBS).
-
-        Prints do próprio jogo (F6) e da Steam (F12) nunca mostram overlays.
-        """
-        self._hide_from_capture = hide
-        if self.isVisible():
-            (exclude_from_capture if hide else include_in_capture)(int(self.winId()))
 
     def resizeEvent(self, event) -> None:  # noqa: N802 (nome do Qt)
         super().resizeEvent(event)

@@ -20,6 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from core.files import write_atomic
 from core.game_window import Rect
 from core.http import HttpError, http_get
 from core.ocr import TextLine
@@ -345,10 +346,7 @@ class MarketClient:
                 return MarketItemsResult(cached, f"itens do cache ({exc})")
             return MarketItemsResult(None, f"sem lista de itens ({exc})")
         try:
-            self._cache_dir.mkdir(parents=True, exist_ok=True)
-            temp = self._cache_dir / f"{CACHE_ITEMS}.{threading.get_ident()}.tmp"
-            temp.write_bytes(body)
-            temp.replace(path)
+            write_atomic(path, body)
         except OSError:
             pass
         return MarketItemsResult(items)

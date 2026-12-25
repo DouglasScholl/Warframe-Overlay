@@ -22,6 +22,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from core.files import write_atomic
 from core.http import HttpError, http_get
 
 WEAPONS_URL = (
@@ -314,10 +315,7 @@ class RivenDataLoader:
     def _write_cache(self, weapons_body: bytes, mods_body: bytes) -> None:
         """Grava o cache; falha de disco não impede o uso dos dados."""
         try:
-            self._cache_dir.mkdir(parents=True, exist_ok=True)
-            for name, body in ((CACHE_WEAPONS, weapons_body), (CACHE_MODS, mods_body)):
-                temp = self._cache_dir / (name + ".tmp")
-                temp.write_bytes(body)
-                temp.replace(self._cache_dir / name)
+            write_atomic(self._cache_dir / CACHE_WEAPONS, weapons_body)
+            write_atomic(self._cache_dir / CACHE_MODS, mods_body)
         except OSError:
             pass
