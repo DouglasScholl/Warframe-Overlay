@@ -260,7 +260,9 @@ Ainda não. A leitura depende dos nomes em inglês. O overlay em si é em portug
 <details>
 <summary><b>Um buff saiu errado ou não apareceu</b></summary>
 
-Use **Salvar diagnóstico** no menu da bandeja durante a missão. Ele grava só a área dos buffs, sem os nomes do esquadrão, e o que o leitor viu. Depois, [abra uma issue](../../issues/new) contando qual era o buff. As issues são públicas: confira a imagem antes de anexar.
+Com muitos buffs, o jogo abre uma segunda linha, que cai em cima dos buffs do companheiro e cobre os números. Aperte **Z** no jogo (atalho padrão de *Show Player List*) para esconder a lista do esquadrão: o companheiro some junto, e a leitura fica livre.
+
+Se não for isso, use **Salvar diagnóstico** no menu da bandeja durante a missão. Ele grava só a área dos buffs, sem os nomes do esquadrão, e o que o leitor viu. Depois, [abra uma issue](../../issues/new) contando qual era o buff. As issues são públicas: confira a imagem antes de anexar.
 
 </details>
 
