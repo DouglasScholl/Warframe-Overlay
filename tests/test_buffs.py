@@ -142,6 +142,16 @@ def test_timer_keeps_a_duration_buff_steady() -> None:
     assert h.shown[-1][0].active
 
 
+def test_lone_debuff_is_tracked_by_its_name() -> None:
+    h = Harness()
+    h.engine.scene = scene = Scene().row([(LEFT + 200, "box", "6,0")], color=(40, 40, 225))
+    scene.write_name("Cat's Eye", LEFT + 200)
+    h.grabber.image = scene.image
+    h.now += 1
+    h.reader.step(GAME)
+    assert [(v.name, v.duration) for v in h.shown[-1]] == [("Cat's Eye", "6,0s")]
+
+
 def test_debuff_comes_only_from_the_registry() -> None:
     assert not describe("Roar", Effect("dano"), "19,3", "", True).debuff  # cor vermelha do cenário
     assert describe("Corrosivo", Effect("armadura", True), "6,0", "", False).debuff

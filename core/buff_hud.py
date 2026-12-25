@@ -40,6 +40,8 @@ NAME_INK = 40  # px de texto: menos que isso não é um nome
 LINE_TOLERANCE = 5  # px: os desenhos têm alturas diferentes, o centro varia
 MAX_SLOPE = 0.16
 MAX_GAP = 3  # passos: até 2 ícones seguidos que a cor não achou (ex.: debuff)
+NUMBER_TOP, NUMBER_BOTTOM = 55, 100  # altura dos números do jogador (1ª linha), com folga
+MAX_NUMBERS = 12  # números lidos quando não há ícone ciano
 MIN_SCORE = 0.6  # confiança mínima do OCR de um número
 TEXT_LEVEL = 150  # texto do HUD: branco, bem mais claro que o cenário
 INFINITE = "∞"  # buff sem prazo (ex.: perto dos motes da Wisp)
@@ -304,6 +306,41 @@ def locate(reference: Image) -> HudReading:
     return HudReading(rows=mine, team=team)
 
 
+def _numbers_only(
+    engine: LineReader, image: Image, scale: float, found: HudReading
+) -> tuple[list[HudSlot], HudReading]:
+    """Sem nenhum ícone ciano do jogador (ex.: só um debuff): cada número conta como um buff.
+
+    Só aparece no painel se o nome de um buff cadastrado for lido embaixo.
+    """
+    import cv2
+
+    ink = white_mask(to_reference(image, scale)).astype(np.uint8)
+    # Junta os algarismos de um número, mas não números vizinhos.
+    count, _, stats, _ = cv2.connectedComponentsWithStats(cv2.dilate(ink, np.ones((1, 7), np.uint8)))
+    slots: list[HudSlot] = []
+    rows: list[Row] = []
+    tries = 0  # limite: cenário claro teria manchas demais para ler
+    team = [icon for row in found.team for icon in row.icons]
+    for x, y, w, h, _ in sorted(stats[1:count].tolist()):
+        cx, cy = x + w / 2, y + h / 2
+        if not (5 <= h <= 13 and 9 <= w <= 46) or not NUMBER_TOP <= cy <= NUMBER_BOTTOM or tries >= MAX_NUMBERS:
+            continue
+        if any(abs(cx - icon.x) < 18 and 0 < cy - icon.y < 26 for icon in team):
+            continue
+        tries += 1
+        value = read_number(engine, _crop(image, scale, cx - 20, cy - 9, cx + 20, cy + 9), scale)
+        if not value:
+            continue
+        icon = Icon(cx, cy - VALUE_DY, ICON_WIDTH, ICON_WIDTH)
+        slots.append(HudSlot(cx, icon.y, ICON_WIDTH, None, value, "", len(rows)))
+        rows.append(Row((icon,), 0.0, 0.0))
+    if slots and max(s.y for s in slots) - min(s.y for s in slots) <= 2 * VALUE_DY:  # uma linha só
+        rows = [Row(tuple(row.icons[0] for row in rows), 0.0, 0.0)]
+        slots = [replace(slot, row=0) for slot in slots]
+    return slots, HudReading(slots, rows, found.team)
+
+
 def read_hud(engine: LineReader, image: Image, scale: float) -> HudReading:
     """Buffs do jogador na região capturada, com número e selo de cada um."""
     found = locate(to_reference(image, scale))
@@ -318,6 +355,8 @@ def read_hud(engine: LineReader, image: Image, scale: float) -> HudReading:
             places.append((icon.x, icon))
         if row.pitch:
             places.insert(0, (places[0][0] - row.pitch, None))
+            if places[-1][0] + row.pitch + 10 <= image.shape[1] / scale:
+                places.append((places[-1][0] + row.pitch, None))
         for x, icon in places:
             y = row.y_at(x) if len(row.icons) > 1 else row.icons[0].y
             cell = _crop(image, scale, x - 20, y + VALUE_DY - 9, x + 20, y + VALUE_DY + 9)
@@ -330,6 +369,8 @@ def read_hud(engine: LineReader, image: Image, scale: float) -> HudReading:
             drawing = _crop(image, scale, icon.x - icon.w / 2 - 1, icon.y - icon.h / 2 - 1,
                             icon.x + icon.w / 2 + 1, icon.y + icon.h / 2 + 1)
             slots.append(HudSlot(x, icon.y, icon.w, drawing, value, badge, index))
+    if not any(slot.value for slot in slots):
+        slots, found = _numbers_only(engine, image, scale, found)
     real = [slot for slot in slots if slot.drawing is not None]
     slots = [
         slot for slot in slots  # número que já é de um ícone de outra linha não conta duas vezes

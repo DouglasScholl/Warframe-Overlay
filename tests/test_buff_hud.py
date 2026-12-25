@@ -61,6 +61,22 @@ def test_icon_of_another_color_in_the_middle_keeps_its_number() -> None:
     assert [slot.drawing is None for slot in slots] == [False, True, False, False]
 
 
+def test_icon_of_another_color_at_the_right_end_keeps_its_number() -> None:
+    scene = Scene()
+    for i, (x, kind, value) in enumerate(buffs(["19,3", "x22", "7,8"])):
+        scene.icon(x, 50, kind, value, **({"color": RED} if i == 2 else {}))
+    assert [slot.value for slot in read(scene).slots] == ["19,3", "x22", "7,8"]
+
+
+@pytest.mark.parametrize("scale", [1.0, 1.333])
+def test_only_debuffs_are_found_by_their_numbers(scale: float) -> None:
+    scene = Scene().row(buffs(["6,0", "x3"]), color=RED)
+    scene.row(buffs(["11,1", "x9"], pitch=34.5), y=120, gap=15, half=17)  # companheiro
+    slots = read(scene, scale).slots
+    assert [(slot.row, slot.value) for slot in slots] == [(0, "6,0"), (0, "x3")]
+    assert [slot.x for slot in slots] == pytest.approx([567.4, 610], abs=2)
+
+
 def test_blue_scenery_is_not_a_buff() -> None:
     sky = blank()
     sky[:] = (200, 170, 60)  # céu da cor do HUD
