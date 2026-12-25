@@ -58,6 +58,16 @@ def window_scale() -> float:
     return min(max(screen.geometry().height() / 1080, 0.8), 1.6) if screen else 1.0
 
 
+def pill(height: float, k: float, border: int = 1) -> str:
+    """Altura e raio de uma cápsula, em QSS.
+
+    O Qt desenha cantos retos se o raio passar da metade da altura; com
+    arredondamentos separados isso acontecia em algumas escalas.
+    """
+    inner = round(height * k)
+    return f"min-height: {inner}px; border-radius: {(inner + 2 * border) // 2}px;"
+
+
 def window_style(k: float) -> str:
     """Folha de estilo das janelas. Forma única: cápsula nos controles, cantos largos no cartão."""
 
@@ -77,12 +87,12 @@ QLabel#aside, QLabel#hint {{ color: {ASH}; {text(BODY, 14.5)} }}
 QLabel#name {{ {text(THIN, 25)} }}
 QLabel#error {{ color: {EMBER}; {text(BODY, 14.5)} }}
 QLineEdit, QComboBox {{
-    background: {FIELD}; border: 1px solid {FIELD}; border-radius: {px(21)};
-    min-height: {px(40)}; padding: 0 {px(14)};
+    background: {FIELD}; border: 1px solid {FIELD}; {pill(40, k)}
+    padding: 0 {px(14)};
     selection-background-color: {LIGHT}; selection-color: {VOID};
 }}
 QLineEdit:focus, QComboBox:focus {{ border: 1px solid {ASH}; }}
-QLineEdit#key {{ min-height: {px(30)}; border-radius: {px(16)}; {text(STRONG, 14.5)} }}
+QLineEdit#key {{ {pill(30, k)} {text(STRONG, 14.5)} }}
 QTableWidget QLineEdit {{ min-height: 0; border-radius: {px(8)}; padding: 0 {px(8)}; }}
 QTableWidget QComboBox {{ min-height: 0; border: none; background: transparent; padding: 0 {px(8)}; }}
 QComboBox::drop-down {{ border: none; width: {px(34)}; }}
@@ -94,25 +104,25 @@ QComboBox QAbstractItemView {{
 QComboBox QAbstractItemView::item {{ min-height: {px(32)}; padding: 0 {px(10)}; }}
 QComboBox QAbstractItemView::item:selected {{ background: {LIGHT}; color: {VOID}; }}
 QPushButton {{
-    background: transparent; border: 1px solid #5d6467; border-radius: {px(20)};
-    min-height: {px(38)}; padding: 0 {px(18)}; {text(STRONG, 15)}
+    background: transparent; border: 1px solid #5d6467; {pill(38, k)}
+    padding: 0 {px(18)}; {text(STRONG, 15)}
 }}
 QPushButton:hover, QPushButton:focus {{ border-color: {LIGHT}; }}
 QPushButton:pressed {{ background: {FIELD}; }}
 QPushButton:disabled {{ color: #6f7679; border-color: {LINE}; }}
 QPushButton#main {{ background: {LIGHT}; color: {VOID}; border-color: {LIGHT}; }}
 QPushButton#main:hover, QPushButton#main:focus {{ background: #dfe3e4; border-color: #dfe3e4; }}
-QPushButton#close {{ border: none; border-radius: {px(18)}; min-width: {px(36)}; max-width: {px(36)};
-    min-height: {px(36)}; max-height: {px(36)}; padding: 0; }}
+QPushButton#close {{ border: none; {pill(36, k, 0)} min-width: {px(36)}; max-width: {px(36)};
+    max-height: {px(36)}; padding: 0; }}
 QPushButton#close:hover, QPushButton#close:focus {{ background: {FIELD}; }}
 QListWidget {{ background: transparent; border: none; }}
 QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; border: none; }}
 QScrollBar:vertical {{ background: transparent; width: {px(8)}; margin: 0; }}
-QScrollBar::handle:vertical {{ background: #4a5154; border-radius: {px(4)}; min-height: {px(28)}; }}
+QScrollBar::handle:vertical {{ background: #4a5154; border-radius: {round(8 * k) // 2}px; min-height: {px(28)}; }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
-QProgressBar {{ background: {LINE}; border: none; border-radius: {px(2)}; min-height: {px(4)}; max-height: {px(4)}; }}
-QProgressBar::chunk {{ background: {LIGHT}; border-radius: {px(2)}; }}
+QProgressBar {{ background: {LINE}; border: none; border-radius: {round(4 * k) // 2}px; min-height: {px(4)}; max-height: {px(4)}; }}
+QProgressBar::chunk {{ background: {LIGHT}; border-radius: {round(4 * k) // 2}px; }}
 QTableWidget {{
     background: transparent; border: none; gridline-color: transparent;
     selection-background-color: {FIELD}; selection-color: {LIGHT};
@@ -132,9 +142,9 @@ def menu_style(k: float) -> str:
     return f"""
 QMenu {{
     background: {VOID}; color: {LIGHT}; border: 1px solid #2a2f31; border-radius: {px(20)};
-    padding: {px(9)}; font-family: '{BODY}', '{FALLBACK}'; font-size: {px(15)};
+    padding: {px(9)}; icon-size: {px(18)}; font-family: '{BODY}', '{FALLBACK}'; font-size: {px(15)};
 }}
-QMenu::item {{ padding: {px(9)} {px(26)} {px(9)} {px(14)}; border-radius: {px(19)}; }}
+QMenu::item {{ padding: {px(9)} {px(26)} {px(9)} {px(14)}; border-radius: {px(18)}; }}
 QMenu::item:selected {{ background: {LIGHT}; color: {VOID}; }}
 QMenu::icon {{ padding-left: {px(12)}; }}
 QMenu::separator {{ height: 1px; background: {LINE}; margin: {px(6)} {px(14)}; }}

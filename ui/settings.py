@@ -152,3 +152,4 @@ class SettingsWindow(CardWindow):
 
     def open(self) -> None:
         self.show_at(0.12)
+        self.setFocus()

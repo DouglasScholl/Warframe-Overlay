@@ -4,7 +4,9 @@ import re
 from pathlib import Path
 
 import pytest
-from PySide6.QtGui import QFontInfo, QImage
+from PySide6.QtCore import QPoint
+from PySide6.QtGui import QFontInfo, QImage, QPainter, QRegion
+from PySide6.QtWidgets import QPushButton, QWidget
 
 from core.buffs import BuffView
 from core.game_window import Rect
@@ -38,6 +40,27 @@ def test_colors_live_only_in_the_theme() -> None:
 def test_no_text_smaller_than_the_minimum() -> None:
     style = theme.window_style(1.0) + theme.menu_style(1.0)
     assert min(int(px) for px in re.findall(r"font-size: (\d+)px", style)) >= theme.MIN_TEXT
+
+
+def test_pills_stay_round_at_every_scale(qapp) -> None:
+    """O Qt desenha cantos retos quando o raio passa da metade da altura."""
+    for step in range(70, 241):
+        k = step / 100
+        for height, border in ((46, 1), (40, 1), (38, 1), (36, 0), (30, 1)):
+            inner, radius = map(int, re.findall(r"(\d+)px", theme.pill(height, k, border)))
+            assert 2 * radius <= inner + 2 * border
+    for k in (0.8, 0.9, 1.0, 1.25, 1.333, 1.6, 2.0):
+        button = QPushButton("Salvar")
+        button.setObjectName("main")
+        button.setStyleSheet(theme.window_style(k))
+        button.adjustSize()
+        image = QImage(button.size(), QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(0)
+        painter = QPainter(image)
+        button.render(painter, QPoint(), QRegion(), QWidget.RenderFlag.DrawChildren)  # sem o fundo da janela
+        painter.end()
+        assert image.pixelColor(0, 0).alpha() == 0, k
+        assert image.pixelColor(image.width() // 2, 3).alpha() == 255, k
 
 
 @pytest.mark.parametrize("size", [(1280, 720), (1440, 900), (1920, 1080), (1920, 1200), (3840, 2160)])

@@ -33,7 +33,7 @@ from ui.hud import Run, draw_icon, fit, run_width
 from ui.icons import icon_pixmap
 from ui.images import ImageStore
 from ui.overlay import exclude_from_capture, include_in_capture
-from ui.theme import ASH, BODY, FIELD, LIGHT, STRONG, THIN, VOID, font, load_fonts, window_scale, window_style
+from ui.theme import ASH, BODY, FIELD, LIGHT, STRONG, THIN, VOID, font, load_fonts, pill, window_scale, window_style
 
 MARGIN = 26
 
@@ -163,7 +163,7 @@ class SearchField(QLineEdit):
         self.setPlaceholderText(placeholder)
         self._k = k
         self.setStyleSheet(
-            f"min-height: {round(46 * k)}px; border-radius: {round(24 * k)}px; padding-left: {round(48 * k)}px;"
+            f"{pill(46, k)} padding-left: {round(48 * k)}px;"
         )
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 (nome do Qt)
@@ -205,13 +205,15 @@ class Check(QCheckBox):
         if on:
             inset = side * 0.17
             draw_icon(p, "check", box.adjusted(inset, inset, -inset, -inset), VOID)
-        if self.hasFocus():
-            p.setBrush(Qt.BrushStyle.NoBrush)
-            p.drawEllipse(box.adjusted(-3 * k, -3 * k, 3 * k, 3 * k).intersected(QRectF(self.rect())))
         p.setPen(QColor(LIGHT if on else ASH))
         p.setFont(self.font())
         text = QRectF(box.right() + self.SPACE * k, 0, self.width(), self.height())
         p.drawText(text, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.text())
+        if self.hasFocus():  # quem navega pelo teclado precisa ver onde está
+            y = self.height() / 2 + self.fontMetrics().height() * 0.5
+            wide = self.fontMetrics().horizontalAdvance(self.text())
+            p.setPen(QPen(QColor(ASH), max(1.0, k)))
+            p.drawLine(QPointF(text.left(), y), QPointF(text.left() + wide, y))
 
 
 class Pick(QComboBox):
