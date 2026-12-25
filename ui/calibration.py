@@ -295,6 +295,8 @@ class CalibrationWindow(QWidget):
             self._edit(QRectF(x, y, MIN_BOX_PX, MIN_BOX_PX))
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 (nome do Qt)
+        if not event.buttons() & Qt.MouseButton.LeftButton:
+            self._edges = None  # outro programa (ex.: recorte de tela) ficou com o "soltar" do mouse
         if self._edges is None:
             self.setCursor(self._cursor(self._edges_at(event.position())))
             return

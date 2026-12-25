@@ -7,8 +7,10 @@ Também gera core/data/buff_icons.npz: a impressão do ícone de cada arcano e
 habilidade do catálogo, a partir das imagens do WFCD (só PNG com transparência:
 é o desenho que o HUD mostra). A pasta de cache evita baixar as imagens de novo.
 
-Buffs que o WFCD não tem (ex.: os motes da Wisp) vêm de tools/buff_extras.json: o
-efeito e a impressão 24x24 do ícone (int8 em base64), tirada de um print do HUD.
+Os textos curtos de quem não tem atributo claro, e os buffs que o WFCD não lista
+(status, passivas, evoluções Incarnon, decretos), vêm de tools/buff_notes.json. Os
+motes da Wisp vêm de tools/buff_extras.json: o efeito e a impressão 24x24 do ícone
+(int8 em base64), tirada de um print do HUD.
 """
 
 from __future__ import annotations
@@ -22,12 +24,13 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from core.buff_catalog import CATALOG_FILE, build_catalog, save_catalog
+from core.buff_catalog import CATALOG_FILE, build_catalog, save_catalog, with_notes
 from core.buff_icons import ICONS_FILE, reference_print, save_bank
 from core.buffs import Effect
 
 BASE = "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/{}.json"
 EXTRAS_FILE = Path(__file__).parent / "buff_extras.json"
+NOTES_FILE = Path(__file__).parent / "buff_notes.json"
 IMAGE = "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/img/{}"
 
 
@@ -75,12 +78,13 @@ def fetch(name: str) -> list[dict]:
 def main() -> None:
     cache = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     mods, arcanes, warframes = fetch("Mods"), fetch("Arcanes"), fetch("Warframes")
-    catalog = build_catalog(mods, arcanes, warframes)
+    catalog = with_notes(build_catalog(mods, arcanes, warframes), json.loads(NOTES_FILE.read_text(encoding="utf-8")))
     more = extras()
     catalog.update({name: effect for name, (effect, _) in more.items()})
     save_catalog(CATALOG_FILE, catalog)
-    with_attr = sum(1 for e in catalog.values() if e.attribute)
-    print(f"{len(catalog)} buffs ({with_attr} com atributo) em {CATALOG_FILE}")
+    print(f"{len(catalog)} buffs em {CATALOG_FILE}")
+    for name in sorted(name for name, e in catalog.items() if not e.attribute):
+        print(f"  sem texto (escreva em {NOTES_FILE.name}): {name}")
 
     names, prints = [], []
     for name, file in sorted(icon_sources(arcanes, warframes).items()):

@@ -1,29 +1,76 @@
 {
+ "Ability Strength": {
+  "attribute": "Seus poderes ficam mais fortes"
+ },
  "Absorb": {
-  "attribute": "Invulnerability, Weapon Damage"
+  "attribute": "Absorve dano; depois, Weapon Damage",
+  "was": [
+   "Invulnerability, Weapon Damage"
+  ]
+ },
+ "Accelerating Volley": {
+  "attribute": "Fire Rate",
+  "per_stack": "20%",
+  "max_stacks": 5
+ },
+ "Accumulating Whipclaw": {
+  "attribute": "Whipclaw mais forte a cada uso"
+ },
+ "Accuracy": {
+  "attribute": "Tiros mais precisos"
  },
  "Acidic Spittle": {
-  "attribute": ""
+  "attribute": "Cospe ácido que cega o alvo"
  },
  "Adaptation": {
   "attribute": "Resistance",
   "per_stack": "10%",
-  "max_stacks": 90
+  "max_stacks": 9
+ },
+ "Adaptive Armor": {
+  "attribute": "Resiste ao dano que mais recebe"
  },
  "Aegis Storm": {
-  "attribute": "Energy, Shields"
+  "attribute": "Voa; inimigos suspensos dão Energy",
+  "was": [
+   "Energy, Shields"
+  ]
+ },
+ "Aerial Ace": {
+  "attribute": "Salto duplo de volta no ar"
  },
  "Aerial Bond": {
-  "attribute": ""
+  "attribute": "Campo de Cold enquanto você voa"
+ },
+ "Aero Agility": {
+  "attribute": "Reload Speed no ar"
+ },
+ "Aerodynamic": {
+  "attribute": "Damage Reduction no ar"
+ },
+ "Affinity Range": {
+  "attribute": "Affinity do time chega mais longe"
+ },
+ "Affinity Spike": {
+  "attribute": "Affinity extra no melee"
+ },
+ "Agile Aim": {
+  "attribute": "Movement Speed ao mirar"
+ },
+ "Agile Executor": {
+  "attribute": "Ammo Efficiency no ar e ao deslizar"
+ },
+ "Agility Drift": {
+  "attribute": "Damage Reduction no ar"
  },
  "Airburst": {
-  "attribute": ""
+  "attribute": "Empurra ou puxa os inimigos"
  },
  "Airburst Rounds": {
   "attribute": "Secondary Damage"
  },
  "Akimbo Slip Shot": {
-  "attribute": ""
+  "attribute": "Ammo Efficiency das pistolas duplas"
  },
  "Ambush": {
   "attribute": "Weapon Damage"
@@ -35,13 +82,16 @@
   "attribute": "Amp Damage"
  },
  "Anabolic Pollination": {
-  "attribute": ""
+  "attribute": "Toxin Damage do companheiro"
+ },
+ "Anticipation": {
+  "attribute": "Imune a queda e tropeço"
  },
  "Antimatter Drop": {
-  "attribute": ""
+  "attribute": "Partícula que explode ao tocar"
  },
  "Aquablades": {
-  "attribute": ""
+  "attribute": "Lâminas de água cortam em volta"
  },
  "Arcane Acceleration": {
   "attribute": "Fire Rate"
@@ -61,14 +111,23 @@
  "Arcane Awakening": {
   "attribute": "Damage"
  },
+ "Arcane Barricade": {
+  "attribute": "Damage Reduction"
+ },
  "Arcane Barrier": {
-  "attribute": "Shields"
+  "attribute": "Chance de encher o Shields",
+  "was": [
+   "Shields"
+  ]
  },
  "Arcane Battery": {
   "attribute": "Max Energy"
  },
  "Arcane Bellicose": {
-  "attribute": "Ability Strength, Healing"
+  "attribute": "Ability Strength",
+  "was": [
+   "Ability Strength, Healing"
+  ]
  },
  "Arcane Blade Charger": {
   "attribute": "Melee Damage"
@@ -79,13 +138,22 @@
   "max_stacks": 50
  },
  "Arcane Bodyguard": {
-  "attribute": "Healing"
+  "attribute": "Cura o companheiro",
+  "was": [
+   "Healing"
+  ]
  },
  "Arcane Camisado": {
-  "attribute": "Ability Strength, Speed"
+  "attribute": "Ability Strength",
+  "was": [
+   "Ability Strength, Speed"
+  ]
  },
  "Arcane Circumvent": {
-  "attribute": "Armor"
+  "attribute": "Armor roubado ao rolar",
+  "was": [
+   "Armor"
+  ]
  },
  "Arcane Concentration": {
   "attribute": "Ability Duration"
@@ -94,16 +162,19 @@
   "attribute": "Parkour Velocity"
  },
  "Arcane Crepuscular": {
-  "attribute": "Invisibility, Ability Strength"
+  "attribute": "Ability Strength, Critical Damage",
+  "was": [
+   "Invisibility, Ability Strength"
+  ]
  },
  "Arcane Defense": {
-  "attribute": ""
+  "attribute": "Chance de resistir a Puncture"
  },
  "Arcane Deflection": {
-  "attribute": ""
+  "attribute": "Chance de resistir a Slash"
  },
  "Arcane Detoxifier": {
-  "attribute": ""
+  "attribute": "Chance de resistir a Toxin"
  },
  "Arcane Double Back": {
   "attribute": "Damage Reduction"
@@ -112,16 +183,31 @@
   "attribute": "Energy"
  },
  "Arcane Eruption": {
-  "attribute": "Energy"
+  "attribute": "Derruba os inimigos em volta",
+  "was": [
+   "Energy"
+  ]
  },
  "Arcane Escapist": {
-  "attribute": "Arcane Revive"
+  "attribute": "Stacks que evitam a morte",
+  "was": [
+   "Arcane Revive"
+  ]
+ },
+ "Arcane Excision": {
+  "attribute": "Health Regeneration"
  },
  "Arcane Expertise": {
-  "attribute": "Ability Strength, Shields"
+  "attribute": "Max Shields",
+  "was": [
+   "Ability Strength, Shields"
+  ]
  },
  "Arcane Fury": {
   "attribute": "Melee Damage"
+ },
+ "Arcane Glacier": {
+  "attribute": "Ability Damage"
  },
  "Arcane Grace": {
   "attribute": "Health Regeneration"
@@ -130,42 +216,63 @@
   "attribute": "Armor"
  },
  "Arcane Healing": {
-  "attribute": ""
+  "attribute": "Chance de resistir a Radiation"
  },
  "Arcane Hot Shot": {
-  "attribute": "Weapon Critical"
+  "attribute": "Critical Chance das armas",
+  "was": [
+   "Weapon Critical"
+  ]
  },
  "Arcane Ice": {
-  "attribute": ""
+  "attribute": "Chance de resistir a Heat"
  },
  "Arcane Ice Storm": {
-  "attribute": "Ability Strength",
+  "attribute": "Ability Strength, Ability Duration",
   "per_stack": "2%",
-  "max_stacks": 20
+  "max_stacks": 20,
+  "was": [
+   "Ability Strength"
+  ]
  },
  "Arcane Impetus": {
-  "attribute": "Ability Strength"
+  "attribute": "Ability Strength, Ability Efficiency",
+  "was": [
+   "Ability Strength"
+  ]
  },
  "Arcane Intention": {
-  "attribute": "Healing, Health"
+  "attribute": "Max Health",
+  "was": [
+   "Healing, Health"
+  ]
+ },
+ "Arcane Investment": {
+  "attribute": "Max Energy"
  },
  "Arcane Liquid": {
-  "attribute": ""
+  "attribute": "Chance de resistir a Gas"
  },
  "Arcane Momentum": {
   "attribute": "Reload Speed"
  },
  "Arcane Nullifier": {
-  "attribute": ""
+  "attribute": "Chance de resistir a Magnetic"
  },
  "Arcane Persistence": {
-  "attribute": "Shields, Armor"
+  "attribute": "Limita o dano a 500 por segundo",
+  "was": [
+   "Shields, Armor"
+  ]
  },
  "Arcane Phantasm": {
   "attribute": "Speed"
  },
  "Arcane Pistoleer": {
-  "attribute": "Arcane Revive"
+  "attribute": "Munição infinita nas pistolas",
+  "was": [
+   "Arcane Revive"
+  ]
  },
  "Arcane Power Ramp": {
   "attribute": "Ability Strength"
@@ -174,61 +281,93 @@
   "attribute": "Damage"
  },
  "Arcane Primary Charger": {
-  "attribute": "Primary Weapon Damage"
+  "attribute": "Primary Damage",
+  "was": [
+   "Primary Weapon Damage"
+  ]
  },
  "Arcane Protection": {
-  "attribute": ""
+  "attribute": "Chance de resistir a Corrosive"
  },
  "Arcane Pulse": {
-  "attribute": "Healing, Health"
+  "attribute": "Cura os aliados",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Arcane Rage": {
   "attribute": "Damage"
  },
+ "Arcane Rapport": {
+  "attribute": "Dano da arma do companheiro"
+ },
  "Arcane Reaper": {
-  "attribute": "Health Regen"
+  "attribute": "Health Regen, Armor",
+  "was": [
+   "Health Regen"
+  ]
  },
  "Arcane Resistance": {
-  "attribute": ""
+  "attribute": "Chance de resistir a Toxin"
  },
  "Arcane Rise": {
   "attribute": "Damage"
  },
  "Arcane Sculptor": {
-  "attribute": "Arcane Revive"
+  "attribute": "Ability Efficiency",
+  "was": [
+   "Arcane Revive"
+  ]
  },
  "Arcane Shield": {
-  "attribute": ""
+  "attribute": "Chance de resistir a Impact"
  },
  "Arcane Steadfast": {
-  "attribute": ""
+  "attribute": "Chance de poder sem gastar Energy"
  },
  "Arcane Strike": {
   "attribute": "Attack Speed"
  },
  "Arcane Survival": {
-  "attribute": ""
+  "attribute": "Bleedout mais lento"
  },
  "Arcane Tanker": {
-  "attribute": "Arcane Revive"
+  "attribute": "Armor",
+  "was": [
+   "Arcane Revive"
+  ]
  },
  "Arcane Temperance": {
-  "attribute": ""
+  "attribute": "Menos dano ao reviver"
  },
  "Arcane Tempo": {
   "attribute": "Fire Rate"
  },
+ "Arcane Thermodynamic": {
+  "attribute": "Cold ou Heat Damage nas armas",
+  "per_stack": "24%",
+  "max_stacks": 10
+ },
+ "Arcane Transposition": {
+  "attribute": "Vida acima de 1000 vira Energy"
+ },
  "Arcane Trickery": {
-  "attribute": "Arcane Revive"
+  "attribute": "Invisibility",
+  "was": [
+   "Arcane Revive"
+  ]
  },
  "Arcane Truculence": {
-  "attribute": ""
+  "attribute": "Pulso de Viral por Overguard ganho"
  },
  "Arcane Ultimatum": {
-  "attribute": "Arcane Revive"
+  "attribute": "Armor",
+  "was": [
+   "Arcane Revive"
+  ]
  },
  "Arcane Universal Fallout": {
-  "attribute": ""
+  "attribute": "Mortos podem soltar orbe universal"
  },
  "Arcane Velocity": {
   "attribute": "Fire Rate"
@@ -237,119 +376,234 @@
   "attribute": "Health Regeneration"
  },
  "Arcane Warmth": {
-  "attribute": ""
+  "attribute": "Chance de resistir a Cold"
  },
  "Archon Intensify": {
   "attribute": "Ability Strength"
  },
  "Arcsphere": {
-  "attribute": ""
+  "attribute": "Esfera que dá choque em volta"
+ },
+ "Ardent Trigger": {
+  "attribute": "Fire Rate"
  },
  "Argon Scope": {
   "attribute": "Critical Chance"
  },
+ "Armor": {
+  "attribute": "Você perde menos vida por golpe"
+ },
+ "Armored Finisher": {
+  "attribute": "Finisher Damage"
+ },
  "Artemis Bow": {
-  "attribute": ""
+  "attribute": "Arco com rajada de flechas"
+ },
+ "Assassin's Rush": {
+  "attribute": "Parkour Velocity"
  },
  "Astral Bond": {
-  "attribute": "Amp"
+  "attribute": "Void Damage no companheiro",
+  "was": [
+   "Amp"
+  ]
  },
  "Astral Shell": {
-  "attribute": ""
+  "attribute": "Casca que vira isca ao levar dano"
  },
  "Avalanche": {
-  "attribute": ""
+  "attribute": "Congela os inimigos em volta"
+ },
+ "Aviator": {
+  "attribute": "Damage Reduction no ar"
  },
  "Axios Javelin": {
-  "attribute": ""
+  "attribute": "Dardo que puxa os inimigos"
  },
  "Balefire": {
-  "attribute": ""
+  "attribute": "Canhão que gasta Shields"
+ },
+ "Ballistarii Might": {
+  "attribute": "Reload Speed, Fire Rate, menos recuo"
  },
  "Ballistic Battery": {
-  "attribute": ""
+  "attribute": "Guarda dano para o próximo tiro"
+ },
+ "Ballistic Bullseye": {
+  "attribute": "Critical Chance do próximo tiro"
  },
  "Banish": {
-  "attribute": "Energy"
+  "attribute": "Joga o alvo para dentro do Rift",
+  "was": [
+   "Energy"
+  ]
  },
  "Bastille": {
-  "attribute": ""
+  "attribute": "Prende inimigos e rouba Armor"
+ },
+ "Berserker": {
+  "attribute": "Attack Speed"
  },
  "Berserker Fury": {
   "attribute": "Attack Speed",
   "per_stack": "23.3%",
   "max_stacks": 2
  },
+ "Between the Eyes": {
+  "attribute": "Damage"
+ },
+ "Bind": {
+  "attribute": "Morto puxa os inimigos perto"
+ },
  "Biotic Rounds": {
-  "attribute": "Viral"
+  "attribute": "Viral, Magnetic, Status Chance",
+  "was": [
+   "Viral"
+  ]
  },
  "Blade Storm": {
-  "attribute": ""
+  "attribute": "Clones atacam os alvos marcados"
  },
  "Bladed Rounds": {
   "attribute": "Critical Damage"
  },
+ "Blast": {
+  "attribute": "Explode depois de um instante"
+ },
  "Blaze Artillery": {
-  "attribute": ""
+  "attribute": "Torreta que fere mais a cada alvo"
+ },
+ "Blazing Barrel": {
+  "attribute": "Multishot",
+  "per_stack": "0.05",
+  "max_stacks": 5
  },
  "Blazing Chakram": {
-  "attribute": ""
+  "attribute": "Alvo em chamas leva mais dano"
+ },
+ "Blazing Glory": {
+  "attribute": "Melee Heat Damage, Fire Rate"
+ },
+ "Bleeding Key": {
+  "attribute": "-75% de vida"
  },
  "Blessing": {
-  "attribute": "Healing, Health"
+  "attribute": "Cura e reduz o dano recebido",
+  "was": [
+   "Healing, Health"
+  ]
+ },
+ "Blight": {
+  "attribute": "Movement Speed"
  },
  "Blinding Reave": {
-  "attribute": ""
+  "attribute": "Reave cega os inimigos"
  },
  "Blood Altar": {
-  "attribute": "Healing, Health"
+  "attribute": "Cura quem está perto do altar",
+  "was": [
+   "Healing, Health"
+  ]
+ },
+ "Blood Anointed": {
+  "attribute": "Heavy Attack Efficiency"
+ },
+ "Blood Gambit": {
+  "attribute": "Dano vira Slash; Multishot e Life Steal"
+ },
+ "Blood Rush": {
+  "attribute": "Critical Chance conforme o combo"
  },
  "Bloodletting": {
-  "attribute": "Healing, Health"
+  "attribute": "Troca vida por Energy, limpa status",
+  "was": [
+   "Healing, Health"
+  ]
+ },
+ "Bounce Back": {
+  "attribute": "Poder devolve parte da Energy"
  },
  "Brain Storm": {
-  "attribute": ""
+  "attribute": "Munição infinita"
  },
  "Breach Surge": {
-  "attribute": ""
+  "attribute": "Inimigos soltam faíscas ao levar dano"
+ },
+ "Breacher's Opportunity": {
+  "attribute": "Damage"
+ },
+ "Brief Respite": {
+  "attribute": "Energy gasta vira Shields"
+ },
+ "Brigand's Frenzy": {
+  "attribute": "Attack Speed"
  },
  "Brightbonnet": {
   "attribute": "Energy, Ability Strength"
  },
+ "Brimon's Nerve": {
+  "attribute": "Ability Strength no próximo poder"
+ },
  "Brimstone": {
-  "attribute": ""
+  "attribute": "Anel de fogo que cresce"
+ },
+ "Brutal Efficiency": {
+  "attribute": "Heavy Attack Efficiency"
+ },
+ "Bullet Jump": {
+  "attribute": "Salto mais forte"
+ },
+ "Bullseye Reload": {
+  "attribute": "Reload Speed",
+  "per_stack": "25%",
+  "max_stacks": 2
  },
  "Bunraku": {
-  "attribute": ""
+  "attribute": "Aplica vários status nos inimigos"
  },
  "Calculated Victory": {
-  "attribute": "Shields"
+  "attribute": "Shields voltam na hora",
+  "was": [
+   "Shields"
+  ]
+ },
+ "Cantare Chorale": {
+  "attribute": "Reload Speed"
  },
  "Cascadia Accuracy": {
   "attribute": "Critical Chance"
  },
  "Cascadia Empowered": {
-  "attribute": ""
+  "attribute": "Dano extra a cada status"
  },
  "Cascadia Flare": {
-  "attribute": "Damage",
+  "attribute": "Heat Damage",
   "per_stack": "12%",
-  "max_stacks": 480
+  "max_stacks": 40,
+  "was": [
+   "Damage"
+  ]
  },
  "Cascadia Overcharge": {
-  "attribute": "Overshields, Critical Chance"
+  "attribute": "Critical Chance",
+  "was": [
+   "Overshields, Critical Chance"
+  ]
  },
  "Cat's Eye": {
   "attribute": "Critical Chance"
  },
  "Cataclysm": {
-  "attribute": "Energy"
+  "attribute": "Bolha do Rift que fere inimigos",
+  "was": [
+   "Energy"
+  ]
  },
  "Cataclysmic Gate": {
-  "attribute": ""
+  "attribute": "Área com Heat e Radiation"
  },
  "Catalyze": {
-  "attribute": ""
+  "attribute": "Fogo em volta; mais dano por elemento"
  },
  "Catalyzer Link": {
   "attribute": "Status Chance"
@@ -357,32 +611,70 @@
  "Cathode Grace": {
   "attribute": "Critical Chance, Energy"
  },
+ "Caustic Strike": {
+  "attribute": "Tira Armor dos inimigos"
+ },
  "Celestial Clash": {
-  "attribute": "Critical Chance"
+  "attribute": "Duelo no céu com dano em área",
+  "was": [
+   "Critical Chance"
+  ]
  },
  "Celestial Twin": {
-  "attribute": "Damage"
+  "attribute": "Gêmeo que luta ao seu lado",
+  "was": [
+   "Damage"
+  ]
+ },
+ "Chained Sling": {
+  "attribute": "Void Sling gasta menos Energy"
+ },
+ "Chamber Cascade": {
+  "attribute": "Munição infinita"
  },
  "Champion's Blessing": {
-  "attribute": "Critical Chance, Healing"
+  "attribute": "Critical Chance das armas",
+  "was": [
+   "Critical Chance, Healing"
+  ]
  },
  "Chaos": {
-  "attribute": ""
+  "attribute": "Inimigos atacam uns aos outros"
+ },
+ "Charm": {
+  "attribute": "Smeeta sorteia um bônus"
  },
  "Chilling Globe": {
-  "attribute": ""
+  "attribute": "Quem entra no globo congela"
  },
  "Chyrinka Pillar": {
-  "attribute": ""
+  "attribute": "Pilar que freia e irradia inimigos"
+ },
+ "Clip Delegation": {
+  "attribute": "Status Chance, Multishot",
+  "per_stack": "15%",
+  "max_stacks": 15
  },
  "Cloud Walker": {
-  "attribute": "Healing"
+  "attribute": "Vira nuvem: invisível e se curando",
+  "was": [
+   "Healing"
+  ]
+ },
+ "Cogron Tauron Strike": {
+  "attribute": "Martelo com ondas de choque"
  },
  "Coil Horizon": {
-  "attribute": ""
+  "attribute": "Esfera que implode e puxa inimigos"
+ },
+ "Cold": {
+  "attribute": "Você anda e ataca mais devagar"
+ },
+ "Cold Front": {
+  "attribute": "Snow Globe anda com você"
  },
  "Collective Curse": {
-  "attribute": ""
+  "attribute": "Dano em um passa para todos os presos"
  },
  "Combat Reload": {
   "attribute": "Reload Speed"
@@ -391,7 +683,13 @@
   "attribute": "Reload Speed"
  },
  "Condemn": {
-  "attribute": "Energy, Shields"
+  "attribute": "Acorrenta inimigos e dá Shields",
+  "was": [
+   "Energy, Shields"
+  ]
+ },
+ "Condition Overload": {
+  "attribute": "Melee Damage por status no alvo"
  },
  "Conjunction Voltage": {
   "attribute": "Reload Speed",
@@ -399,124 +697,288 @@
   "max_stacks": 40
  },
  "Contagion Cloud": {
-  "attribute": ""
+  "attribute": "Mortos deixam nuvem de Toxin"
  },
  "Containment Wall": {
-  "attribute": ""
+  "attribute": "Paredes que esmagam os inimigos"
  },
  "Contamination Wave": {
-  "attribute": ""
+  "attribute": "Alvos levam mais dano do operador"
+ },
+ "Cooldown": {
+  "attribute": "Espera para usar de novo"
+ },
+ "Corecracker": {
+  "attribute": "Revólver Exalted; abates soltam Tau"
  },
  "Coronal Ejection": {
-  "attribute": ""
+  "attribute": "Foice de fogo que recolhe itens"
+ },
+ "Corrosive": {
+  "attribute": "Você fica com menos Armor"
+ },
+ "Corrosive Grit": {
+  "attribute": "Armor"
+ },
+ "Corruption": {
+  "attribute": "Bônus do Void por abrir a relíquia"
+ },
+ "Cosmic Armour": {
+  "attribute": "Invulnerability"
  },
  "Counter Pulse": {
-  "attribute": ""
+  "attribute": "Trava armas inimigas"
  },
  "Covenant": {
-  "attribute": "Energy, Critical Chance"
+  "attribute": "Invulnerável; depois, Critical Chance",
+  "was": [
+   "Energy, Critical Chance"
+  ]
  },
- "Critical Surge": {
-  "attribute": "Energy, Critical Chance"
+ "Crimson Overture": {
+  "attribute": "Ammo Efficiency",
+  "per_stack": "25%",
+  "max_stacks": 3
  },
- "Crucible Blast": {
-  "attribute": ""
+ "Critical Chance": {
+  "attribute": "Mais chance de crítico"
  },
- "Crush": {
-  "attribute": ""
+ "Critical Chance Bonus": {
+  "attribute": "Critical Chance de 200%"
  },
- "Crystallize": {
+ "Critical Damage": {
+  "attribute": "Críticos mais fortes"
+ },
+ "Critical Flow": {
+  "attribute": "Critical Chance das secundárias"
+ },
+ "Critical Mutation": {
+  "attribute": "Critical Chance, Critical Damage"
+ },
+ "Critical Precision": {
+  "attribute": "Critical Chance"
+ },
+ "Critical Roll": {
   "attribute": "Critical Damage"
  },
+ "Critical Surge": {
+  "attribute": "Critical Chance das primárias",
+  "was": [
+   "Energy, Critical Chance"
+  ]
+ },
+ "Crucible Blast": {
+  "attribute": "Raio de Radiation; explode em cadeia"
+ },
+ "Crush": {
+  "attribute": "Esmaga os inimigos em volta"
+ },
+ "Crushing Verdict": {
+  "attribute": "Follow Through"
+ },
+ "Crystallize": {
+  "attribute": "Inimigo cristalizado leva mais crítico",
+  "was": [
+   "Critical Damage"
+  ]
+ },
+ "Damage": {
+  "attribute": "Suas armas causam mais dano"
+ },
+ "Damage Reduction": {
+  "attribute": "Você recebe menos dano"
+ },
  "Danse Macabre": {
-  "attribute": "Energy, Overshields"
+  "attribute": "Feixes em volta; dano vira Overshields",
+  "was": [
+   "Energy, Overshields"
+  ]
+ },
+ "Daring Reverie": {
+  "attribute": "Damage, Ammo Efficiency"
  },
  "Dark Verse": {
-  "attribute": ""
+  "attribute": "Slash nos inimigos em volta"
+ },
+ "Deadly Maneuvers": {
+  "attribute": "Critical Chance em headshot"
+ },
+ "Deadly Momentum": {
+  "attribute": "Damage enquanto se move"
+ },
+ "Deadly Pace": {
+  "attribute": "Fire Rate"
+ },
+ "Deadman's Hand": {
+  "attribute": "Leque de cartas com Electricity"
+ },
+ "Death Knell": {
+  "attribute": "Munição infinita, Critical Damage"
+ },
+ "Decaying Key": {
+  "attribute": "-75% de Shields"
  },
  "Decoy": {
-  "attribute": "Healing, Health"
+  "attribute": "Cópia que atrai os tiros",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Defiled Reckoning": {
-  "attribute": "Healing, Health"
+  "attribute": "Inimigos não pegam orbes de vida",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Deft Tempo": {
   "attribute": "Mobility"
  },
  "Defy": {
-  "attribute": "Invulnerability, Armor"
+  "attribute": "Invulnerável; depois, Armor",
+  "was": [
+   "Invulnerability, Armor"
+  ]
  },
  "Demonium": {
-  "attribute": "Healing, Health"
+  "attribute": "Fire Rate e Heat nas armas (runa)",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Desecrate": {
-  "attribute": ""
+  "attribute": "Mortos em volta soltam mais itens"
  },
  "Desiccation": {
-  "attribute": "Healing, Health"
+  "attribute": "Cega inimigos e rouba vida",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Desolate Hands": {
-  "attribute": ""
+  "attribute": "Adagas que desarmam inimigos"
+ },
+ "Devastation Cascade": {
+  "attribute": "Critical Chance, Critical Damage",
+  "per_stack": "5%",
+  "max_stacks": 50
  },
  "Discharge": {
-  "attribute": ""
+  "attribute": "Choque que paralisa em volta"
  },
  "Disometric Guard": {
-  "attribute": ""
+  "attribute": "Bloqueia os próximos status"
  },
  "Disorienting Blast": {
-  "attribute": ""
+  "attribute": "Void Blast confunde inimigos"
  },
  "Dispatch Overdrive": {
   "attribute": "Movement Speed"
  },
  "Dispensary": {
-  "attribute": "Healing, Health"
+  "attribute": "Solta vida, munição e Energy",
+  "was": [
+   "Healing, Health"
+  ]
+ },
+ "Distilled Contamination": {
+  "attribute": "Alvos levam ainda mais dano"
  },
  "Diversified Denial": {
-  "attribute": ""
+  "attribute": "Cria três cópias que lutam"
  },
  "Divine Spears": {
-  "attribute": ""
+  "attribute": "Lanças que prendem os inimigos"
+ },
+ "Dominus Temper": {
+  "attribute": "Damage em troca de vida"
  },
  "Doom": {
-  "attribute": ""
+  "attribute": "Alvo leva de novo parte do dano"
  },
  "Double Tap": {
   "attribute": "Damage"
  },
  "Dread Mirror": {
-  "attribute": "Shields"
+  "attribute": "Escudo na frente que guarda dano",
+  "was": [
+   "Shields"
+  ]
  },
  "Dread Ward": {
-  "attribute": ""
+  "attribute": "Não morre por alguns segundos"
+ },
+ "Dreadful Killshot": {
+  "attribute": "Damage, Status Chance"
+ },
+ "Dreadful Reach": {
+  "attribute": "Range",
+  "per_stack": "0.1",
+  "max_stacks": 20
  },
  "Duality": {
-  "attribute": ""
+  "attribute": "Sua outra metade luta com você"
+ },
+ "Dueler's Outburst": {
+  "attribute": "Attack Speed"
+ },
+ "Duelist's Advantage": {
+  "attribute": "Damage no primeiro tiro"
+ },
+ "Duplex Bond": {
+  "attribute": "Cópias do companheiro"
+ },
+ "Dust": {
+  "attribute": "Inimigos erram mais"
  },
  "Eclipse": {
-  "attribute": "Damage Reduction, Weapon Damage"
+  "attribute": "Damage Reduction ou Weapon Damage",
+  "was": [
+   "Damage Reduction, Weapon Damage"
+  ]
+ },
+ "Edge Of Justice": {
+  "attribute": "Attack Speed"
  },
  "Effigy": {
-  "attribute": ""
+  "attribute": "Sentinela de fogo; você fica sem Armor"
  },
  "Electric Shield": {
-  "attribute": "Shields"
+  "attribute": "Barreira que dá Electricity aos tiros",
+  "was": [
+   "Shields"
+  ]
+ },
+ "Electricity": {
+  "attribute": "Choque: paralisa e fere em volta"
  },
  "Elemental Ward": {
-  "attribute": "Energy"
+  "attribute": "Bônus conforme o elemento do Chroma",
+  "was": [
+   "Energy"
+  ]
  },
  "Elude": {
-  "attribute": ""
+  "attribute": "Desvia de tiros enquanto não ataca"
+ },
+ "Elusive Retribution": {
+  "attribute": "Attack Speed, Critical Damage",
+  "per_stack": "5%",
+  "max_stacks": 6
  },
  "Embedded Catalyzer": {
   "attribute": "Status Chance"
  },
  "Emergence Dissipate": {
-  "attribute": "Energy"
+  "attribute": "Solta motes de Energy",
+  "was": [
+   "Energy"
+  ]
  },
  "Emergence Renewed": {
-  "attribute": "Energy"
+  "attribute": "Energy Regen",
+  "was": [
+   "Energy"
+  ]
  },
  "Emergence Savior": {
   "attribute": "Invulnerability, Healing"
@@ -525,28 +987,67 @@
   "attribute": "Reload Speed"
  },
  "Empower": {
-  "attribute": ""
+  "attribute": "Ability Strength no próximo poder"
+ },
+ "Empowered Quiver": {
+  "attribute": "Critical Damage, ou imune a status"
  },
  "Energized Munitions": {
-  "attribute": ""
+  "attribute": "Ammo Efficiency"
+ },
+ "Energy Channel": {
+  "attribute": "Damage no próximo golpe"
+ },
+ "Energy Conversion": {
+  "attribute": "Ability Strength no próximo poder"
+ },
+ "Energy Pulse": {
+  "attribute": "Energy Regen"
+ },
+ "Energy Refund": {
+  "attribute": "Poderes devolvem a Energy"
  },
  "Energy Vampire": {
-  "attribute": "Energy"
+  "attribute": "Energy em pulsos para o time",
+  "was": [
+   "Energy"
+  ]
+ },
+ "Enough for Everyone": {
+  "attribute": "Ammo Efficiency"
  },
  "Enraged": {
-  "attribute": "Critical Chance"
+  "attribute": "Damage, Critical Chance",
+  "was": [
+   "Critical Chance"
+  ]
  },
  "Ensnare": {
-  "attribute": ""
+  "attribute": "Prende o alvo e quem chega perto"
+ },
+ "Entangle": {
+  "attribute": "Inimigos lentos em volta"
  },
  "Enthrall": {
-  "attribute": "Energy"
+  "attribute": "Inimigo vira seu servo",
+  "was": [
+   "Energy"
+  ]
+ },
+ "Entropy": {
+  "attribute": "Max Energy"
  },
  "Enveloping Cloud": {
   "attribute": "Invisibility"
  },
+ "Envious Economy": {
+  "attribute": "Próximo poder pode sair de graça"
+ },
  "Escape Velocity": {
   "attribute": "Speed"
+ },
+ "Essence Siphon": {
+  "attribute": "Munição com dano elemental"
  },
  "Eternal Eradicate": {
   "attribute": "Damage"
@@ -555,123 +1056,226 @@
   "attribute": "Amp Ammo Efficiency"
  },
  "Eternal Onslaught": {
-  "attribute": "Energy, Critical Chance"
+  "attribute": "Critical Chance do Amp",
+  "was": [
+   "Energy, Critical Chance"
+  ]
  },
  "Evade": {
-  "attribute": "Invisibility, Healing"
+  "attribute": "Invisível; abate no ponto fraco cura",
+  "was": [
+   "Invisibility, Healing"
+  ]
  },
  "Evasive Denial": {
-  "attribute": ""
+  "attribute": "Hound foge e desvia de tiros"
+ },
+ "Evasive Recovery": {
+  "attribute": "Armor, Health Regen"
+ },
+ "Evensong Devotion": {
+  "attribute": "Multishot"
  },
  "Event Horizon": {
-  "attribute": ""
+  "attribute": "Buraco negro que prende inimigos"
+ },
+ "Exact Penance": {
+  "attribute": "Chance de recarregar na hora"
  },
  "Exalted Blade": {
-  "attribute": ""
+  "attribute": "Espada de luz em uso"
  },
  "Exalted Ironbride": {
-  "attribute": ""
+  "attribute": "Espada pesada em uso"
  },
  "Exalted Shadow": {
-  "attribute": ""
+  "attribute": "Você controla a sombra"
  },
  "Exalted Solo": {
-  "attribute": "Energy"
+  "attribute": "Guitarra em chamas em uso",
+  "was": [
+   "Energy"
+  ]
+ },
+ "Executioner's Fortune": {
+  "attribute": "Chance de recarregar na hora"
  },
  "Exodia Brave": {
-  "attribute": "Energy Rate",
+  "attribute": "Energy Regen",
   "per_stack": "5",
-  "max_stacks": 3
+  "max_stacks": 3,
+  "was": [
+   "Energy Rate"
+  ]
  },
  "Exodia Contagion": {
-  "attribute": ""
+  "attribute": "Melee no ar lança projétil"
  },
  "Exodia Epidemic": {
-  "attribute": ""
+  "attribute": "Slam suspende os inimigos"
  },
  "Exodia Force": {
-  "attribute": "Weapon Damage"
+  "attribute": "Chance de dano em área",
+  "was": [
+   "Weapon Damage"
+  ]
  },
  "Exodia Hunt": {
-  "attribute": ""
+  "attribute": "Slam puxa os inimigos"
  },
  "Exodia Might": {
   "attribute": "Life Steal"
  },
  "Exodia Triumph": {
-  "attribute": ""
+  "attribute": "Mais Combo Count"
  },
  "Exodia Valor": {
-  "attribute": ""
+  "attribute": "Mais Combo Count em suspensos"
  },
  "Expedite Suffering": {
-  "attribute": ""
+  "attribute": "Slash e Toxin batem de uma vez"
  },
  "Exposing Harpoon": {
   "attribute": "Critical Chance"
  },
+ "Extended Volley": {
+  "attribute": "Magazine Capacity"
+ },
+ "Extinguished Key": {
+  "attribute": "-75% de dano"
+ },
  "Fangs Of Raksh": {
-  "attribute": ""
+  "attribute": "Vários status no alvo, ou resistência"
  },
  "Fass Canticle": {
-  "attribute": "Shields"
+  "attribute": "Shields voltam mais rápido",
+  "was": [
+   "Shields"
+  ]
+ },
+ "Fear Sense": {
+  "attribute": "Damage do companheiro"
+ },
+ "Fearsome Bonanza": {
+  "attribute": "Damage por inimigo com status"
  },
  "Feast": {
-  "attribute": ""
+  "attribute": "Engole inimigos e gasta Energy"
+ },
+ "Feather of Justice": {
+  "attribute": "Ammo Efficiency no ar e ao deslizar"
+ },
+ "Fevered Frenzy": {
+  "attribute": "Multishot",
+  "per_stack": "5%",
+  "max_stacks": 20
  },
  "Final Act": {
   "attribute": "Ability Strength"
  },
  "Final Stand": {
-  "attribute": ""
+  "attribute": "Salto com chuva de dardos"
  },
  "Final Tap": {
   "attribute": "Damage"
  },
  "Final Verse": {
-  "attribute": "Healing, Health"
+  "attribute": "Efeito dos dois últimos versos",
+  "was": [
+   "Healing, Health"
+  ]
+ },
+ "Financial Stress": {
+  "attribute": "Menos vida e Shields; perde Energy"
  },
  "Fire Blast": {
-  "attribute": ""
+  "attribute": "Anel de fogo que tira Armor"
  },
  "Fire Walker": {
-  "attribute": ""
+  "attribute": "Rastro de fogo; mais velocidade"
  },
  "Fireball": {
-  "attribute": ""
+  "attribute": "Bola de fogo"
  },
  "Fireball Frenzy": {
-  "attribute": ""
+  "attribute": "Heat Damage"
  },
  "Fired Up": {
-  "attribute": ""
+  "attribute": "Heat Damage da arma"
+ },
+ "Firewall": {
+  "attribute": "Damage Reduction ao hackear"
  },
  "Firing Line": {
-  "attribute": ""
+  "attribute": "Prende inimigos na sua frente"
+ },
+ "Fleet-footed": {
+  "attribute": "Movement Speed"
+ },
+ "Flux Overdrive": {
+  "attribute": "Status Chance"
  },
  "Forced Perspective": {
-  "attribute": "Invulnerability"
+  "attribute": "Invulnerável ao cruzar o quadro",
+  "was": [
+   "Invulnerability"
+  ]
+ },
+ "Forte": {
+  "attribute": "Melee Damage"
+ },
+ "Fortified Will": {
+  "attribute": "Ability Strength conforme o Armor"
  },
  "Fractalized Reset": {
   "attribute": "Reload Speed"
  },
  "Fractured Blast": {
-  "attribute": "Healing, Health"
+  "attribute": "Alvo ferido solta vida e Energy",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Fracturing Crush": {
-  "attribute": "Casting Speed, Armor"
+  "attribute": "Casting Speed; tira Armor inimiga",
+  "was": [
+   "Casting Speed, Armor"
+  ]
  },
  "Freeze": {
-  "attribute": "Energy"
+  "attribute": "Congela o alvo",
+  "was": [
+   "Energy"
+  ]
  },
  "Freeze Force": {
-  "attribute": ""
+  "attribute": "Cold Damage"
+ },
+ "Frenzy": {
+  "attribute": "Fire Rate, Toxin e munição infinita"
+ },
+ "Fresh Havoc": {
+  "attribute": "Damage",
+  "per_stack": "6",
+  "max_stacks": 2
+ },
+ "Full Moon": {
+  "attribute": "Companheiro mais forte"
  },
  "Furious Javelin": {
   "attribute": "Melee Damage"
  },
+ "Fury": {
+  "attribute": "Weapon Damage"
+ },
  "Fusion Strike": {
-  "attribute": "Energy, Shields"
+  "attribute": "Raio que tira Armor e Shields",
+  "was": [
+   "Energy, Shields"
+  ]
+ },
+ "Gale Force": {
+  "attribute": "Munição infinita"
  },
  "Galvanized Acceleration": {
   "attribute": "Projectile Speed",
@@ -733,62 +1337,161 @@
   "per_stack": "30%",
   "max_stacks": 4
  },
+ "Gas": {
+  "attribute": "Nuvem tóxica fere em volta"
+ },
+ "Gastroparesis": {
+  "attribute": "Gas Damage por inimigo engolido"
+ },
+ "Gathering Momentum": {
+  "attribute": "Movement Speed conforme o combo"
+ },
+ "Geoluminesence": {
+  "attribute": "Health Regen"
+ },
+ "Ghost": {
+  "attribute": "Invisível enquanto não ataca"
+ },
  "Gloom": {
-  "attribute": "Healing, Health"
+  "attribute": "Inimigos lentos; atacar cura",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Glory On High": {
-  "attribute": ""
+  "attribute": "Voa com o canhão de luz"
  },
  "Golden Instinct": {
-  "attribute": ""
+  "attribute": "Aponta medalhões, Ayatan e raros"
  },
  "Gorgon Frenzy": {
   "attribute": "Fire Rate"
  },
+ "Gourmand": {
+  "attribute": "Armor por inimigo engolido"
+ },
  "Grasp Of Lohk": {
-  "attribute": ""
+  "attribute": "Armas roubadas atiram por você"
  },
  "Grave Spirit": {
-  "attribute": "Critical Damage"
+  "attribute": "Critical Damage; escapa da morte",
+  "was": [
+   "Critical Damage"
+  ]
  },
  "Gravemines": {
-  "attribute": ""
+  "attribute": "Minas em volta do Necramech"
  },
  "Gravitic Slash": {
-  "attribute": "Shields, Armor"
+  "attribute": "Tira Armor e Shields dos inimigos",
+  "was": [
+   "Shields, Armor"
+  ]
+ },
+ "Greedy Heal": {
+  "attribute": "Abates curam"
  },
  "Grenade Fan": {
-  "attribute": "Shields"
+  "attribute": "Corta inimigos ou recarrega Shields",
+  "was": [
+   "Shields"
+  ]
  },
  "Growing Power": {
   "attribute": "Ability Strength"
  },
  "Guard Mode": {
-  "attribute": ""
+  "attribute": "Necramech parado: mais fogo e defesa"
+ },
+ "Guardian": {
+  "attribute": "Enche o Shields quando zera"
  },
  "Guardian Break": {
-  "attribute": "Shields"
+  "attribute": "Shields voltam mais rápido",
+  "was": [
+   "Shields"
+  ]
  },
  "Guardian Shell": {
-  "attribute": "Invulnerability, Healing"
+  "attribute": "Escudo que gasta Energy",
+  "was": [
+   "Invulnerability, Healing"
+  ]
+ },
+ "Guardian's Might": {
+  "attribute": "Damage"
+ },
+ "Guardian's Promise": {
+  "attribute": "Heavy Attack Efficiency"
  },
  "Guided Ordnance": {
   "attribute": "Accuracy"
  },
+ "Gun and Blade": {
+  "attribute": "Initial Combo",
+  "per_stack": "1",
+  "max_stacks": 100
+ },
  "Hakchum": {
-  "attribute": ""
+  "attribute": "Salto que esfria e deixa vulnerável"
+ },
+ "Hall Of Malevolence": {
+  "attribute": "Dano das cópias"
  },
  "Hall Of Mirrors": {
-  "attribute": ""
+  "attribute": "Cópias que atiram e distraem"
  },
  "Hallowed Ground": {
-  "attribute": ""
+  "attribute": "Chão que fere e protege de status"
+ },
+ "Hallowed Reckoning": {
+  "attribute": "Armor perto dos alvos"
+ },
+ "Hammer of Retribution": {
+  "attribute": "Attack Speed"
+ },
+ "Hardened Wellspring": {
+  "attribute": "Ability Strength"
+ },
+ "Harmonic Resonance": {
+  "attribute": "Status Duration"
  },
  "Haste Mote": {
   "attribute": "Attack Speed, Movement Speed"
  },
+ "Hata-Satya": {
+  "attribute": "Critical Chance"
+ },
  "Haven": {
-  "attribute": "Shields"
+  "attribute": "Shields aos aliados; fere quem chega",
+  "was": [
+   "Shields"
+  ]
+ },
+ "Haven Foray": {
+  "attribute": "Damage"
+ },
+ "Headcracker": {
+  "attribute": "Fire Rate",
+  "per_stack": "7.5%",
+  "max_stacks": 10
+ },
+ "Health Conversion": {
+  "attribute": "Armor",
+  "per_stack": "450",
+  "max_stacks": 3
+ },
+ "Hearty Nourishment": {
+  "attribute": "Imune a status"
+ },
+ "Heat": {
+  "attribute": "Queimando: perde vida e Armor"
+ },
+ "Heavenly Cloak": {
+  "attribute": "Invisibility"
+ },
+ "Heavy Insight": {
+  "attribute": "Damage, Attack Speed"
  },
  "Hideous Resistance": {
   "attribute": "Status Immunity"
@@ -796,140 +1499,303 @@
  "Hit And Run": {
   "attribute": "Parkour Speed"
  },
+ "Hobbled Key": {
+  "attribute": "-50% de velocidade"
+ },
+ "Hok-Kaal": {
+  "attribute": "Damage do próximo tiro do Amp"
+ },
  "Holster Amp": {
   "attribute": "Weapon Damage"
  },
+ "Hoplite": {
+  "attribute": "Critical Chance conforme o Shields"
+ },
+ "Hoplite Virtue": {
+  "attribute": "Damage"
+ },
  "Howl": {
-  "attribute": ""
+  "attribute": "Uivo que assusta os inimigos"
+ },
+ "Hungering Blades": {
+  "attribute": "Espadas golpeiam duas vezes"
+ },
+ "Hunter Adrenaline": {
+  "attribute": "Dano na vida vira Energy"
  },
  "Hunter Command": {
-  "attribute": ""
+  "attribute": "Companheiro ataca quem sangra"
+ },
+ "Hunter's Mantra": {
+  "attribute": "Punch Through, Accuracy"
  },
  "Hydraulic Crosshairs": {
   "attribute": "Critical Chance"
  },
  "Hysteria": {
-  "attribute": "Healing, Status Immunity"
+  "attribute": "Garras que curam; imune a status",
+  "was": [
+   "Healing, Status Immunity"
+  ]
  },
  "Hysterical Assault": {
   "attribute": "Parkour Velocity"
  },
+ "Iatric Mycelium": {
+  "attribute": "Esporos que curam"
+ },
  "Ice Wave": {
-  "attribute": ""
+  "attribute": "Onda de gelo que fere"
+ },
+ "Icy Avalanche": {
+  "attribute": "Overguard por inimigo atingido"
+ },
+ "Immolated Radiance": {
+  "attribute": "Damage Reduction"
  },
  "Immolation": {
-  "attribute": "Armor, Energy"
+  "attribute": "Reduz o dano; cheia, gasta Energy",
+  "was": [
+   "Armor, Energy"
+  ]
+ },
+ "Impact": {
+  "attribute": "Inimigo cambaleia; em você, nada"
+ },
+ "Impaler's Ferocity": {
+  "attribute": "Damage"
+ },
+ "Incarnon Form": {
+  "attribute": "Arma transformada"
+ },
+ "Incarnon Resilience": {
+  "attribute": "Damage Reduction"
+ },
+ "Inciting Incident": {
+  "attribute": "Punch Through"
  },
  "Infernalis": {
-  "attribute": ""
+  "attribute": "Aura de fogo que fere em volta"
  },
  "Inferno": {
-  "attribute": ""
+  "attribute": "Cometa de fogo que se espalha"
  },
  "Infested Mobility": {
-  "attribute": "Parkour Velocity"
+  "attribute": "Sprint Speed, Parkour Velocity",
+  "was": [
+   "Parkour Velocity"
+  ]
+ },
+ "Infused Shots": {
+  "attribute": "Damage"
+ },
+ "Inner Might": {
+  "attribute": "Poder sem gastar Energy"
+ },
+ "Inspiration": {
+  "attribute": "Energy Regen"
+ },
+ "Inspiring Execution": {
+  "attribute": "Combo Count Chance"
+ },
+ "Instant Reload": {
+  "attribute": "Próxima recarga na hora"
+ },
+ "Intrepid Stand": {
+  "attribute": "Overguard por dardo acertado"
+ },
+ "Invigorated": {
+  "attribute": "Max Health",
+  "per_stack": "5%",
+  "max_stacks": 5
  },
  "Invisibility": {
   "attribute": "Invisibility"
  },
  "Iron Skin": {
-  "attribute": ""
+  "attribute": "Overguard: absorve o dano"
  },
  "Ironclad Charge": {
   "attribute": "Armor"
  },
  "Irradiating Disarm": {
-  "attribute": ""
+  "attribute": "Radiation nos desarmados"
+ },
+ "Irresistible Bombardment": {
+  "attribute": "Fire Rate"
  },
  "Jade Stars": {
-  "attribute": ""
+  "attribute": "Estrelas atacam quem você ataca"
+ },
+ "Jade's Ensemble": {
+  "attribute": "Multishot ou Reload Speed"
  },
  "Jade's Judgment": {
-  "attribute": ""
+  "attribute": "Luz extra fere quem está no poço"
+ },
+ "Jet Stream": {
+  "attribute": "Movement Speed, Projectile Speed"
+ },
+ "Justice": {
+  "attribute": "Armor"
+ },
+ "Kexat's Pounce": {
+  "attribute": "Damage no ar"
+ },
+ "Kill Joy": {
+  "attribute": "Attack Speed",
+  "per_stack": "10%",
+  "max_stacks": 5
  },
  "Kill Switch": {
   "attribute": "Reload Speed"
+ },
+ "Killer's Confidence": {
+  "attribute": "Abates dão Overguard"
  },
  "Killer's Rush": {
   "attribute": "Critical Chance"
  },
  "Kinetic Plating": {
-  "attribute": "Armor, Energy"
+  "attribute": "Reduz dano físico e gera Energy",
+  "was": [
+   "Armor, Energy"
+  ]
  },
  "Kumihimo": {
-  "attribute": ""
+  "attribute": "Fios que dão status em quem toca"
  },
  "Landslide": {
-  "attribute": "Energy"
+  "attribute": "Sequência de socos que explodem",
+  "was": [
+   "Energy"
+  ]
  },
  "Lantern": {
-  "attribute": ""
+  "attribute": "Inimigo vira isca e explode"
  },
  "Larva": {
-  "attribute": ""
+  "attribute": "Casulo que puxa inimigos"
  },
  "Laser Sight": {
   "attribute": "Critical Chance"
  },
+ "Last Gasp": {
+  "attribute": "Mate 3 para levantar o warframe"
+ },
  "Leaded Gas": {
   "attribute": "Gas Damage"
+ },
+ "Lethal Impetus": {
+  "attribute": "Attack Speed",
+  "per_stack": "15%",
+  "max_stacks": 3
+ },
+ "Lethal Lance": {
+  "attribute": "Punch Through"
  },
  "Lethal Levitation": {
   "attribute": "Weapon Damage"
  },
  "Lethal Progeny": {
-  "attribute": "Melee Damage, Shields"
+  "attribute": "Sentients lutam por você",
+  "was": [
+   "Melee Damage, Shields"
+  ]
+ },
+ "Lethal Rearmament": {
+  "attribute": "Reload Speed",
+  "per_stack": "30%",
+  "max_stacks": 3
+ },
+ "Lex Talionis": {
+  "attribute": "Accuracy",
+  "per_stack": "20%",
+  "max_stacks": 4
  },
  "Light Verse": {
-  "attribute": "Healing, Health"
+  "attribute": "Overguard e cura",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Light's Judgment": {
-  "attribute": "Healing"
+  "attribute": "Poço de luz que cura aliados",
+  "was": [
+   "Healing"
+  ]
  },
  "Light's Sanctuary": {
-  "attribute": "Healing"
+  "attribute": "Poço que cura e reduz o dano",
+  "was": [
+   "Healing"
+  ]
+ },
+ "Lightning Dash": {
+  "attribute": "Bola elétrica no caminho"
+ },
+ "Lingering Judgement": {
+  "attribute": "Headshot Damage"
  },
  "Lingering Transmutation": {
-  "attribute": ""
+  "attribute": "Sonda fica parada por perto"
  },
  "Link": {
-  "attribute": ""
+  "attribute": "Dano recebido vai para inimigos"
  },
  "Lohk Canticle": {
   "attribute": "Fire Rate"
  },
+ "Lone Blade": {
+  "attribute": "Follow Through"
+ },
+ "Lone Enforcer": {
+  "attribute": "Multishot sem inimigos perto"
+ },
  "Longbow Sharpshot": {
-  "attribute": ""
+  "attribute": "Damage no próximo tiro"
+ },
+ "Lorak Tauron Strike": {
+  "attribute": "Raio que faz soltar Energy"
  },
  "Loyal Companion": {
   "attribute": "Damage Reduction"
  },
  "Lull": {
-  "attribute": ""
+  "attribute": "Faz os inimigos dormirem"
  },
  "Lycath's Hunt": {
-  "attribute": "Healing, Health"
+  "attribute": "Abates soltam vida e Energy",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Mach Rush": {
-  "attribute": ""
+  "attribute": "Corrida que atropela e dá bateria"
+ },
+ "Magnetic": {
+  "attribute": "Perde Energy; HUD embaralhado"
  },
  "Magnetic Blast": {
-  "attribute": ""
+  "attribute": "Void Blast aplica Magnetize"
  },
  "Magnetic Flare": {
-  "attribute": "Shields"
+  "attribute": "Área que desliga Shields inimigos",
+  "was": [
+   "Shields"
+  ]
  },
  "Magnetize": {
-  "attribute": ""
+  "attribute": "Bolha magnética que puxa tiros"
  },
  "Magus Accelerant": {
-  "attribute": ""
+  "attribute": "Inimigos resistem menos a Heat"
  },
  "Magus Aggress": {
   "attribute": "Critical Damage"
  },
  "Magus Anomaly": {
-  "attribute": ""
+  "attribute": "Puxa inimigos até o warframe"
  },
  "Magus Cadence": {
   "attribute": "Sprint Speed"
@@ -938,150 +1804,263 @@
   "attribute": "Void Sling Radius"
  },
  "Magus Destruct": {
-  "attribute": ""
+  "attribute": "Inimigos resistem menos a Puncture"
  },
  "Magus Drive": {
-  "attribute": "Speed"
+  "attribute": "Velocidade do K-Drive",
+  "was": [
+   "Speed"
+  ]
  },
  "Magus Elevate": {
-  "attribute": "Healing, Health"
+  "attribute": "Cura o warframe",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Magus Firewall": {
   "attribute": "Damage Reduction"
  },
  "Magus Glitch": {
-  "attribute": ""
+  "attribute": "Ignora a Transference Static"
  },
  "Magus Husk": {
   "attribute": "Armor"
  },
  "Magus Lockdown": {
-  "attribute": ""
+  "attribute": "Mina que prende inimigos"
  },
  "Magus Melt": {
-  "attribute": "Damage"
+  "attribute": "Heat Damage do operador",
+  "was": [
+   "Damage"
+  ]
  },
  "Magus Nourish": {
-  "attribute": "Healing, Health"
+  "attribute": "Cura o warframe aos poucos",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Magus Overload": {
-  "attribute": "Healing, Health"
+  "attribute": "Robôs param e soltam descarga",
+  "was": [
+   "Healing, Health"
+  ]
+ },
+ "Magus Phase": {
+  "attribute": "Alvos com Impact ferem em volta"
  },
  "Magus Repair": {
-  "attribute": "Healing, Health"
+  "attribute": "Cura os warframes perto",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Magus Replenish": {
-  "attribute": "Healing, Health"
+  "attribute": "Cura o operador",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Magus Revert": {
-  "attribute": "Energy, Healing"
+  "attribute": "Volta ao ponto inicial e cura",
+  "was": [
+   "Energy, Healing"
+  ]
  },
  "Magus Vigor": {
-  "attribute": "Healing, Health"
+  "attribute": "Health",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Malicious Code": {
-  "attribute": ""
+  "attribute": "Inimigos se encolhem de medo"
  },
  "Mallet": {
-  "attribute": ""
+  "attribute": "Atrai tiros e devolve o dano"
+ },
+ "Marauder's Nerve": {
+  "attribute": "Damage Reduction"
  },
  "Mark Of The Beast": {
   "attribute": "Status"
  },
  "Marked For Death": {
-  "attribute": ""
+  "attribute": "Próximo golpe se espalha em volta"
+ },
+ "Marksman's Gain": {
+  "attribute": "Ammo Efficiency"
+ },
+ "Marrow": {
+  "attribute": "Dano recebido vai para o alvo"
+ },
+ "Martyr Symbiosis": {
+  "attribute": "Companheiro cai para curar você"
  },
  "Mass Vitrify": {
-  "attribute": "Healing, Health"
+  "attribute": "Anel de vidro que prende inimigos",
+  "was": [
+   "Healing, Health"
+  ]
+ },
+ "Master's Flourish": {
+  "attribute": "Health Regen"
  },
  "Master's Summons": {
-  "attribute": "Healing"
+  "attribute": "Cura e chama o companheiro",
+  "was": [
+   "Healing"
+  ]
+ },
+ "Mauler's Magazine": {
+  "attribute": "Critical Damage",
+  "per_stack": "1x",
+  "max_stacks": 2
  },
  "Meathook": {
-  "attribute": "Healing, Health"
+  "attribute": "Segura o alvo e rouba vida",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Mecha Pulse": {
   "attribute": "Armor"
  },
+ "Medi-Ray": {
+  "attribute": "Cura aos poucos"
+ },
  "Melee Afflictions": {
-  "attribute": ""
+  "attribute": "Derrubados ganham mais stacks"
  },
  "Melee Animosity": {
-  "attribute": "Critical Chance"
+  "attribute": "Critical Chance do Heavy Attack",
+  "was": [
+   "Critical Chance"
+  ]
  },
  "Melee Assimilation": {
-  "attribute": "Melee Damage"
+  "attribute": "Melee Damage; pesados dão Shields",
+  "was": [
+   "Melee Damage"
+  ]
  },
  "Melee Careen": {
-  "attribute": "Melee Damage"
+  "attribute": "Melee Damage em congelados",
+  "was": [
+   "Melee Damage"
+  ]
  },
  "Melee Crescendo": {
-  "attribute": ""
+  "attribute": "Initial Combo até o fim da missão"
  },
  "Melee Doughty": {
   "attribute": "Critical Damage, Status Chance"
  },
  "Melee Duplicate": {
-  "attribute": ""
+  "attribute": "Crítico golpeia de novo"
  },
  "Melee Exposure": {
   "attribute": "Corrosive Damage",
   "per_stack": "60%",
-  "max_stacks": 240
+  "max_stacks": 4
  },
  "Melee Fortification": {
   "attribute": "Armor"
  },
  "Melee Influence": {
-  "attribute": ""
+  "attribute": "Status do melee se espalham em volta"
  },
  "Melee Retaliation": {
-  "attribute": "Melee Damage, Shields"
+  "attribute": "Melee Damage",
+  "was": [
+   "Melee Damage, Shields"
+  ]
+ },
+ "Melee Scourge": {
+  "attribute": "Chance de 7 status aleatórios"
  },
  "Melee Vortex": {
-  "attribute": ""
+  "attribute": "Alvo com Magnetic puxa os outros"
  },
  "Mend & Maim": {
-  "attribute": "Shields, Healing"
+  "attribute": "Noite: Shields; dia: Slash em volta",
+  "was": [
+   "Shields, Healing"
+  ]
  },
  "Mercy's Kiss": {
-  "attribute": "Healing, Health"
+  "attribute": "Salto com Toxin; pode soltar orbes",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Merulina": {
-  "attribute": ""
+  "attribute": "Prancha que absorve o dano"
  },
  "Merulina Guardian": {
-  "attribute": "Reload Speed"
+  "attribute": "Reload Speed, Fire Rate",
+  "was": [
+   "Reload Speed"
+  ]
+ },
+ "Mesmer Shield": {
+  "attribute": "Cargas de Mesmer Skin no time"
  },
  "Mesmer Skin": {
-  "attribute": "Energy"
+  "attribute": "Anula golpes e atordoa quem ataca",
+  "was": [
+   "Energy"
+  ]
  },
  "Metamorphic Magazine": {
-  "attribute": ""
+  "attribute": "20 acertos petrificam o alvo"
  },
  "Metamorphosis": {
-  "attribute": "Shields, Armor"
+  "attribute": "Noite: Armor, Shields; dia: Damage",
+  "was": [
+   "Shields, Armor"
+  ]
  },
  "Metronome": {
-  "attribute": "Speed, Multishot"
+  "attribute": "Bônus por agir no ritmo da música",
+  "was": [
+   "Speed, Multishot"
+  ]
  },
  "Miasma": {
-  "attribute": ""
+  "attribute": "Viral nos inimigos em volta"
  },
  "Mind Control": {
-  "attribute": "Status Chance, Damage"
+  "attribute": "Inimigo luta por você",
+  "was": [
+   "Status Chance, Damage"
+  ]
+ },
+ "Mind Haze": {
+  "attribute": "Inimigos demoram a ver você"
  },
  "Minelayer": {
-  "attribute": "Speed, Weapon Damage"
+  "attribute": "Mina que puxa, ou rampa com Damage",
+  "was": [
+   "Speed, Weapon Damage"
+  ]
  },
  "Mischief": {
-  "attribute": "Invisibility"
+  "attribute": "Smeeta some; isca atrai os tiros",
+  "was": [
+   "Invisibility"
+  ]
  },
  "Molecular Prime": {
-  "attribute": "Speed"
+  "attribute": "Alvos levam mais dano e explodem",
+  "was": [
+   "Speed"
+  ]
  },
  "Molt": {
-  "attribute": ""
+  "attribute": "Isca que atrai tiros; você corre mais"
  },
  "Molt Augmented": {
   "attribute": "Ability Strength",
@@ -1089,10 +2068,16 @@
   "max_stacks": 250
  },
  "Molt Efficiency": {
-  "attribute": "Shields, Ability Duration"
+  "attribute": "Ability Duration",
+  "was": [
+   "Shields, Ability Duration"
+  ]
  },
  "Molt Reconstruct": {
-  "attribute": "Healing, Health"
+  "attribute": "Cura ao gastar Energy",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Molt Vigor": {
   "attribute": "Ability Strength"
@@ -1101,66 +2086,133 @@
   "attribute": "Heal Rate"
  },
  "Momentous Bond": {
-  "attribute": ""
+  "attribute": "Dano elemental do companheiro"
+ },
+ "Monkey Luck": {
+  "attribute": "Inimigos soltam mais itens"
+ },
+ "Morale Boost": {
+  "attribute": "Energy Regen com vida cheia"
  },
  "Mortal Conduct": {
-  "attribute": "Damage"
+  "attribute": "Bloqueio reflete o dano",
+  "was": [
+   "Damage"
+  ]
  },
  "Motus Setup": {
-  "attribute": "Status Chance"
+  "attribute": "Critical Chance, Status Chance",
+  "was": [
+   "Status Chance"
+  ]
+ },
+ "Mounting Avalanche": {
+  "attribute": "Initial Combo",
+  "per_stack": "15",
+  "max_stacks": 4
+ },
+ "Mounting Momentum": {
+  "attribute": "Fire Rate",
+  "per_stack": "10%",
+  "max_stacks": 99
+ },
+ "Movement Speed": {
+  "attribute": "Você anda mais rápido"
  },
  "Muzzle Flash": {
-  "attribute": ""
+  "attribute": "Próximo tiro cega em volta"
+ },
+ "Mystic Bond": {
+  "attribute": "Próximo poder sem gastar Energy"
  },
  "Nano-Applicator": {
   "attribute": "Status Chance"
  },
  "Naraemagi": {
-  "attribute": "Shields"
+  "attribute": "Shields; se cheio, Overguard",
+  "was": [
+   "Shields"
+  ]
  },
  "Narrow Barrel": {
   "attribute": "Accuracy"
  },
  "Navigator": {
-  "attribute": ""
+  "attribute": "Você guia o projétil"
  },
  "Necraweb": {
-  "attribute": ""
+  "attribute": "Poça que freia os inimigos"
+ },
+ "Necrophagic Vigor": {
+  "attribute": "Critical Chance, Critical Damage"
+ },
+ "Negate": {
+  "attribute": "Bloqueia um status a cada 5 s"
+ },
+ "Negation Armor": {
+  "attribute": "Escapa da morte e se cura"
  },
  "Neote": {
-  "attribute": ""
+  "attribute": "Estocada de gelo que junta Ice"
  },
  "Netra Invocation": {
   "attribute": "Ability Efficiency",
   "per_stack": "4%",
   "max_stacks": 15
  },
+ "Neurotoxin": {
+  "attribute": "Toxin Damage"
+ },
  "Neutralize": {
-  "attribute": ""
+  "attribute": "Inimigos soltam as armas"
  },
  "Nidri Tauron Strike": {
-  "attribute": ""
+  "attribute": "Vórtice de água que fere"
+ },
+ "Nimble Gunner": {
+  "attribute": "Ammo Efficiency"
  },
  "No Quarter": {
-  "attribute": "Energy"
+  "attribute": "Energy Regen do operador",
+  "was": [
+   "Energy"
+  ]
  },
  "Noctua": {
-  "attribute": ""
+  "attribute": "Tomo de Dante em uso"
  },
  "Noctua Swarm": {
-  "attribute": "Energy"
+  "attribute": "Enxame rouba Energy dos inimigos",
+  "was": [
+   "Energy"
+  ]
+ },
+ "Nocturne": {
+  "attribute": "Invisibility"
  },
  "Nourish": {
-  "attribute": "Healing, Health"
+  "attribute": "Cura, Viral e mais Energy dos orbes",
+  "was": [
+   "Healing, Health"
+  ]
+ },
+ "Nourished Strike": {
+  "attribute": "Viral Damage"
  },
  "Null Audit": {
-  "attribute": ""
+  "attribute": "Hound copia a aura do Eximus"
  },
  "Null Star": {
-  "attribute": "Damage Reduction, Healing"
+  "attribute": "Partículas que reduzem o dano",
+  "was": [
+   "Damage Reduction, Healing"
+  ]
  },
  "Nurinarim": {
-  "attribute": "Armor, Shields"
+  "attribute": "Dança de gelo que fere em volta",
+  "was": [
+   "Armor, Shields"
+  ]
  },
  "Odomedic": {
   "attribute": "Health",
@@ -1168,99 +2220,180 @@
   "max_stacks": 3
  },
  "Omamori": {
-  "attribute": "Healing, Invulnerability"
+  "attribute": "Amuletos: golpe pode virar cura",
+  "was": [
+   "Healing, Invulnerability"
+  ]
  },
  "Omikuji": {
-  "attribute": ""
+  "attribute": "Desafio que dá um Decree"
  },
  "Opening Slam": {
-  "attribute": ""
+  "attribute": "Combo em dobro"
+ },
+ "Opera": {
+  "attribute": "Multishot"
  },
  "Ophanim Eyes": {
-  "attribute": "Shields, Armor"
+  "attribute": "Olhar que freia e tira Armor",
+  "was": [
+   "Shields, Armor"
+  ]
  },
  "Ophidian Bite": {
-  "attribute": "Healing"
+  "attribute": "Bote que cura",
+  "was": [
+   "Healing"
+  ]
  },
  "Overdrive": {
-  "attribute": "Critical Chance"
+  "attribute": "Alvos levam mais Critical Chance",
+  "was": [
+   "Critical Chance"
+  ]
+ },
+ "Overpressured Rounds": {
+  "attribute": "Buckshot chega mais longe"
+ },
+ "Overwhelming Attrition": {
+  "attribute": "Damage",
+  "per_stack": "400%",
+  "max_stacks": 3
  },
  "Overwhelming Power": {
   "attribute": "Ability Strength"
  },
  "Pacify & Provoke": {
-  "attribute": "Damage Reduction, Ability Strength"
+  "attribute": "Reduz dano ou dá Ability Strength",
+  "was": [
+   "Damage Reduction, Ability Strength"
+  ]
  },
  "Pacifying Bolts": {
-  "attribute": ""
+  "attribute": "Raios extras confundem inimigos"
  },
  "Pain Points": {
   "attribute": "Weak Point Damage",
   "per_stack": "60%",
   "max_stacks": 10
  },
+ "Paragon Essence": {
+  "attribute": "Fire Rate",
+  "per_stack": "5%",
+  "max_stacks": 6
+ },
  "Paralysis": {
-  "attribute": "Melee Damage"
+  "attribute": "Inimigos lentos; mais dano melee",
+  "was": [
+   "Melee Damage"
+  ]
  },
  "Paralytic Spores": {
-  "attribute": ""
+  "attribute": "Inimigos lentos e abertos a finisher"
  },
  "Parasitic Armor": {
-  "attribute": "Shields, Armor"
+  "attribute": "Troca Shields por Armor",
+  "was": [
+   "Shields, Armor"
+  ]
  },
  "Parasitic Link": {
   "attribute": "Ability Strength, Weapon Damage"
  },
+ "Parasitic Vitality": {
+  "attribute": "Max Health"
+ },
  "Path Of Statues": {
-  "attribute": ""
+  "attribute": "Rastro que petrifica"
  },
  "Pax Bolt": {
   "attribute": "Ability Efficiency, Ability Strength"
  },
  "Pax Charge": {
-  "attribute": ""
+  "attribute": "Bateria da kitgun recarrega antes"
  },
  "Pax Seeker": {
-  "attribute": ""
+  "attribute": "Headshot solta projéteis guiados"
  },
  "Pax Soar": {
-  "attribute": ""
+  "attribute": "Accuracy no ar, menos recuo"
+ },
+ "Peaceful Provocation": {
+  "attribute": "Ability Strength"
  },
  "Peacemaker": {
-  "attribute": ""
+  "attribute": "Pistolas Regulator em uso"
  },
  "Peculiar Growth": {
-  "attribute": ""
+  "attribute": "Parte atingida do inimigo incha"
  },
  "Penance": {
-  "attribute": "Shields, Reload Speed"
+  "attribute": "Reload Speed, Fire Rate; ferir cura",
+  "was": [
+   "Shields, Reload Speed"
+  ]
+ },
+ "Persistent Attrition": {
+  "attribute": "Alvo leva mais dano a cada tiro"
  },
  "Perspicacity": {
-  "attribute": ""
+  "attribute": "Próximo hack sai sozinho"
  },
  "Petrify": {
-  "attribute": "Healing"
+  "attribute": "Petrifica; alvo leva mais dano",
+  "was": [
+   "Healing"
+  ]
+ },
+ "Phoenix Renewal": {
+  "attribute": "Evita a morte uma vez"
+ },
+ "Photon Repeater": {
+  "attribute": "Próximo poder sem gastar Energy"
  },
  "Photon Strike": {
-  "attribute": ""
+  "attribute": "Laser do céu na mira"
+ },
+ "Piercing Stature": {
+  "attribute": "Status Chance",
+  "per_stack": "20%",
+  "max_stacks": 5
  },
  "Pillage": {
-  "attribute": "Shields, Armor"
+  "attribute": "Rouba Shields e Armor; limpa status",
+  "was": [
+   "Shields, Armor"
+  ]
  },
  "Plan B": {
   "attribute": "Secondary Weapon Fire Rate"
  },
  "Plein Air": {
-  "attribute": ""
+  "attribute": "Balões que prendem inimigos"
  },
  "Plunder": {
-  "attribute": "Armor, Damage"
+  "attribute": "Rouba Armor; mais Corrosive",
+  "was": [
+   "Armor, Damage"
+  ]
  },
  "Poise": {
-  "attribute": ""
+  "attribute": "Imune a queda, tropeço e lentidão"
+ },
+ "Poison Parasite": {
+  "attribute": "Health Regen"
  },
  "Polarize": {
-  "attribute": "Energy, Shields"
+  "attribute": "Tira Armor inimiga; devolve Shields",
+  "was": [
+   "Energy, Shields"
+  ]
+ },
+ "Power Drain": {
+  "attribute": "Ability Strength no próximo poder"
+ },
+ "Power Spike": {
+  "attribute": "Combo cai aos poucos, não some"
  },
  "Power Transfer": {
   "attribute": "Critical Damage, Casting Speed"
@@ -1268,14 +2401,28 @@
  "Precision Strike": {
   "attribute": "Reload Speed"
  },
+ "Precision's Payoff": {
+  "attribute": "Damage",
+  "per_stack": "20",
+  "max_stacks": 3
+ },
+ "Predator's Lurk": {
+  "attribute": "Invisibility"
+ },
  "Preserving Shell": {
-  "attribute": ""
+  "attribute": "Damage Reduction que vai caindo"
  },
  "Pressurized Magazine": {
   "attribute": "Fire Rate"
  },
+ "Primal Forces": {
+  "attribute": "Dano elemental"
+ },
  "Primal Fury": {
-  "attribute": ""
+  "attribute": "Bastão de ferro em uso"
+ },
+ "Primal Rage": {
+  "attribute": "Critical Chance"
  },
  "Primary Blight": {
   "attribute": "Critical Damage",
@@ -1283,15 +2430,21 @@
   "max_stacks": 40
  },
  "Primary Bulwark": {
-  "attribute": "Armor"
+  "attribute": "Damage conforme o Armor",
+  "was": [
+   "Armor"
+  ]
  },
  "Primary Compression": {
-  "attribute": ""
+  "attribute": "Damage; explosão menor ao mirar"
  },
  "Primary Crux": {
   "attribute": "Status Chance",
   "per_stack": "30%",
   "max_stacks": 10
+ },
+ "Primary Darkshot": {
+  "attribute": "Critical Chance"
  },
  "Primary Deadhead": {
   "attribute": "Damage",
@@ -1299,7 +2452,7 @@
   "max_stacks": 3
  },
  "Primary Debilitate": {
-  "attribute": ""
+  "attribute": "Status combinado aplica mais um"
  },
  "Primary Dexterity": {
   "attribute": "Damage",
@@ -1322,97 +2475,202 @@
   "max_stacks": 12
  },
  "Primary Obstruct": {
-  "attribute": ""
+  "attribute": "Trava armas inimigas em volta"
  },
  "Primary Overcharge": {
-  "attribute": "Energy, Multishot"
+  "attribute": "Multishot conforme a Energy",
+  "was": [
+   "Energy, Multishot"
+  ]
  },
  "Primary Plated Round": {
   "attribute": "Damage"
  },
  "Prism": {
-  "attribute": "Energy"
+  "attribute": "Prisma que atira lasers e cega",
+  "was": [
+   "Energy"
+  ]
  },
  "Prismatic Gem": {
-  "attribute": "Weapon Damage, Status Chance"
+  "attribute": "Status Chance, Status Duration",
+  "was": [
+   "Weapon Damage, Status Chance"
+  ]
  },
  "Prize Kill": {
-  "attribute": "Shields"
+  "attribute": "Shields voltam na hora",
+  "was": [
+   "Shields"
+  ]
+ },
+ "Proficient Fighter": {
+  "attribute": "Ability Efficiency"
+ },
+ "Prolific Perforation": {
+  "attribute": "Critical Chance",
+  "per_stack": "10%",
+  "max_stacks": 8
  },
  "Protect": {
-  "attribute": "Shields"
+  "attribute": "Shields seus e do companheiro",
+  "was": [
+   "Shields"
+  ]
  },
  "Protective Sling": {
-  "attribute": "Healing, Energy"
+  "attribute": "Imune a dano e cura",
+  "was": [
+   "Healing, Energy"
+  ]
+ },
+ "Proton Jet": {
+  "attribute": "Status Chance, Critical Chance"
+ },
+ "Proton Pulse": {
+  "attribute": "Bullet Jump"
  },
  "Proton Snap": {
-  "attribute": "Status Chance"
+  "attribute": "Toxin Damage, Status Chance",
+  "was": [
+   "Status Chance"
+  ]
  },
  "Prowl": {
-  "attribute": "Invisibility"
+  "attribute": "Invisível; rouba itens dos inimigos",
+  "was": [
+   "Invisibility"
+  ]
  },
  "Psychic Bolts": {
-  "attribute": ""
+  "attribute": "Raios que tiram a defesa dos alvos"
  },
  "Pull": {
-  "attribute": ""
+  "attribute": "Puxa os inimigos até você"
  },
  "Pulverize": {
-  "attribute": "Healing"
+  "attribute": "Vira bola: rola e se cura",
+  "was": [
+   "Healing"
+  ]
+ },
+ "Puncture": {
+  "attribute": "Você causa menos dano"
+ },
+ "Purity": {
+  "attribute": "Max Health"
  },
  "Pyrotechnics": {
-  "attribute": ""
+  "attribute": "Pilares de fogo nos alvos"
  },
  "Quiver": {
-  "attribute": ""
+  "attribute": "Flechas: Cloak, Dashwire, Noise, Sleep"
  },
  "Radial Blind": {
-  "attribute": ""
+  "attribute": "Cega os inimigos em volta"
  },
  "Radial Disarm": {
-  "attribute": "Energy"
+  "attribute": "Desarma os inimigos em volta",
+  "was": [
+   "Energy"
+  ]
  },
  "Radial Howl": {
-  "attribute": ""
+  "attribute": "Uivo que atordoa em volta"
  },
  "Radial Javelin": {
-  "attribute": ""
+  "attribute": "Dardos com Slash em volta"
+ },
+ "Radiation": {
+  "attribute": "Você e aliados podem se ferir"
+ },
+ "Raging Drift": {
+  "attribute": "Attack Speed ao deslizar"
+ },
+ "Rain Of Arrows": {
+  "attribute": "Flechas extras ao causar dano"
+ },
+ "Rain of Vitality": {
+  "attribute": "Armor ao pegar orbe de vida"
  },
  "Rakhali's Cavalry": {
-  "attribute": ""
+  "attribute": "Cavalos que tiram as defesas"
+ },
+ "Rakhali's Charge": {
+  "attribute": "Max Health, Life Steal"
  },
  "Rally Point": {
   "attribute": "Energy, Shields"
  },
+ "Range": {
+  "attribute": "Golpes alcançam mais longe"
+ },
+ "Rapid Conclusion": {
+  "attribute": "Parkour Velocity",
+  "per_stack": "2.5%",
+  "max_stacks": 16
+ },
+ "Raptor's Chase": {
+  "attribute": "Movement Speed ao mirar"
+ },
  "Ravenous": {
-  "attribute": ""
+  "attribute": "Health Regen; larvas atacam em volta"
  },
  "Razor Gyre": {
-  "attribute": "Energy, Healing"
+  "attribute": "Giro que cura a cada alvo",
+  "was": [
+   "Energy, Healing"
+  ]
  },
  "Razor Mortar": {
-  "attribute": "Electricity Damage"
+  "attribute": "Electricity, Fire Rate dos Sentients",
+  "was": [
+   "Electricity Damage"
+  ]
  },
  "Razorwing": {
-  "attribute": "Damage"
+  "attribute": "Fada voadora com razorflies",
+  "was": [
+   "Damage"
+  ]
  },
  "Razorwing Blitz": {
   "attribute": "Speed, Fire Rate"
  },
+ "Ready Retaliation": {
+  "attribute": "Reload Speed"
+ },
  "Reap": {
-  "attribute": ""
+  "attribute": "Sombra solta ferindo inimigos"
+ },
+ "Reaper's Plenty": {
+  "attribute": "Ammo Efficiency"
  },
  "Reave": {
-  "attribute": "Energy, Shields"
+  "attribute": "Atravessa e rouba vida e Shields",
+  "was": [
+   "Energy, Shields"
+  ]
+ },
+ "Reaver's Rapture": {
+  "attribute": "Damage",
+  "per_stack": "20%",
+  "max_stacks": 5
  },
  "Rebuild Shields": {
   "attribute": "Shields"
  },
  "Reckoning": {
-  "attribute": "Armor, Healing"
+  "attribute": "Armor por inimigo atingido",
+  "was": [
+   "Armor, Healing"
+  ]
  },
  "Recompense": {
-  "attribute": "Healing, Health"
+  "attribute": "Adagas: acertar cura, errar fere",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Recover": {
   "attribute": "Heal Rate"
@@ -1420,29 +2678,59 @@
  "Recuperate": {
   "attribute": "Heal Rate"
  },
+ "Red Right Hand": {
+  "attribute": "Critical Damage no primeiro golpe"
+ },
  "Redline": {
   "attribute": "Fire Rate, Attack Speed"
+ },
+ "Reflect": {
+  "attribute": "Devolve dano ao inimigo"
  },
  "Reflex Draw": {
   "attribute": "Accuracy"
  },
  "Regenerative Molt": {
-  "attribute": "Healing, Health"
+  "attribute": "Health Regen",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Regurgitate": {
-  "attribute": "Damage, Healing"
+  "attribute": "Cospe inimigo como projétil",
+  "was": [
+   "Damage, Healing"
+  ]
+ },
+ "Reified Bane": {
+  "attribute": "Damage"
+ },
+ "Reinforced Bond": {
+  "attribute": "Fire Rate"
  },
  "Reinforced Return": {
   "attribute": "Invulnerability"
+ },
+ "Reinforced Shields": {
+  "attribute": "Bloqueia o próximo golpe"
  },
  "Relentless Assault": {
   "attribute": "Energy Rate"
  },
  "Remedium": {
-  "attribute": "Healing"
+  "attribute": "Cura você e os demônios",
+  "was": [
+   "Healing"
+  ]
+ },
+ "Rend": {
+  "attribute": "Morto pode soltar vida e Energy"
  },
  "Renewal": {
   "attribute": "Armor, Healing"
+ },
+ "Renewed Horror": {
+  "attribute": "Campo de dano dura o dobro"
  },
  "Repeater Clip": {
   "attribute": "Fire Rate"
@@ -1451,84 +2739,172 @@
   "attribute": "Healing, Speed"
  },
  "Reservoirs": {
-  "attribute": "Attack Speed, Healing"
+  "attribute": "Motes: vida, velocidade ou choque",
+  "was": [
+   "Attack Speed, Healing"
+  ]
  },
  "Residual Boils": {
-  "attribute": ""
+  "attribute": "Colmeias de Heat que explodem"
  },
  "Residual Malodor": {
-  "attribute": ""
+  "attribute": "Névoa de Cold no chão"
  },
  "Residual Shock": {
-  "attribute": ""
+  "attribute": "Estaca de Electricity no chão"
  },
  "Residual Viremia": {
-  "attribute": ""
+  "attribute": "Poça de Toxin no chão"
+ },
+ "Resonant Restore": {
+  "attribute": "Magazine Capacity",
+  "per_stack": "5",
+  "max_stacks": 7
  },
  "Resonator": {
-  "attribute": ""
+  "attribute": "Bola que atrai os inimigos"
  },
  "Rest & Rage": {
-  "attribute": ""
+  "attribute": "Alvos dormem ou levam mais dano"
  },
  "Resupply": {
-  "attribute": ""
+  "attribute": "Munição com dano elemental"
+ },
+ "Resurgence Burden": {
+  "attribute": "Menos vida e Shields; perde Energy"
  },
  "Rhino Charge": {
-  "attribute": ""
+  "attribute": "Investida que atropela"
  },
  "Rhino Stomp": {
-  "attribute": ""
+  "attribute": "Inimigos suspensos no ar"
+ },
+ "Rhythm Guard": {
+  "attribute": "Overguard por poder no ritmo"
+ },
+ "Riddled Target": {
+  "attribute": "Multishot",
+  "per_stack": "25%",
+  "max_stacks": 4
+ },
+ "Rift Haven": {
+  "attribute": "Cura dentro do Rift"
  },
  "Rift Surge": {
-  "attribute": "Energy"
+  "attribute": "Inimigos no Rift explodem ao morrer",
+  "was": [
+   "Energy"
+  ]
+ },
+ "Rift Torrent": {
+  "attribute": "Damage dentro do Rift"
+ },
+ "Righteous Negation": {
+  "attribute": "Bloqueia os próximos golpes"
  },
  "Rip Line": {
-  "attribute": ""
+  "attribute": "Gancho que puxa você ao alvo"
+ },
+ "Ripper Rounds": {
+  "attribute": "Punch Through"
  },
  "Ripper's Wail": {
-  "attribute": "Invulnerability, Healing"
+  "attribute": "Invulnerável, cura; Heat nas armas",
+  "was": [
+   "Invulnerability, Healing"
+  ]
  },
  "Riptide": {
-  "attribute": ""
+  "attribute": "Redemoinho que puxa e explode"
  },
  "Ris Invocation": {
   "attribute": "Ability Duration",
   "per_stack": "4%",
   "max_stacks": 15
  },
+ "Rising Agony": {
+  "attribute": "Critical Damage"
+ },
+ "Rising Vendetta": {
+  "attribute": "Status Chance nos próximos golpes"
+ },
  "Roar": {
   "attribute": "Damage"
+ },
+ "Rogue Readiness": {
+  "attribute": "Chance de recarregar na hora"
  },
  "Rolling Guard": {
   "attribute": "Invulnerability"
  },
+ "Ronin's Rush": {
+  "attribute": "Attack Speed"
+ },
  "Rotorswell": {
-  "attribute": ""
+  "attribute": "Críticos soltam descarga elétrica"
+ },
+ "Royal Wrath": {
+  "attribute": "Critical Chance"
  },
  "Rumblers": {
-  "attribute": "Healing"
+  "attribute": "Dois golens lutam por você",
+  "was": [
+   "Healing"
+  ]
  },
  "Runtime": {
   "attribute": "Sprint Speed"
  },
+ "Ruptured Plentitude": {
+  "attribute": "Ammo Efficiency"
+ },
+ "Safeguard": {
+  "attribute": "Anel de Nezha protege você"
+ },
  "Safeguard Switch": {
   "attribute": "Invulnerability"
  },
+ "Sage's Resolve": {
+  "attribute": "Multishot"
+ },
+ "Sanctuary": {
+  "attribute": "Escudo ao reviver aliado"
+ },
  "Sandstorm": {
-  "attribute": "Healing"
+  "attribute": "Vira tempestade e se cura",
+  "was": [
+   "Healing"
+  ]
+ },
+ "Sangodae": {
+  "attribute": "Cold Damage nas armas"
  },
  "Scarab Shell": {
-  "attribute": "Armor, Healing"
+  "attribute": "Armor; protege de status",
+  "was": [
+   "Armor, Healing"
+  ]
  },
  "Scarab Swarm": {
-  "attribute": "Healing, Health"
+  "attribute": "Enxame que fere e cura aliados",
+  "was": [
+   "Healing, Health"
+  ]
+ },
+ "Scorn": {
+  "attribute": "Armor"
  },
  "Sea Snares": {
-  "attribute": "Damage"
+  "attribute": "Bolhas prendem; alvo leva mais dano",
+  "was": [
+   "Damage"
+  ]
  },
  "Secondary Cryogenic": {
-  "attribute": ""
+  "attribute": "Puncture espalha Cold em volta"
+ },
+ "Secondary Dauntless": {
+  "attribute": "Gasta Overguard por Damage"
  },
  "Secondary Deadhead": {
   "attribute": "Damage",
@@ -1541,16 +2917,16 @@
   "max_stacks": 6
  },
  "Secondary Encumber": {
-  "attribute": ""
+  "attribute": "Chance de um segundo status"
  },
  "Secondary Enervate": {
   "attribute": "Critical Chance"
  },
  "Secondary Fortifier": {
-  "attribute": ""
+  "attribute": "Overguard; mais dano em Overguard"
  },
  "Secondary Irradiate": {
-  "attribute": ""
+  "attribute": "Dano em área em quem tem Radiation"
  },
  "Secondary Kinship": {
   "attribute": "Critical Chance"
@@ -1564,67 +2940,123 @@
   "attribute": "Critical Chance, Critical Damage"
  },
  "Secondary Shiver": {
-  "attribute": ""
+  "attribute": "Mais dano por stack de Cold"
  },
  "Secondary Surge": {
-  "attribute": "Energy"
+  "attribute": "Damage no próximo tiro",
+  "was": [
+   "Energy"
+  ]
+ },
+ "Secondary Targe": {
+  "attribute": "Abates no ponto fraco dão Shields"
  },
  "Secondary Wind": {
   "attribute": "Reload Speed"
  },
  "Security Override": {
-  "attribute": ""
+  "attribute": "Hack sozinho; controla robôs"
  },
  "Seek": {
-  "attribute": "Damage"
+  "attribute": "Vê pela parede; Punch Through",
+  "was": [
+   "Damage"
+  ]
  },
  "Seeking Shuriken": {
-  "attribute": "Armor"
+  "attribute": "Tira Armor dos inimigos",
+  "was": [
+   "Armor"
+  ]
  },
  "Seeking Talons": {
-  "attribute": ""
+  "attribute": "Garras nos alvos; mais Slash"
+ },
+ "Seismic Bond": {
+  "attribute": "Onda nos golpes do companheiro"
+ },
+ "Seismic Impact": {
+  "attribute": "Ondas nos próximos slams"
  },
  "Self Portrait": {
-  "attribute": ""
+  "attribute": "Boneco de tinta absorve o dano"
+ },
+ "Sentient Surge": {
+  "attribute": "Status Chance, Critical Chance"
  },
  "Sentient Wrath": {
-  "attribute": "Damage"
+  "attribute": "Ergue inimigos; levam mais dano",
+  "was": [
+   "Damage"
+  ]
+ },
+ "Sequence": {
+  "attribute": "Max Shields"
+ },
+ "Sequential Skullbuster": {
+  "attribute": "Headshot Damage",
+  "per_stack": "30%",
+  "max_stacks": 4
  },
  "Serene Storm": {
-  "attribute": ""
+  "attribute": "Punhos do vento em uso"
+ },
+ "Shadow Haze": {
+  "attribute": "Critical Chance nos marcados"
  },
  "Shadowgraph": {
-  "attribute": ""
+  "attribute": "Desenhos que viram ferramentas"
  },
  "Shadows Of The Dead": {
-  "attribute": ""
+  "attribute": "Mortos lutam por você"
  },
  "Sharpened Bullets": {
   "attribute": "Critical Damage"
  },
  "Shatter Shield": {
-  "attribute": "Energy"
+  "attribute": "Reduz e reflete os tiros",
+  "was": [
+   "Energy"
+  ]
  },
  "Shattered Lash": {
-  "attribute": ""
+  "attribute": "Golpe de vidro à frente"
+ },
+ "Shelter": {
+  "attribute": "Escudo ao reviver aliado"
  },
  "Shield Charger": {
   "attribute": "Shields"
  },
  "Shield Maiden": {
-  "attribute": "Shields"
+  "attribute": "Escudo à frente que reflete dano",
+  "was": [
+   "Shields"
+  ]
+ },
+ "Shield Of Shadows": {
+  "attribute": "Sombras levam o dano por você"
+ },
+ "Shieldmaiden's Rush": {
+  "attribute": "Combo Count Chance ao bloquear"
  },
  "Shock": {
-  "attribute": ""
+  "attribute": "Raio que atordoa e salta"
  },
  "Shock Mote": {
-  "attribute": ""
+  "attribute": "Choque nos inimigos perto"
  },
  "Shock Trooper": {
-  "attribute": ""
+  "attribute": "Electricity Damage"
+ },
+ "Shocking Speed": {
+  "attribute": "Correr dá choque em volta"
  },
  "Shooting Gallery": {
-  "attribute": ""
+  "attribute": "Damage; trava armas inimigas"
+ },
+ "Shotgun Chipflip": {
+  "attribute": "Critical Chance ou Critical Damage"
  },
  "Shotgun Vendetta": {
   "attribute": "Multishot"
@@ -1636,91 +3068,158 @@
   "attribute": "Invisibility, Speed"
  },
  "Shuriken": {
-  "attribute": ""
+  "attribute": "Estrela com Slash"
  },
  "Sickening Pulse": {
-  "attribute": ""
+  "attribute": "Mais stacks nos status dos inimigos"
  },
  "Signal Flare": {
-  "attribute": ""
+  "attribute": "Cegos aparecem no minimapa"
  },
  "Silence": {
-  "attribute": ""
+  "attribute": "Inimigos surdos e sem poderes"
  },
  "Silken Stride": {
-  "attribute": "Status Immunity, Healing"
+  "attribute": "Imune a status; mais vida e Toxin",
+  "was": [
+   "Status Immunity, Healing"
+  ]
  },
  "Skull Shots": {
-  "attribute": ""
+  "attribute": "Munição infinita"
+ },
+ "Slam Capacitor": {
+  "attribute": "Slam Damage",
+  "per_stack": "250%",
+  "max_stacks": 5
+ },
+ "Slash": {
+  "attribute": "Sangrando: perde vida aos poucos"
  },
  "Slash Dash": {
-  "attribute": ""
+  "attribute": "Corre cortando os inimigos"
+ },
+ "Slayer's Nerve": {
+  "attribute": "Accuracy",
+  "per_stack": "6%",
+  "max_stacks": 10
  },
  "Sleight Of Hand": {
-  "attribute": ""
+  "attribute": "Joia que cega ou explode"
  },
  "Sling Strength": {
   "attribute": "Ability Strength"
  },
+ "Sling Stun": {
+  "attribute": "Próximo Void Sling mais largo"
+ },
+ "Sly Alchemy": {
+  "attribute": "Orbes rendem 4x mais"
+ },
  "Sly Devolution": {
-  "attribute": ""
+  "attribute": "Inimigos erram mais"
  },
  "Smite": {
-  "attribute": "Energy"
+  "attribute": "Tira as defesas do alvo",
+  "was": [
+   "Energy"
+  ]
  },
  "Smite Infusion": {
-  "attribute": ""
+  "attribute": "Radiation Damage"
  },
  "Smoke Screen": {
   "attribute": "Invisibility"
  },
+ "Smoke Shadow": {
+  "attribute": "Invisível, com Critical Chance"
+ },
  "Snow Globe": {
-  "attribute": "Invulnerability"
+  "attribute": "Globo que bloqueia tiros",
+  "was": [
+   "Invulnerability"
+  ]
+ },
+ "Soaring Strike": {
+  "attribute": "Fire Rate no ar"
  },
  "Soft Hands": {
   "attribute": "Accuracy"
  },
  "Sol Gate": {
-  "attribute": "Energy"
+  "attribute": "Raio de sol contínuo",
+  "was": [
+   "Energy"
+  ]
  },
  "Sonar": {
-  "attribute": ""
+  "attribute": "Mostra pontos fracos nos inimigos"
  },
  "Sonic Boom": {
-  "attribute": "Armor"
+  "attribute": "Empurra e tira Armor",
+  "was": [
+   "Armor"
+  ]
  },
  "Sonic Siphon": {
   "attribute": "Armor"
  },
  "Soul Punch": {
-  "attribute": ""
+  "attribute": "Soco que atravessa e marca o alvo"
  },
  "Sound Quake": {
-  "attribute": "Energy"
+  "attribute": "Tremor contínuo em volta",
+  "was": [
+   "Energy"
+  ]
  },
  "Sow": {
-  "attribute": "Healing, Health"
+  "attribute": "Semente que drena os alvos",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Spare Parts": {
-  "attribute": ""
+  "attribute": "Alvo marcado solta mais itens"
  },
  "Spectral Blades": {
-  "attribute": ""
+  "attribute": "Espadas atacam junto com você"
+ },
+ "Spectral Pages": {
+  "attribute": "Ability Strength e Duration"
  },
  "Spectral Scream": {
-  "attribute": ""
+  "attribute": "Sopro do elemento escolhido"
+ },
+ "Spectral Serration": {
+  "attribute": "Damage enquanto invisível"
+ },
+ "Spectral Spirit": {
+  "attribute": "Forma espectral: não morre"
  },
  "Spectrorage": {
-  "attribute": ""
+  "attribute": "Espelhos que prendem inimigos"
  },
  "Speed": {
-  "attribute": "Speed"
+  "attribute": "Movement Speed, Reload Speed",
+  "was": [
+   "Speed"
+  ]
+ },
+ "Speeding Bullet": {
+  "attribute": "Projectile Speed"
  },
  "Spellbind": {
   "attribute": "Status Immunity"
  },
+ "Spellbound Harvest": {
+  "attribute": "Alcance do próximo Spellbind"
+ },
  "Splinter Storm": {
-  "attribute": "Armor, Damage Reduction"
+  "attribute": "Damage Reduction; alvo leva mais dano",
+  "was": [
+   "Armor, Damage Reduction"
+  ]
  },
  "Split Flights": {
   "attribute": "Multishot",
@@ -1728,10 +3227,10 @@
   "max_stacks": 4
  },
  "Spores": {
-  "attribute": ""
+  "attribute": "Esporos com Corrosive se espalham"
  },
  "Sporespring": {
-  "attribute": ""
+  "attribute": "Cogumelo que quica explodindo"
  },
  "Spring-Loaded Blade": {
   "attribute": "Range",
@@ -1742,112 +3241,254 @@
   "attribute": "Fire Rate"
  },
  "Squad Regen": {
-  "attribute": ""
+  "attribute": "Health Regen do time"
+ },
+ "Stable Stance": {
+  "attribute": "Resiste a quedas"
+ },
+ "Stalk": {
+  "attribute": "Você e o kubrow invisíveis"
+ },
+ "Stalker's Resentment": {
+  "attribute": "Damage, Fire Rate"
+ },
+ "Stalwart Oak": {
+  "attribute": "Combo Count Chance ao bloquear"
+ },
+ "Stand United": {
+  "attribute": "Armor"
  },
  "Stasis": {
-  "attribute": ""
+  "attribute": "Para inimigos e tiros no Rift"
  },
  "Stasis Field": {
-  "attribute": ""
+  "attribute": "Tiros inimigos lentos e fracos"
+ },
+ "Status Chance": {
+  "attribute": "Mais chance de status"
+ },
+ "Steadfast Grit": {
+  "attribute": "Critical Damage"
  },
  "Stinkbrain": {
-  "attribute": ""
+  "attribute": "Cogumelo com Viral; faz dormir"
+ },
+ "Storm Caller": {
+  "attribute": "Electricity Damage por bala"
  },
  "Storm Of Ukko": {
-  "attribute": ""
+  "attribute": "Chuva de adagas na área"
  },
  "Storm Shroud": {
-  "attribute": ""
+  "attribute": "Campo elétrico que fere quem bate"
+ },
+ "Stormburst": {
+  "attribute": "Multishot",
+  "per_stack": "0.4",
+  "max_stacks": 3
+ },
+ "Stormpath": {
+  "attribute": "Tornado do Boltace recarregando"
  },
  "Strain Consume": {
-  "attribute": "Healing, Health"
+  "attribute": "Max Health, Health Regen",
+  "was": [
+   "Healing, Health"
+  ]
+ },
+ "Strain Fever": {
+  "attribute": "Damage do companheiro"
+ },
+ "Strain Infection": {
+  "attribute": "Critical Damage por cisto"
  },
  "Strangledome": {
-  "attribute": ""
+  "attribute": "Redoma que prende inimigos"
+ },
+ "Striking Succession": {
+  "attribute": "Damage",
+  "per_stack": "15",
+  "max_stacks": 4
  },
  "Sudden Justice": {
   "attribute": "Fire Rate"
  },
+ "Sunshower": {
+  "attribute": "Finisher Damage"
+ },
+ "Surging Blades": {
+  "attribute": "Dano das Aquablades"
+ },
+ "Surging Dash": {
+  "attribute": "Onda ao usar o Void Sling"
+ },
  "Survival Instinct": {
-  "attribute": ""
+  "attribute": "Inimigos perdem você de vista"
+ },
+ "Swift Deliverance": {
+  "attribute": "Projectile Speed"
+ },
+ "Swift Punishment": {
+  "attribute": "Direct Damage por status no alvo"
+ },
+ "Swift Sawblades": {
+  "attribute": "Fire Rate"
  },
  "Switch Teleport": {
-  "attribute": ""
+  "attribute": "Troca de lugar com o alvo"
+ },
+ "Swooping Lunge": {
+  "attribute": "Melee Damage",
+  "per_stack": "50%",
+  "max_stacks": 3
+ },
+ "Swordsman's Flourish": {
+  "attribute": "Combo Count Chance"
  },
  "Symphony Of Mercy": {
   "attribute": "Ability Strength, Weapon Damage"
  },
+ "Synergist Surety": {
+  "attribute": "Status Damage"
+ },
+ "Synth Charge": {
+  "attribute": "Damage no último tiro"
+ },
  "Synth Fiber": {
-  "attribute": "Healing, Health"
+  "attribute": "Armor do companheiro",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Synth Reflex": {
   "attribute": "Bullet Jump"
+ },
+ "Sythel's Outburst": {
+  "attribute": "Electricity e alcance no melee"
+ },
+ "Tactical Repositioning": {
+  "attribute": "Rolar recupera a vida perdida"
  },
  "Tactical Retreat": {
   "attribute": "Mobility"
  },
  "Tail Wind": {
-  "attribute": ""
+  "attribute": "Paira ou avança no ar"
+ },
+ "Takedown": {
+  "attribute": "Laika prende; dano se divide entre eles"
  },
  "Talsek-An": {
-  "attribute": ""
+  "attribute": "Imune a queda; ativa o Void Mode"
+ },
+ "Tamm's Fortune": {
+  "attribute": "Armor"
  },
  "Tandem Bond": {
   "attribute": "Damage"
  },
+ "Target Analysis": {
+  "attribute": "Critical Chance, Status Chance",
+  "per_stack": "4%",
+  "max_stacks": 5
+ },
  "Target Fixation": {
-  "attribute": ""
+  "attribute": "Damage do Tail Wind"
  },
  "Targeting Subsystem": {
   "attribute": "Accuracy"
  },
+ "Tau": {
+  "attribute": "Você pega status mais fácil"
+ },
  "Tear Gas": {
-  "attribute": ""
+  "attribute": "Smoke Screen cega em volta"
  },
  "Tectonics": {
-  "attribute": "Healing, Health"
+  "attribute": "Muro de pedra",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Teeming Virulence": {
   "attribute": "Critical Chance"
  },
  "Tek Assault": {
-  "attribute": ""
+  "attribute": "Kavat pode ignorar a morte"
+ },
+ "Tek Collateral": {
+  "attribute": "Critical Damage na área marcada"
  },
  "Teleport": {
-  "attribute": "Energy"
+  "attribute": "Teleporta e finaliza o alvo",
+  "was": [
+   "Energy"
+  ]
  },
  "Teleport Rush": {
   "attribute": "Parkour Velocity"
  },
+ "Tempered Benison": {
+  "attribute": "Armor",
+  "per_stack": "450",
+  "max_stacks": 5
+ },
  "Tempest Barrage": {
-  "attribute": ""
+  "attribute": "Chuva de água na área"
+ },
+ "Templar's Wrath": {
+  "attribute": "Heavy Attack Efficiency"
+ },
+ "Temporal Acceleration": {
+  "attribute": "Movement Speed"
  },
  "Temporal Anchor": {
-  "attribute": ""
+  "attribute": "Volta no tempo com sua vida e Energy"
  },
  "Temporal Drag": {
-  "attribute": ""
+  "attribute": "Inimigos lentos"
+ },
+ "Tenacious Bond": {
+  "attribute": "Critical Damage"
+ },
+ "Tenno Affinity": {
+  "attribute": "Affinity do time por perto"
+ },
+ "Tenno Targeting": {
+  "attribute": "Punch Through"
  },
  "Tentacle Swarm": {
-  "attribute": ""
+  "attribute": "Tentáculos agarram inimigos"
  },
  "Terrify": {
-  "attribute": ""
+  "attribute": "Inimigos fogem de medo"
  },
  "Territorial Aggression": {
-  "attribute": ""
+  "attribute": "Área onde o Kavat ataca"
  },
  "Tesla Nervos": {
-  "attribute": ""
+  "attribute": "Drones que dão choque"
+ },
+ "Thane's Wrath": {
+  "attribute": "Damage"
  },
  "Thara Tauron Strike": {
-  "attribute": ""
+  "attribute": "Chuva de flechas explosivas"
+ },
+ "Tharros Lethality": {
+  "attribute": "Critical Damage nos atingidos"
  },
  "Tharros Strike": {
-  "attribute": "Shields, Armor"
+  "attribute": "Cura por alvo; tira as defesas",
+  "was": [
+   "Shields, Armor"
+  ]
  },
  "The Lost": {
-  "attribute": "Energy"
+  "attribute": "Um dos três poderes do Void",
+  "was": [
+   "Energy"
+  ]
  },
  "The Relentless Lost": {
   "attribute": "Ability Strength",
@@ -1855,88 +3496,180 @@
   "max_stacks": 3
  },
  "The Vast Untime": {
-  "attribute": ""
+  "attribute": "Mais veloz; pausa os outros poderes"
  },
  "Theorem Contagion": {
-  "attribute": ""
+  "attribute": "Globos que atacam inimigos perto"
  },
  "Theorem Demulcent": {
   "attribute": "Weapon Damage"
  },
  "Theorem Infection": {
-  "attribute": ""
+  "attribute": "Damage dos companheiros"
  },
  "Thermal Sunder": {
-  "attribute": "Energy"
+  "attribute": "Cold carrega, Heat gasta a bateria",
+  "was": [
+   "Energy"
+  ]
  },
  "Thermal Transfer": {
-  "attribute": "Bonus Elemental"
+  "attribute": "Dano elemental extra",
+  "was": [
+   "Bonus Elemental"
+  ]
+ },
+ "Thorns": {
+  "attribute": "Reduz e devolve o dano recebido"
+ },
+ "Thrall Pact": {
+  "attribute": "Primary Damage"
  },
  "Thurible": {
-  "attribute": "Energy"
+  "attribute": "Abates dão Energy ao time",
+  "was": [
+   "Energy"
+  ]
  },
  "Tidal Surge": {
-  "attribute": ""
+  "attribute": "Onda que arrasta inimigos"
  },
  "Tornado": {
-  "attribute": ""
+  "attribute": "Tornados que prendem inimigos"
+ },
+ "Total Eclipse": {
+  "attribute": "Eclipse vale para o time"
  },
  "Toxic Lash": {
-  "attribute": ""
+  "attribute": "Toxin extra nos ataques"
+ },
+ "Toxin": {
+  "attribute": "Veneno: fere a vida, ignora Shields"
  },
  "Trample": {
-  "attribute": "Melee Damage"
+  "attribute": "Melee Damage do companheiro",
+  "was": [
+   "Melee Damage"
+  ]
+ },
+ "Transference Static": {
+  "attribute": "Operador caiu: vida máxima menor"
+ },
+ "Transfigured Momentum": {
+  "attribute": "Heavy Attack Efficiency"
  },
  "Transmutation Probe": {
-  "attribute": "Healing, Health"
+  "attribute": "Orbes viram vida e Energy",
+  "was": [
+   "Healing, Health"
+  ]
  },
  "Tribute": {
-  "attribute": ""
+  "attribute": "Thorns, Dust, Full Moon ou Entangle"
  },
  "Triple Tap": {
   "attribute": "Damage"
+ },
+ "Tripled Affinity": {
+  "attribute": "Affinity em triplo"
+ },
+ "Triumph": {
+  "attribute": "Max Health; abates dão Overguard"
+ },
+ "Trusty Sidearm": {
+  "attribute": "Ammo Efficiency"
+ },
+ "Truth": {
+  "attribute": "Parkour Velocity"
  },
  "Truth's Flame": {
   "attribute": "Tennokai Damage"
  },
  "Turbulence": {
-  "attribute": "Shields"
+  "attribute": "Desvia os projéteis",
+  "was": [
+   "Shields"
+  ]
  },
  "Twitch": {
   "attribute": "Accuracy"
  },
  "Ulfrun's Descent": {
-  "attribute": "Damage"
+  "attribute": "Cinco investidas, ou evita a morte",
+  "was": [
+   "Damage"
+  ]
  },
  "Unairu Wisp": {
   "attribute": "Operator Damage"
  },
+ "Undying Rampage": {
+  "attribute": "Melee Damage em troca de vida"
+ },
+ "Unseen Dread": {
+  "attribute": "Invisível, com Critical Damage"
+ },
  "Untraceable": {
   "attribute": "Invisibility"
  },
+ "Upsurge": {
+  "attribute": "Health Regen"
+ },
+ "Valence Block": {
+  "attribute": "Imune a status"
+ },
  "Valence Formation": {
-  "attribute": ""
+  "attribute": "Elemento do poder nas armas"
  },
  "Vanquished Prey": {
-  "attribute": "Shields"
+  "attribute": "Shields voltam na hora",
+  "was": [
+   "Shields"
+  ]
+ },
+ "Velox Conclusion": {
+  "attribute": "Ability Strength",
+  "per_stack": "0.6%",
+  "max_stacks": 100
  },
  "Venari": {
-  "attribute": "Healing"
+  "attribute": "Kavat: ataca, protege ou cura",
+  "was": [
+   "Healing"
+  ]
+ },
+ "Vengeance": {
+  "attribute": "Damage do operador"
  },
  "Venom Dose": {
-  "attribute": ""
+  "attribute": "Corrosive Damage"
  },
  "Vex Armor": {
-  "attribute": "Armor, Shields"
+  "attribute": "Armor, Weapon Damage",
+  "was": [
+   "Armor, Shields"
+  ]
+ },
+ "Vexoric Tauron Strike": {
+  "attribute": "Espada com onda; dá combo"
  },
  "Vial Rush": {
-  "attribute": ""
+  "attribute": "Investida que deixa Cold"
  },
  "Vigorous Swap": {
   "attribute": "Damage"
  },
+ "Vinquibus Ferocity": {
+  "attribute": "Munição infinita na primária"
+ },
+ "Vinquibus Precision": {
+  "attribute": "Melee Damage"
+ },
+ "Viral": {
+  "attribute": "Dano na vida aumenta"
+ },
  "Virtuos Forge": {
-  "attribute": ""
+  "attribute": "Void do Amp vira Heat"
  },
  "Virtuos Fury": {
   "attribute": "Damage"
@@ -1945,40 +3678,91 @@
   "attribute": "Status Chance"
  },
  "Virtuos Null": {
-  "attribute": "Amp Energy Regeneration"
+  "attribute": "Amp Energy Regen",
+  "was": [
+   "Amp Energy Regeneration"
+  ]
  },
  "Virtuos Shadow": {
   "attribute": "Critical Chance"
  },
  "Virtuos Spike": {
-  "attribute": ""
+  "attribute": "Void do Amp vira Puncture"
  },
  "Virtuos Strike": {
   "attribute": "Critical Damage"
  },
  "Virtuos Surge": {
-  "attribute": ""
+  "attribute": "Void do Amp vira Electricity"
  },
  "Virtuos Tempo": {
   "attribute": "Fire Rate"
  },
  "Virtuos Trojan": {
-  "attribute": ""
+  "attribute": "Void do Amp vira Viral"
  },
  "Virulence": {
-  "attribute": "Energy"
+  "attribute": "Fere, rouba Energy e gera Mutation",
+  "was": [
+   "Energy"
+  ]
  },
  "Vitality Mote": {
-  "attribute": "Healing"
+  "attribute": "Max Health, Health Regen",
+  "was": [
+   "Healing"
+  ]
+ },
+ "Vivace": {
+  "attribute": "Movement Speed"
+ },
+ "Void Aegis": {
+  "attribute": "Escudo no Void Mode"
+ },
+ "Void Chrysalis": {
+  "attribute": "Damage Reduction dos aliados"
+ },
+ "Void Fuel": {
+  "attribute": "Ammo Efficiency"
+ },
+ "Void Hunter": {
+  "attribute": "Vê inimigos pela parede"
+ },
+ "Void Levitation": {
+  "attribute": "Inimigos suspensos no ar"
  },
  "Void Radiance": {
-  "attribute": "Energy"
+  "attribute": "Gasta Energy e cega inimigos",
+  "was": [
+   "Energy"
+  ]
+ },
+ "Void Regen": {
+  "attribute": "Health Regen"
+ },
+ "Void Shadow": {
+  "attribute": "Aliados invisíveis"
+ },
+ "Void Singularity": {
+  "attribute": "Void Mode puxa inimigos"
+ },
+ "Void Snare": {
+  "attribute": "Armadilha que prende inimigos"
+ },
+ "Void Stalker": {
+  "attribute": "Melee Critical Chance"
+ },
+ "Void Static": {
+  "attribute": "Void Mode fere em volta"
  },
  "Void Strike": {
-  "attribute": "Energy, Damage"
+  "attribute": "Gasta Energy por Damage",
+  "was": [
+   "Energy, Damage"
+  ]
  },
  "Volatile Recompense": {
-  "attribute": ""
+  "attribute": "Adagas giram ferindo em volta"
  },
  "Vome Invocation": {
   "attribute": "Ability Strength",
@@ -1986,45 +3770,80 @@
   "max_stacks": 15
  },
  "Voracious Metastasis": {
-  "attribute": "Energy, Healing"
+  "attribute": "Troca Energy por cura",
+  "was": [
+   "Energy, Healing"
+  ]
  },
  "Warcry": {
   "attribute": "Armor, Attack Speed"
  },
  "Warding Halo": {
-  "attribute": ""
+  "attribute": "Anel de fogo que absorve dano"
+ },
+ "Warding Thurible": {
+  "attribute": "Damage Reduction"
  },
  "Webbed Embrace": {
-  "attribute": ""
+  "attribute": "Teia prende; alvo leva mais dano"
+ },
+ "Weeping Wounds": {
+  "attribute": "Status Chance conforme o combo"
+ },
+ "Weighted Impetus": {
+  "attribute": "Heavy Attack mais rápido"
  },
  "Well Of Life": {
-  "attribute": "Healing, Health"
+  "attribute": "Atacar o alvo cura os aliados",
+  "was": [
+   "Healing, Health"
+  ]
+ },
+ "Well Rehearsed": {
+  "attribute": "Damage",
+  "per_stack": "5",
+  "max_stacks": 3
  },
  "Wellspring": {
-  "attribute": "Energy"
+  "attribute": "Energy Regen",
+  "was": [
+   "Energy"
+  ]
  },
  "Whipclaw": {
-  "attribute": ""
+  "attribute": "Chicotada que derruba"
  },
  "Widow's Brood": {
-  "attribute": ""
+  "attribute": "Dardos com Toxin e aranhas"
  },
  "Wil-O-Wisp": {
-  "attribute": ""
+  "attribute": "Cópia que distrai; você teleporta"
+ },
+ "Wordwarden": {
+  "attribute": "Cópias do Noctua atacam com você"
  },
  "Wormhole": {
-  "attribute": ""
+  "attribute": "Portal de teleporte"
  },
  "Wrathful Advance": {
-  "attribute": "Critical Chance"
+  "attribute": "Melee Critical Chance",
+  "was": [
+   "Critical Chance"
+  ]
  },
  "Wyrd Scythes": {
-  "attribute": ""
+  "attribute": "Foices que freiam e dão Viral"
  },
  "Xata Invocation": {
-  "attribute": "Energy"
+  "attribute": "Energy Regen",
+  "was": [
+   "Energy"
+  ]
  },
  "Xata's Whisper": {
-  "attribute": ""
+  "attribute": "Void extra nos tiros"
+ },
+ "Zazvat-Kar": {
+  "attribute": "Ammo Efficiency no ar"
  }
 }

@@ -5,9 +5,9 @@ proporção ou escala de HUD o jogador ajusta as caixas na janela de calibraçã
 (ui/calibration.py) e elas ficam em calibration.json, um perfil por tamanho da
 janela do jogo. Sem perfil, valem as padrão.
 
-Buffs: o leitor (core/buff_hud.py) usa medidas em pixels do print de 1440x900. A
-altura da caixa que o jogador ajusta é a de um ícone com o número dele, e dela sai
-a escala que traz o recorte de volta ao tamanho de referência.
+Buffs: o leitor (core/buff_hud.py) usa medidas em pixels do print de 1440x900. O
+tamanho do HUD é medido nos próprios ícones (core/buff_search.py); a caixa do jogador
+só diz onde olhar, e a altura dela é o palpite enquanto não há dois ícones para medir.
 """
 
 from __future__ import annotations
@@ -33,8 +33,12 @@ _REWARD_LABEL_Y = 0.50  # preço logo abaixo do nome do jogador, com a região p
 # a caixa, porque o HUD é inclinado, balança e pode ter mais de uma linha.
 BUFF_BOX = Region(0.55, 40 / 900, 0.343, 37 / 900)  # do topo de um ícone ao pé do número dele
 BUFF_BOX_PX = 37  # altura dela em 1440x900
+BASE_HEIGHT = 900
+MAX_BUFF_BOX = 0.25  # da altura da tela: caixa maior não contorna os buffs, foi um arrasto sem querer
 BUFF_ABOVE, BUFF_BELOW = 45, 123  # px lidos acima e abaixo da caixa
 BUFF_WIDTH, BUFF_RIGHT = 640, 154  # px: largura lida e distância até a borda direita (vida e escudo)
+BOX_EDGE = 8  # px a mais à direita da caixa: ícone encostado na borda parece cortado
+SMALLEST, BIGGEST = 0.6, 1.5  # tamanhos de HUD procurados, em relação ao normal da tela
 MIN_SCALE, MAX_SCALE = 0.4, 5.0  # fora disso a caixa não contorna uma fileira de buffs
 
 
@@ -48,8 +52,8 @@ class Area:
 AREAS: dict[str, Area] = {
     "buffs": Area(
         "Buffs",
-        "Altura: do topo de UM ícone ao pé do número dele (a fileira é inclinada, os outros"
-        " podem passar). À esquerda, deixe espaço para novos buffs; à direita, pare antes da vida.",
+        "Contorne os seus buffs, com os números. Não precisa ser justo: o tamanho é medido pelos"
+        " ícones, e quem entra à esquerda também é lido. À direita, pare antes da vida.",
         BUFF_BOX,
     ),
     "riven": Area(
@@ -76,20 +80,33 @@ class BuffLayout:
     """Onde procurar os buffs e quanto o HUD é maior que o de 1440x900."""
 
     box: Region = BUFF_BOX
+    measured: float | None = None  # escala medida nos ícones; None = palpite pela altura da caixa
 
     def scale(self, game: Rect) -> float:
+        if self.measured is not None:
+            return self.measured
         scale = min(MAX_SCALE, max(MIN_SCALE, self.box.h * game.height / BUFF_BOX_PX))
         return 1.0 if abs(scale - 1) <= 0.02 else scale  # até 2% é só arredondamento
 
     def region(self, game: Rect) -> Region:
-        """Área lida: a caixa, com folga acima e abaixo."""
+        """Área lida: a caixa, com folga acima, abaixo e à esquerda, para onde a fileira cresce."""
         scale = self.scale(game)
-        left, right = self.box.x, self.box.x + self.box.w
+        return self._area(game, scale, scale)
+
+    def search_area(self, game: Rect) -> Region:
+        """Área que contém a fileira em qualquer tamanho de HUD procurado."""
+        normal = game.height / BASE_HEIGHT
+        return self._area(game, normal * SMALLEST, normal * BIGGEST)
+
+    def _area(self, game: Rect, small: float, big: float) -> Region:
         if self.box == BUFF_BOX:  # padrão: medido a partir da borda direita, onde o HUD fica preso
-            right = 1 - BUFF_RIGHT * scale / game.width
-            left = right - BUFF_WIDTH * scale / game.width
-        top = self.box.y - BUFF_ABOVE * scale / game.height
-        bottom = self.box.y + self.box.h + BUFF_BELOW * scale / game.height
+            right = 1 - BUFF_RIGHT * small / game.width
+            left = 1 - (BUFF_RIGHT + BUFF_WIDTH) * big / game.width
+        else:
+            right = self.box.x + self.box.w + BOX_EDGE * small / game.width
+            left = min(self.box.x, right - BUFF_WIDTH * big / game.width)
+        top = self.box.y - BUFF_ABOVE * big / game.height
+        bottom = self.box.y + self.box.h + BUFF_BELOW * big / game.height
         return _inside(left, top, right - left, bottom - top)
 
 
@@ -111,7 +128,8 @@ class Profile:
 
     @property
     def buffs(self) -> BuffLayout:
-        return BuffLayout(self.box("buffs"))
+        box = self.box("buffs")
+        return BuffLayout(box) if box.h <= MAX_BUFF_BOX else BuffLayout()
 
     @property
     def reward_label_y(self) -> float:

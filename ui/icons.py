@@ -55,17 +55,18 @@ PATHS: dict[str, str] = {
 }
 
 
-def _renderer(name: str, color: str) -> QSvgRenderer:
+def _renderer(name: str, color: str, stroke: float) -> QSvgRenderer:
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-        f'<path d="{PATHS[name]}" fill="none" stroke="{color}" stroke-width="{STROKE}"'
+        f'<path d="{PATHS[name]}" fill="none" stroke="{color}" stroke-width="{stroke}"'
         ' stroke-linecap="round" stroke-linejoin="round"/></svg>'
     )
     return QSvgRenderer(QByteArray(svg.encode()))
 
 
-def draw_icon(painter: QPainter, name: str, box: QRectF, color: str = LIGHT) -> None:
-    _renderer(name, color).render(painter, box)
+def draw_icon(painter: QPainter, name: str, box: QRectF, color: str = LIGHT, stroke: float = STROKE) -> None:
+    """stroke: espessura do traço na grade de 24."""
+    _renderer(name, color, stroke).render(painter, box)
 
 
 def icon_image(name: str, px: int, color: str = LIGHT, ratio: float = 2.0) -> QImage:

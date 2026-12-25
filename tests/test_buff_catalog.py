@@ -1,7 +1,9 @@
 from pathlib import Path
 
+import pytest
+
 from core.buff_catalog import load_catalog, merge, parse_effect
-from core.buffs import EFFECTS_FILE, Effect, Registry, read_effects_table, save_effects
+from core.buffs import EFFECTS_FILE, Effect, Registry, _key, read_effects_table, save_effects
 
 # Descrições reais do warframe-items (WFCD), no rank máximo.
 GALVANIZED_CHAMBER = "On Kill:\\n+30% Multishot for 20s. Stacks up to 5x."
@@ -25,10 +27,10 @@ def test_parse_effect_from_wfcd_descriptions() -> None:
 
 def test_bundled_catalog_has_known_buffs_and_still_matches_ocr() -> None:
     catalog = dict(load_catalog())
-    assert len(catalog) > 400
+    assert len(catalog) > 1000
     assert catalog["Galvanized Chamber"] == Effect("Multishot", None, "30%", 5)
     assert catalog["Molt Augmented"].attribute == "Ability Strength"
-    assert "Roar" in catalog  # habilidades entram sem atributo
+    assert "Roar" in catalog
     registry = Registry(list(catalog.items()))
     assert registry.match("Welispfing")[0] == "Wellspring"
     assert registry.match("MoltAugmented")[0] == "Molt Augmented"
@@ -85,3 +87,124 @@ def test_editor_fills_from_catalog(qapp, tmp_path: Path) -> None:
     assert rows["Galvanized Chamber"].per_stack == "30%"
     assert rows["Galvanized Chamber"].max_stacks == 5  # guardado pelo editor, mesmo sem coluna
     assert saved == [True] and "adicionados" in editor.status.text()
+
+
+# --- descrições curtas e buffs que o WFCD não lista ---
+
+
+def test_arcane_revive_is_not_the_effect_of_the_arcane() -> None:
+    """Todo arcano no rank máximo termina com "+1 Arcane Revive"; não é o que o buff faz."""
+    from core.buff_catalog import keyword_attribute
+
+    assert parse_effect("On Pistol Weak Point Kill:\\n60% chance for Infinite Ammo for 12s\\n+1 Arcane Revive") == Effect()
+    assert keyword_attribute("On Finisher Kill:\\n15% chance to become invisible for 30s\\n+1 Arcane Revive") == "Invisibility"
+
+
+def test_stack_limit_given_as_a_percentage() -> None:
+    # Cascadia Flare: 12% por stack até 480% são 40 stacks, não 480.
+    assert parse_effect("On Heat Status Effect:\\n+12% Damage for 10s. Stacks up to 480%.") == Effect("Damage", None, "12%", 40)
+    assert parse_effect("When Damaged:\\n+10% Resistance to that Damage Type for 20s.\\nStacks up to 90%.") == Effect(
+        "Resistance", None, "10%", 9
+    )
+
+
+def test_notes_describe_known_buffs_and_add_the_missing_ones() -> None:
+    from core.buff_catalog import with_notes
+
+    catalog = {"Smoke Screen": Effect("Invisibility"), "Shuriken": Effect(), "Molt Augmented": Effect("X", None, "0.24%", 250)}
+    notes = {
+        "habilidades": {"Shuriken": "Estrela com Slash", "Molt Augmented": "Ability Strength"},
+        "evoluções Incarnon": {"Kill Joy": ["Attack Speed", "10%", 5], "Deadly Pace": "Fire Rate"},
+    }
+    assert with_notes(catalog, notes) == {
+        "Smoke Screen": Effect("Invisibility"),
+        "Shuriken": Effect("Estrela com Slash"),
+        "Molt Augmented": Effect("Ability Strength", None, "0.24%", 250),  # o que veio da descrição continua
+        "Kill Joy": Effect("Attack Speed", None, "10%", 5),
+        "Deadly Pace": Effect("Fire Rate"),
+    }
+
+
+def test_every_buff_says_in_a_few_words_what_it_does() -> None:
+    catalog = load_catalog()
+    assert [name for name, e in catalog if not e.attribute.strip()] == []
+    assert [(name, e.attribute) for name, e in catalog if len(e.attribute) > 40] == []
+    assert [name for name, e in catalog if "Arcane Revive" in e.attribute] == []
+
+
+def test_names_do_not_repeat_or_collide() -> None:
+    keys = [_key(name) for name, _ in load_catalog()]
+    assert len(keys) == len(set(keys))
+
+
+@pytest.mark.parametrize("name", [
+    # Update 45: Brysko, arcanos e mods novos
+    "Deadman's Hand", "Takedown", "Blood Gambit", "Corecracker", "Arcane Barricade", "Arcane Excision", "Arcane Glacier",
+    "Arcane Investment", "Arcane Rapport", "Arcane Thermodynamic", "Arcane Transposition", "Magus Phase", "Melee Scourge",
+    "Primary Darkshot", "Secondary Dauntless", "Secondary Targe", "Shotgun Chipflip", "Evasive Recovery",
+    # nomes que o WFCD não lista como buff
+    "Critical Chance", "Corrosive", "Magnetic", "Financial Stress", "Hoplite", "Geoluminesence", "Heavenly Cloak", "Vivace",
+    "Thorns", "Smoke Shadow", "Energy Conversion", "Tripled Affinity", "Justice", "Gale Force", "Evensong Devotion",
+    "Reaper's Plenty", "Ready Retaliation", "Tamm's Fortune", "Void Stalker",
+    # saíram do WFCD, mas continuam no jogo ou no cadastro de alguém
+    "Combat Reload", "Metamorphic Magazine", "Shock Mote", "Haste Mote", "Vitality Mote",
+])
+def test_catalog_covers(name: str) -> None:
+    assert dict(load_catalog())[name].attribute
+
+
+def test_wrong_attributes_of_older_catalogs_are_corrected() -> None:
+    """Quem importou o catálogo antigo tem "Arcane Revive" no Arcane Pistoleer; ninguém escreveu isso à mão."""
+    from core.buff_catalog import with_limits
+
+    known = dict(load_catalog())
+    rows = dict(with_limits([
+        ("Arcane Pistoleer", Effect("Arcane Revive")),
+        ("Freeze", Effect("Energy", True)),
+        ("Roar", Effect("meu texto")),
+    ]))
+    assert rows["Arcane Pistoleer"] == known["Arcane Pistoleer"]
+    assert rows["Freeze"] == Effect(known["Freeze"].attribute, True)
+    assert rows["Roar"].attribute == "meu texto"
+
+
+def test_saving_the_catalog_remembers_what_it_used_to_say(tmp_path: Path) -> None:
+    from core.buff_catalog import old_attributes, save_catalog
+
+    path = tmp_path / "catalogo.json"
+    save_catalog(path, {"Freeze": Effect("Energy"), "Roar": Effect("Damage")})
+    assert old_attributes(path) == {}
+    save_catalog(path, {"Freeze": Effect("Cold"), "Roar": Effect("Damage")})
+    save_catalog(path, {"Freeze": Effect("Congela o alvo"), "Roar": Effect("Damage")})
+    assert old_attributes(path) == {"freeze": {"Energy", "Cold"}}
+    assert dict(load_catalog(path))["Freeze"] == Effect("Congela o alvo")
+
+
+def test_editor_shows_the_descriptions_without_asking(qapp, tmp_path: Path) -> None:
+    from ui.buff_editor import BuffEditorWindow
+
+    save_effects(tmp_path / EFFECTS_FILE, [("Shuriken", Effect()), ("Roar", Effect("dano", False))])
+    editor = BuffEditorWindow(tmp_path, lambda: None)
+    rows = dict(editor.rows())
+    assert rows["Shuriken"].attribute == dict(load_catalog())["Shuriken"].attribute
+    assert rows["Roar"].attribute == "dano"
+    assert editor.table.item(0, 1).toolTip() == rows["Shuriken"].attribute  # o texto inteiro, se a coluna cortar
+    missing = len(load_catalog()) - 2
+    assert f"mais {missing}" in editor.status.text()  # avisa que há buffs novos para trazer
+    editor.fill_from_catalog()
+    editor.reload()
+    assert "mais" not in editor.status.text()
+
+
+def test_descriptions_fit_the_column_of_the_editor(qapp, tmp_path: Path) -> None:
+    from ui.buff_editor import BuffEditorWindow
+
+    save_effects(tmp_path / EFFECTS_FILE, load_catalog())
+    editor = BuffEditorWindow(tmp_path, lambda: None)
+    editor.show()
+    qapp.processEvents()
+    text = editor.table.fontMetrics().horizontalAdvance
+    room = [editor.table.columnWidth(col) - 24 for col in (0, 1)]  # 24: as margens da célula
+    cut = [name for name, e in load_catalog() if text(name) > room[0] or text(e.attribute) > room[1]]
+    editor.close()
+    assert cut == []

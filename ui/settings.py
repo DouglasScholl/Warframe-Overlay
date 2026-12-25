@@ -1,6 +1,6 @@
 """Janela de configurações, aberta pelo menu do ícone na bandeja.
 
-Os painéis ligam e desligam na hora, e os avisos ao salvar. Comportamento e atalhos valem ao abrir o
+Os painéis e a aparência mudam na hora, e os avisos ao salvar. Comportamento e atalhos valem ao abrir o
 overlay de novo (o aviso no rodapé diz isso). Tudo vai para settings.json.
 """
 
@@ -14,12 +14,12 @@ from PySide6.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout, QLabel, QLine
 
 from core.game_window import RESOLUTIONS, Rect
 from core.notices import NOTICES
-from core.settings import PANELS, UserSettings
-from ui.window import CardWindow, Check, Pick
+from core.settings import MIN_HUD_SIZE, PANELS, UserSettings
+from ui.window import CardWindow, Check, Pick, Slide
 
 WIDTH = 690
 HOTKEYS = (
-    ("toggle_hotkey", "Mostrar ou ocultar o overlay"),
+    ("toggle_hotkey", "Mostrar ou ocultar"),
     ("trade_hotkey", "Market"),
     ("codex_hotkey", "Codex"),
 )
@@ -28,6 +28,10 @@ BEHAVIOR = (
     ("read_buffs", "Ler buffs"),
     ("hide_from_capture", "Esconder de prints e vídeos"),
 )
+LOOK = (  # preferência, nome e o mínimo em %
+    ("hud_size", "Tamanho das informações", MIN_HUD_SIZE),
+    ("hud_background", "Opacidade do fundo", 0),
+)
 DUCAT_LIMITS = (0, 5, 8, 10, 12, 15, 20)
 
 
@@ -35,6 +39,7 @@ class SettingsWindow(CardWindow):
     """Formulário das preferências. `saved` sai com as novas UserSettings."""
 
     saved = Signal(object)  # UserSettings
+    look_changed = Signal(int, int)  # tamanho e opacidade do fundo, em %, enquanto arrasta
 
     def __init__(
         self,
@@ -98,11 +103,14 @@ class SettingsWindow(CardWindow):
         ))
         right.addStretch(1)
 
-        columns = QHBoxLayout()
-        columns.setSpacing(self.px(34))
-        columns.addLayout(left, 1)
-        columns.addLayout(right, 1)
-        self.body.addLayout(columns)
+        halves = QGridLayout()
+        halves.setHorizontalSpacing(self.px(34))
+        halves.setVerticalSpacing(self.px(14))
+        halves.setColumnStretch(0, 1)
+        halves.setColumnStretch(1, 1)
+        halves.addLayout(left, 0, 0)
+        halves.addLayout(right, 0, 1)
+        self.body.addLayout(halves)
 
         keys = QGridLayout()
         keys.setVerticalSpacing(self.px(8))
@@ -113,13 +121,33 @@ class SettingsWindow(CardWindow):
             edit.setObjectName("key")
             edit.setPlaceholderText("desligado")
             edit.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            edit.setFixedWidth(self.px(190))
+            edit.setFixedWidth(self.px(140))
             edit.setToolTip("Ctrl, Alt, Shift ou Win, mais uma tecla: A a Z, 0 a 9 ou F1 a F24")
             self.hotkey_edits[name] = edit
             keys.addWidget(QLabel(label), row, 0)
             keys.addWidget(edit, row, 1)
         keys.setColumnStretch(0, 1)
-        self.body.addLayout(keys)
+        keys.setRowStretch(len(HOTKEYS) + 1, 1)
+
+        look = QGridLayout()
+        look.setVerticalSpacing(self.px(4))
+        look.addWidget(self._section("Aparência"), 0, 0, 1, 2)
+        self.look_bars: dict[str, Slide] = {}
+        self.look_values: dict[str, QLabel] = {}
+        for row, (name, label, lowest) in enumerate(LOOK):
+            bar = Slide(lowest, 100, getattr(settings, name), self.k)
+            bar.setAccessibleName(label)
+            value = QLabel(f"{bar.value()}%")
+            bar.valueChanged.connect(self._on_look)
+            self.look_bars[name], self.look_values[name] = bar, value
+            look.addWidget(QLabel(label), 2 * row + 1, 0)
+            look.addWidget(value, 2 * row + 1, 1, Qt.AlignmentFlag.AlignRight)
+            look.addWidget(bar, 2 * row + 2, 0, 1, 2)
+        look.setColumnStretch(0, 1)
+        look.setRowStretch(2 * len(LOOK) + 1, 1)
+
+        halves.addLayout(look, 1, 0)
+        halves.addLayout(keys, 1, 1)
 
         self.updates_box = Check("Procurar versão nova uma vez por dia, no GitHub", self.k)
         self.updates_box.setChecked(settings.check_updates)
@@ -131,7 +159,7 @@ class SettingsWindow(CardWindow):
         footer = QHBoxLayout()
         footer.setSpacing(self.px(18))
         footer.addWidget(self.label(
-            "Painéis, avisos, ducats, resolução e prints mudam na hora. O resto vale ao abrir o overlay de novo.", "hint", wrap=True
+            "Painéis, aparência, avisos, ducats, resolução e prints mudam na hora. O resto vale ao abrir o overlay de novo.", "hint", wrap=True
         ), 1)
         footer.addWidget(self.button("Salvar", self.save, main=True))
         self.body.addLayout(footer)
@@ -140,6 +168,11 @@ class SettingsWindow(CardWindow):
         """Tamanho da janela do jogo agora, para o jogador ver o que o automático usa."""
         found = f" (janela de {window.width} x {window.height})" if window else ""
         self.resolution.setItemText(0, f"Automática{found}")
+
+    def _on_look(self) -> None:
+        for name, bar in self.look_bars.items():
+            self.look_values[name].setText(f"{bar.value()}%")
+        self.look_changed.emit(*(self.look_bars[name].value() for name, *_ in LOOK))
 
     def _section(self, text: str) -> QLabel:
         label = self.label(text, "section")
@@ -156,6 +189,7 @@ class SettingsWindow(CardWindow):
             check_updates=self.updates_box.isChecked(),
             ducat_limit=self.ducats.currentData(),
             resolution=self.resolution.currentData(),
+            **{name: bar.value() for name, bar in self.look_bars.items()},
             **{name: (edit.text().strip() or None) for name, edit in self.hotkey_edits.items()},
         )
 

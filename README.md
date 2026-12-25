@@ -35,6 +35,8 @@ O anel mostra quanto falta, e o número grande, quanto o buff está dando. Nos �
 
 - Arcanos e habilidades são reconhecidos pelo desenho do ícone. Mods e focus, pelo nome que o jogo escreve quando o buff entra.
 - Se você trocou a cor do HUD no jogo, o overlay aprende a cor sozinho em um ou dois segundos de buffs com tempo ou stacks na tela.
+- O tamanho do HUD é medido pelos próprios ícones, a partir de dois buffs na tela.
+- Se há buffs na tela e nenhum foi reconhecido, o painel avisa quantos são, em vez de ficar vazio.
 - Pode abrir o overlay no meio da missão: ele acha a missão em andamento no `EE.log`.
 - O tempo é contado pelo próprio overlay, e buff sem prazo aparece com ∞. O anel mede pelo maior tempo já visto.
 - Cada buff fica sempre na mesma linha, e quando acaba a linha se apaga. A cor de alerta marca só debuffs e o que está nos últimos 3 segundos.
@@ -155,6 +157,18 @@ Também há um `.zip` portátil: extraia e abra `WFOverlay.exe`. Ele avisa quand
 </details>
 
 <details>
+<summary><b>Mudar o tamanho e o fundo</b></summary>
+
+Em **Configurações → Aparência**, duas barras mudam o que aparece em missão, e o overlay acompanha enquanto você arrasta:
+
+- **Tamanho das informações**: de 100% até 60%.
+- **Opacidade do fundo**: o escurecido atrás dos textos. Em 0% ele some, e os textos e círculos continuam.
+
+Clique em **Salvar** para guardar.
+
+</details>
+
+<details>
 <summary><b>Acertar a resolução</b></summary>
 
 O overlay usa o tamanho da janela do jogo. As regiões de tela foram medidas em 1440x900 (16:10); nas outras, a escala é automática.
@@ -166,23 +180,23 @@ Se ele não acertar (por exemplo, com faixas pretas em volta da imagem), escolha
 <details>
 <summary><b>Calibrar a leitura da tela</b></summary>
 
-Só é preciso se, mesmo com a resolução certa, buffs, rivens ou preços não aparecem (ultrawide ou escala de HUD diferente):
+Só é preciso se, mesmo com a resolução certa, buffs, rivens ou preços não aparecem:
 
 1. No jogo, deixe na tela o que quer ajustar. Para buffs, esteja em missão com alguns ativos.
 2. No menu da bandeja, escolha **Calibrar leitura** e volte ao jogo. A captura acontece em 5 segundos. Também dá para usar um print salvo da tela inteira, no botão **Abrir print…**.
 3. Escolha a área e ajuste a caixa branca com o mouse ou com as setas. O overlay mostra na hora o que conseguiu ler.
 4. Clique em **Salvar**. Vale na hora, e cada resolução guarda o seu ajuste.
 
-Nos buffs, a altura da caixa deve ser a de **um** ícone com o número dele, bem justa: dela sai a escala da leitura. A fileira é inclinada, então os outros ícones podem passar da caixa. A calibração trabalha sobre a imagem parada e não interage com o jogo.
+Nos buffs, a caixa só diz onde olhar, e não precisa ser justa: o overlay mede o tamanho do HUD pela distância entre os ícones. Se a caixa não pegar nenhum buff, ele procura na área padrão. A calibração trabalha sobre a imagem parada e não interage com o jogo.
 
 </details>
 
 <details>
 <summary><b>Cadastrar buffs</b></summary>
 
-O painel mostra os buffs cadastrados na janela **Meus buffs** (menu da bandeja). O botão **Trazer do catálogo** adiciona cerca de 650 arcanos, mods e habilidades, com o atributo e o bônus por stack tirados das descrições do WFCD quando dá.
+O painel mostra os buffs cadastrados na janela **Meus buffs** (menu da bandeja). O botão **Trazer do catálogo** adiciona cerca de 1.000 buffs: arcanos, mods, habilidades, passivas, status, evoluções Incarnon, bônus de companheiros, Focus e decretos de Duviri. Cada um traz o atributo que aumenta ou, quando não aumenta nada, uma descrição curta do que está causando.
 
-Depois de atualizar o overlay, use o botão de novo para receber os buffs novos do catálogo, como os motes da Wisp. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. Só aparece na cor de alerta, além do que está acabando, o que estiver marcado como debuff.
+Depois de atualizar o overlay, use o botão de novo para receber os buffs novos do catálogo; a janela avisa quantos faltam. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. Só aparece na cor de alerta, além do que está acabando, o que estiver marcado como debuff.
 
 </details>
 
@@ -233,4 +247,4 @@ Ideias, problemas e código são bem-vindos. [CONTRIBUTING.md](CONTRIBUTING.md) 
 
 ## Licença e créditos
 
-Código sob [GPL-3.0](LICENSE). Dados de jogo do [WFCD](https://github.com/WFCD) e de [warframestat.us](https://warframestat.us); preços do [warframe.market](https://warframe.market). As imagens dos itens são da Digital Extremes, servidas pelo WFCD, e não ficam neste repositório. Fonte [Saira](https://github.com/Omnibus-Type/Saira), sob a [OFL](ui/assets/fonts/OFL.txt).
+Código sob [GPL-3.0](LICENSE). Dados de jogo do [WFCD](https://github.com/WFCD) e de [warframestat.us](https://warframestat.us); preços do [warframe.market](https://warframe.market). As imagens dos itens são da Digital Extremes, servidas pelo WFCD, e não ficam neste repositório. Os buffs que o WFCD não lista foram conferidos na [wiki do Warframe](https://wiki.warframe.com); as descrições são próprias. Fonte [Saira](https://github.com/Omnibus-Type/Saira), sob a [OFL](ui/assets/fonts/OFL.txt).

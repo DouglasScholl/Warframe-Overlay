@@ -434,11 +434,14 @@ class NoticePanel(Panel):
 
 ENDING_SECONDS = 3.0
 BUFF_ROOM = 620  # altura máxima da lista em 1080p; passando disso, as linhas se apertam
-# Primeira palavra encontrada no atributo decide o ícone.
+# Primeira palavra encontrada no atributo decide o ícone; na mesma posição, a mais longa ("damage reduction").
 BUFF_ICONS = (
     ("aim", ("critical", "accuracy", "crítico")),
-    ("haste", ("rate", "speed", "velocity", "mobility", "reload", "velocidade", "cadência")),
-    ("shield", ("shield", "armor", "resist", "reduction", "invulnerab", "immunity", "armadura", "escudo")),
+    ("haste", ("rate", "speed", "velocity", "mobility", "reload", "velocidade", "veloz", "cadência")),
+    ("shield", (
+        "shield", "armor", "resist", "reduction", "damage reduction", "invulner", "immunity", "armadura", "escudo",
+        "imune", "reduz", "bloqueia", "recebe menos dano",
+    )),
     ("heart", ("health", "heal", "life", "revive", "vida", "cura")),
     ("energy", ("energy", "energia")),
     ("bolt", ("damage", "multishot", "status", "viral", "toxin", "heat", "dano")),
@@ -451,8 +454,8 @@ def buff_icon(buff: BuffView) -> str:
     if buff.debuff:
         return "slow"
     attribute = buff.attribute.casefold()
-    found = [(attribute.find(word), name) for name, words in BUFF_ICONS for word in words if word in attribute]
-    return min(found)[1] if found else "buff"
+    found = [(attribute.find(word), -len(word), name) for name, words in BUFF_ICONS for word in words if word in attribute]
+    return min(found)[2] if found else "buff"
 
 
 def seconds_of(duration: str) -> float | None:
@@ -490,6 +493,8 @@ class BuffPanel(Panel):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._longest: dict[str, float] = {}  # maior tempo visto de cada buff: o anel cheio
+        self._rows: list[Block] = []
+        self._unnamed = 0
 
     def _fraction(self, buff: BuffView) -> float:
         """O jogo só mostra o tempo que falta; a volta inteira é o maior já visto."""
@@ -505,4 +510,15 @@ class BuffPanel(Panel):
         rows = [buff_row(buff, self._fraction(buff) if buff.active else 0) for buff in buffs]
         for row in rows:
             row.pitch = max(38, min(row.pitch, BUFF_ROOM / len(rows)))
-        self.set_blocks(rows)
+        self._rows = rows
+        self._show()
+
+    @Slot(int)
+    def set_unnamed(self, count: int) -> None:
+        """Buffs lidos sem nenhum reconhecido: painel vazio pareceria defeito."""
+        self._unnamed = count
+        self._show()
+
+    def _show(self) -> None:
+        note = f"{self._unnamed} buff{'s' if self._unnamed > 1 else ''} na tela, ainda sem nome"
+        self.set_blocks(self._rows or ([Note(note, warns=False)] if self._unnamed else []))
