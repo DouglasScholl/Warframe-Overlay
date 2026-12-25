@@ -4,26 +4,37 @@ Uma única requisição por atualização, com cache de 30 a 60 segundos, timeou
 erros traduzidos em mensagens curtas para o overlay. Falhas também ficam em
 cache, para nunca insistir contra a API. Nenhum dado do jogador é enviado.
 
+A última resposta boa fica em disco: com a API fora do ar, o overlay mostra o que
+dela ainda vale, mesmo que tenha sido aberto depois da queda.
+
 As chamadas bloqueiam: use WorldStatePoller (thread própria), nunca a thread da UI.
 """
 
 from __future__ import annotations
 
+import gzip
 import json
+import os
 import threading
 import time
+import zlib
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
+from core.files import write_atomic
 from core.fissures import Fissure, parse_fissures
 from core.http import HttpError, http_get
 from core.offers import Offer, parse_offers, real_name
 from core.today import Task, parse_tasks
 
-API_URL = "https://api.warframestat.us/pc?language=en"
+SITE = "warframestat.us"
+API_URL = f"https://api.{SITE}/pc?language=en"
+CACHE_FILE = "worldstate.json.gz"
 MIN_TTL_SECONDS = 30.0
 MAX_TTL_SECONDS = 60.0
+UNDATED_LIFE = timedelta(hours=1)  # invasão não tem hora para acabar: quanto confiar numa resposta velha
 
 # Chave no JSON da API -> nome exibido.
 CYCLE_NAMES: dict[str, str] = {
@@ -73,7 +84,7 @@ class WorldState:
     """Resultado para o overlay.
 
     error: mensagem curta quando a última atualização falhou; nesse caso
-        o resto são os últimos dados bons (ou vazios).
+        o resto é o que ainda vale dos últimos dados bons (ou vazio).
     updated_at: quando os dados exibidos foram obtidos.
     """
 
@@ -211,11 +222,35 @@ def parse_worldstate(body: bytes, now: datetime, names: Mapping[str, str] = {}) 
     )
 
 
+def still_valid(state: WorldState, now: datetime) -> WorldState:
+    """O que uma resposta antiga ainda pode afirmar em `now`: só o que não venceu."""
+    fresh = state.updated_at is not None and now - state.updated_at < UNDATED_LIFE
+    kept = replace(
+        state,
+        cycles=tuple(c for c in state.cycles if c.expires_at > now),
+        baro=state.baro if state.baro and state.baro.leaves_at > now else None,
+        fissures=tuple(f for f in state.fissures if f.expires_at > now),
+        offers=tuple(o for o in state.offers if (o.expires_at > now if o.expires_at else fresh)),
+        tasks=tuple(t for t in state.tasks if t.expires_at > now),
+    )
+    return kept if kept.cycles or kept.baro or kept.fissures or kept.offers or kept.tasks else WorldState()
+
+
+def error_text(exc: Exception) -> str:
+    """Motivo da falha para o jogador, dizendo quando o problema é do site e não dele."""
+    status = getattr(exc, "status", None)
+    if status is None:
+        return str(exc)
+    # Fora do ar, o site responde 404 no endereço de sempre (visto em 2026-12-25) ou 5xx.
+    return f"{SITE} {'fora do ar' if status == 404 or status >= 500 else f'respondeu {status}'}, tentando de novo"
+
+
 class WorldStateClient:
     """Consulta o estado do mundo com cache.
 
     Dentro do TTL, get() devolve o resultado guardado sem tocar na rede, mesmo
-    que o último resultado tenha sido um erro.
+    que o último resultado tenha sido um erro. cache_dir: onde fica a última
+    resposta boa; sem ele, ela dura só até fechar o overlay.
     """
 
     def __init__(
@@ -226,6 +261,7 @@ class WorldStateClient:
         monotonic: Callable[[], float] = time.monotonic,
         utcnow: Callable[[], datetime] = lambda: datetime.now(UTC),
         names: Callable[[], Mapping[str, str]] = dict,
+        cache_dir: Path | None = None,
     ) -> None:
         if not MIN_TTL_SECONDS <= ttl_seconds <= MAX_TTL_SECONDS:
             raise ValueError("ttl_seconds deve ficar entre 30 e 60")
@@ -240,7 +276,8 @@ class WorldStateClient:
         self._lock = threading.Lock()
         self._cached: WorldState | None = None
         self._cached_at = 0.0
-        self._last_good = WorldState()
+        self._path = cache_dir / CACHE_FILE if cache_dir else None
+        self._last_good: tuple[bytes, datetime] | None = None  # a resposta e quando ela chegou
 
     def get(self) -> WorldState:
         """Estado do mundo; nunca levanta exceção (erros vêm em .error)."""
@@ -249,13 +286,39 @@ class WorldStateClient:
             if self._cached is not None and now - self._cached_at < self.ttl_seconds:
                 return self._cached
             try:
-                state = parse_worldstate(self._fetch(API_URL, self._timeout), self._utcnow(), self._names())
-                self._last_good = state
+                body = self._fetch(API_URL, self._timeout)
+                state = parse_worldstate(body, self._utcnow(), self._names())
+                self._save(body)
             except (WorldStateError, HttpError) as exc:
-                state = replace(self._last_good, error=str(exc))
+                state = replace(self._old(), error=error_text(exc))
             self._cached = state
             self._cached_at = self._monotonic()
             return state
+
+    def _old(self) -> WorldState:
+        """O que ainda vale da última resposta boa, desta vez ou da anterior em que o overlay abriu.
+
+        Interpreta de novo a cada falha, porque os nomes dos itens podem ter chegado depois.
+        """
+        try:
+            if self._last_good is None and self._path:
+                saved = datetime.fromtimestamp(os.path.getmtime(self._path), UTC)
+                self._last_good = gzip.decompress(self._path.read_bytes()), saved
+            if self._last_good is None:
+                return WorldState()
+            body, at = self._last_good
+            return still_valid(parse_worldstate(body, at, self._names()), self._utcnow())
+        except (OSError, EOFError, zlib.error, WorldStateError):
+            return WorldState()  # sem cache, ou estragado
+
+    def _save(self, body: bytes) -> None:
+        """Guarda a resposta; falha de disco não impede o uso."""
+        self._last_good = body, self._utcnow()
+        if self._path:
+            try:
+                write_atomic(self._path, gzip.compress(body, compresslevel=6))
+            except OSError:
+                pass
 
 
 class WorldStatePoller(threading.Thread):

@@ -1,4 +1,6 @@
+import gzip
 import json
+import os
 import threading
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -6,8 +8,11 @@ from pathlib import Path
 
 import pytest
 
+from core.http import HttpError
+from core.item_names import ref_key
 from core.worldstate import (
     API_URL,
+    CACHE_FILE,
     BaroStatus,
     WorldCycle,
     WorldState,
@@ -47,8 +52,22 @@ class FakeFetch:
         return response
 
 
-def make_client(fetch: FakeFetch, clock: FakeClock, **kwargs) -> WorldStateClient:
-    return WorldStateClient(fetch, monotonic=clock, utcnow=lambda: NOW, **kwargs)
+def make_client(fetch: FakeFetch, clock: FakeClock, utcnow=lambda: NOW, **kwargs) -> WorldStateClient:
+    return WorldStateClient(fetch, monotonic=clock, utcnow=utcnow, **kwargs)
+
+
+# Queda real de 2026-12-25: /pc respondeu 404 com {"message":"WorldState Not Found",...} por horas.
+DOWN = HttpError("API respondeu 404", 404)
+# Resposta real com tarefas, Varzia, invasões e alertas (2026-12-25).
+TODAY = (Path(__file__).parent / "fixtures" / "worldstate_today.json").read_bytes()
+TODAY_NOW = datetime.fromisoformat(json.loads(TODAY)["timestamp"])
+
+
+def save_then_reopen(folder: Path, body: bytes, saved: datetime, now: datetime, error: Exception = DOWN, **kwargs):
+    """Uma sessão guarda a resposta; outra abre em `now`, com a API falhando."""
+    make_client(FakeFetch(body), FakeClock(), lambda: saved, cache_dir=folder).get()
+    os.utime(folder / CACHE_FILE, (saved.timestamp(), saved.timestamp()))
+    return make_client(FakeFetch(error), FakeClock(), lambda: now, cache_dir=folder, **kwargs).get()
 
 
 def test_parses_real_response() -> None:
@@ -151,6 +170,97 @@ def test_error_is_cached_too_so_api_is_not_hammered() -> None:
     clock.now += 30
     assert client.get().error == "sem conexão"
     assert len(fetch.calls) == 1
+
+
+@pytest.mark.parametrize(("status", "text"), [
+    (404, "warframestat.us fora do ar, tentando de novo"),
+    (503, "warframestat.us fora do ar, tentando de novo"),
+    (429, "warframestat.us respondeu 429, tentando de novo"),
+])
+def test_site_failure_is_said_in_plain_words(status: int, text: str) -> None:
+    client = make_client(FakeFetch(HttpError(f"API respondeu {status}", status)), FakeClock())
+    assert client.get() == WorldState(error=text)
+
+
+def test_last_good_answer_survives_closing_the_overlay(tmp_path: Path) -> None:
+    later = NOW + timedelta(minutes=5)
+    state = save_then_reopen(tmp_path, FIXTURE, NOW, later)
+    assert state.error == "warframestat.us fora do ar, tentando de novo"
+    assert state.updated_at == NOW  # a janela de saúde diz de quando são os dados
+    assert len(state.cycles) == 6 and state.baro is not None and state.baro.location == "Orcus Relay (Pluto)"
+
+
+def test_what_ended_since_the_last_answer_is_not_shown(tmp_path: Path) -> None:
+    def names(now: datetime) -> list[str]:
+        return [cycle.name for cycle in save_then_reopen(tmp_path, FIXTURE, NOW, now).cycles]
+
+    assert names(NOW + timedelta(minutes=10)) == ["Earth", "Cetus", "Cambion Drift", "Zariman", "Duviri"]
+    assert names(NOW + timedelta(minutes=21)) == ["Cetus", "Cambion Drift", "Zariman"]
+    night = save_then_reopen(tmp_path, FIXTURE, NOW, NOW + timedelta(hours=5))
+    assert night.cycles == () and night.baro is not None
+    gone = save_then_reopen(tmp_path, FIXTURE, NOW, NOW + timedelta(days=5))
+    assert gone == WorldState(error="warframestat.us fora do ar, tentando de novo")  # nada que valha: sem data
+
+
+def test_same_care_when_the_api_falls_with_the_overlay_open() -> None:
+    clock, now = FakeClock(), [NOW]
+    client = make_client(FakeFetch(FIXTURE, DOWN), clock, lambda: now[0])
+    assert len(client.get().cycles) == 6
+    clock.now += 61
+    now[0] += timedelta(hours=5)
+    assert client.get().cycles == ()
+
+
+def test_offers_and_tasks_follow_their_deadlines(tmp_path: Path) -> None:
+    fresh = parse_worldstate(TODAY, TODAY_NOW)
+    kinds = {offer.kind for offer in fresh.offers}
+    assert {"varzia", "invasion"} <= kinds and {task.kind for task in fresh.tasks} >= {"sortie", "daily", "weekly"}
+
+    soon = save_then_reopen(tmp_path, TODAY, TODAY_NOW, TODAY_NOW + timedelta(minutes=20))
+    assert "invasion" in {offer.kind for offer in soon.offers}
+    # Invasão acaba quando os jogadores a vencem: depois de um tempo sem resposta, ninguém sabe se ainda existe.
+    later = TODAY_NOW + timedelta(hours=2)
+    state = save_then_reopen(tmp_path, TODAY, TODAY_NOW, later)
+    assert "varzia" in {offer.kind for offer in state.offers} and "invasion" not in {o.kind for o in state.offers}
+    tomorrow = TODAY_NOW + timedelta(days=1, minutes=1)
+    state = save_then_reopen(tmp_path, TODAY, TODAY_NOW, tomorrow)
+    assert "sortie" not in {task.kind for task in state.tasks} and "weekly" in {task.kind for task in state.tasks}
+    assert all(task.expires_at > tomorrow for task in state.tasks)
+
+
+def test_saved_answer_learns_the_names_that_arrive_later(tmp_path: Path) -> None:
+    """O índice de nomes carrega em outra thread: pode chegar depois da primeira falha."""
+    ref = "/Lotus/StoreItems/Weapons/VoidTrader/PrismaGrakata"
+    data = json.loads(FIXTURE)
+    data["voidTrader"]["inventory"] = [{"uniqueName": ref, "item": "Cru"}]
+    make_client(FakeFetch(json.dumps(data).encode()), FakeClock(), cache_dir=tmp_path).get()
+    clock, names = FakeClock(), {}
+    client = make_client(FakeFetch(DOWN, DOWN), clock, cache_dir=tmp_path, names=lambda: names)
+    assert client.get().baro.items == ("Cru",)
+    names[ref_key(ref)] = "Prisma Grakata"
+    clock.now += 61
+    assert client.get().baro.items == ("Prisma Grakata",)
+
+
+@pytest.mark.parametrize("content", [None, b"", b"lixo", gzip.compress(b"{}"), gzip.compress(FIXTURE)[:-20]])
+def test_missing_or_broken_cache_is_ignored(tmp_path: Path, content: bytes | None) -> None:
+    if content is not None:
+        (tmp_path / CACHE_FILE).write_bytes(content)
+    client = make_client(FakeFetch(HttpError("sem conexão")), FakeClock(), cache_dir=tmp_path)
+    assert client.get() == WorldState(error="sem conexão")
+
+
+def test_disk_failure_does_not_stop_the_answer(tmp_path: Path) -> None:
+    (tmp_path / "arquivo").write_bytes(b"")
+    client = make_client(FakeFetch(FIXTURE), FakeClock(), cache_dir=tmp_path / "arquivo")  # não é pasta
+    assert client.get().error is None
+
+
+def test_bad_answer_does_not_replace_the_saved_one(tmp_path: Path) -> None:
+    state = save_then_reopen(tmp_path, FIXTURE, NOW, NOW + timedelta(minutes=5), WorldStateError("resposta inesperada"))
+    assert state.error == "resposta inesperada" and len(state.cycles) == 6
+    make_client(FakeFetch(b"<html>502</html>"), FakeClock(), cache_dir=tmp_path).get()
+    assert len(make_client(FakeFetch(DOWN), FakeClock(), cache_dir=tmp_path).get().cycles) == 6
 
 
 def test_bad_body_becomes_error_state() -> None:

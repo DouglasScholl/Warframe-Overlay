@@ -235,6 +235,13 @@ O botão **Copiar resumo** serve para pedir ajuda e não leva nada da sua conta.
 </details>
 
 <details>
+<summary><b>Apareceu "warframestat.us fora do ar"</b></summary>
+
+É o site que informa ciclos, Baro e fendas, e não o seu computador nem a sua conta. O overlay tenta de novo a cada minuto. Enquanto isso, ele mostra o que ainda vale da última resposta, mesmo que você tenha acabado de abrir, e tira o que já venceu. **Saúde do overlay** diz de quando são os dados. A leitura de buffs e os preços do warframe.market não dependem dele.
+
+</details>
+
+<details>
 <summary><b>Por que ele não sai nos meus prints?</b></summary>
 
 As janelas do overlay pedem ao Windows para ficar fora das capturas. Sem isso, ele leria a si mesmo na tela.

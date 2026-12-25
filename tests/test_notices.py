@@ -42,6 +42,15 @@ def test_api_failure_is_not_news() -> None:
     assert watcher.update(replace(NIGHT, fissures=(fissure(),)), NOW + 4 * MINUTE) == []
 
 
+def test_answer_saved_on_disk_does_not_make_old_fissures_news() -> None:
+    """Aberto com a API fora do ar: o que abriu nesse meio tempo não é novidade quando ela volta."""
+    watcher = NoticeWatcher(fissures=FissureFilter(notify=True))
+    saved = WorldState(error="warframestat.us fora do ar", fissures=(fissure("velha"),))
+    assert watcher.update(saved, NOW) == []
+    assert watcher.update(WorldState(fissures=(fissure("velha"), fissure("b"))), NOW) == []
+    assert kinds(watcher.update(WorldState(fissures=(fissure("b"), fissure("c"))), NOW)) == ["fissure"]
+
+
 def test_night_that_already_ended_is_not_told() -> None:
     watcher = NoticeWatcher()
     watcher.update(DAY, NOW)

@@ -15,7 +15,7 @@ from core.eelog import LogStatus, MissionWatcher
 from core.game_window import Rect
 from core.screen_kind import Screen
 from core.screens import ReaderState
-from core.worldstate import WorldState, time_left
+from core.worldstate import SITE, WorldState, time_left
 
 STUCK_AFTER = 10.0  # s sem ler com o jogo na tela: o leitor parou
 
@@ -188,8 +188,11 @@ def _buffs(f: Facts) -> Item:
 def _world(f: Facts) -> Item:
     title = "Ciclos, Baro e fendas"
     if f.world_error:
-        fix = f"O que aparece é de {_span(f.world_ago)} atrás." if f.world_ago is not None else "Tenta de novo sozinho."
-        return Item("world", title, Level.PROBLEM, f"warframestat.us: {f.world_error.rstrip('.')}.", fix)
+        old = f"O que aparece é de {_span(f.world_ago)} atrás." if f.world_ago is not None else ""
+        if f.world_error.startswith(SITE):  # o problema é do site: não há o que o jogador fazer
+            return Item("world", title, Level.PROBLEM, f"{f.world_error}.", old or "Quando ele voltar, aparece sozinho.")
+        text = f"{SITE}: {f.world_error.rstrip('.')}."
+        return Item("world", title, Level.PROBLEM, text, old or "Tenta de novo sozinho.")
     if f.world_ago is None:
         return Item("world", title, Level.WAIT, "Buscando.")
     return Item("world", title, Level.OK, f"Atualizado há {_span(f.world_ago)}.")

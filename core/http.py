@@ -18,7 +18,14 @@ USER_AGENT = "wf-overlay"
 
 
 class HttpError(Exception):
-    """Falha de rede. A mensagem é curta e pode ir direto para o overlay."""
+    """Falha de rede. A mensagem é curta e pode ir direto para o overlay.
+
+    status: o código que o site respondeu; None quando a resposta nem chegou.
+    """
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
 
 
 @functools.cache
@@ -62,7 +69,7 @@ def http_get(url: str, timeout: float) -> bytes:
                 body = gzip.decompress(body)
             return body
     except urllib.error.HTTPError as exc:
-        raise HttpError(f"API respondeu {exc.code}") from exc
+        raise HttpError(f"API respondeu {exc.code}", exc.code) from exc
     except (OSError, EOFError) as exc:  # inclui URLError, timeout e TLS
         # Só o site, sem o resto do endereço; a causa exata fica no log.
         log.warning("falha ao acessar %s: %r", urlsplit(url).hostname, exc)
