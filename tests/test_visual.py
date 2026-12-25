@@ -25,12 +25,13 @@ def test_bundled_fonts_load_with_every_character_we_write(qapp) -> None:
     assert theme.load_fonts()
     for family in (theme.THIN, theme.BODY, theme.STRONG):
         assert QFontInfo(theme.font(family, 20)).family() == family
-        metrics = hud.QFontMetricsF(theme.font(family, 20))
+        # inFont() e supportsCharacter() erram com acento no PySide (até na Arial); o índice 0 é "não tem"
         raw = QRawFont.fromFont(theme.font(family, 20))
         text = "áãçéíõúÁÇ0123456789+-%.,∞…–×·’"
-        missing = [f"U+{ord(c):04X}" for c in text if not metrics.inFont(c)]
-        absent = [f"U+{ord(c):04X}" for c in text if not raw.supportsCharacter(c)]
-        assert not missing, (family, raw.familyName(), missing, absent)
+        glyphs = raw.glyphIndexesForString(text)
+        assert len(glyphs) == len(text)
+        assert [f"U+{ord(c):04X}" for c, glyph in zip(text, glyphs) if glyph == 0] == []
+        assert raw.glyphIndexesForString("Ж") == [0]
 
 
 def test_colors_live_only_in_the_theme() -> None:
