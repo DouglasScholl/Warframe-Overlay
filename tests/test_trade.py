@@ -111,7 +111,7 @@ def test_window_flow_search_choose_and_copy(qapp) -> None:
     window._copy(window.offers.item(0))
     copied = '/w Player0 Hi! I want to buy: "Primed Flow (rank 10)" for 70 platinum. (warframe.market)'
     assert QGuiApplication.clipboard().text() == copied
-    assert window.status_text().startswith("✓ Whisper copiado.")
+    assert window.status_text().startswith("Mensagem copiada.")
 
 
 def test_window_shows_errors_and_empty_results(qapp) -> None:
@@ -119,14 +119,14 @@ def test_window_shows_errors_and_empty_results(qapp) -> None:
 
     window = TradeWindow(DEFAULT_WHISPER_TEMPLATE)
     window.set_items(None, "sem lista de itens (sem conexão)")
-    assert window.status_text() == "⚠ sem lista de itens (sem conexão)"
+    assert window.status_text() == "Sem lista de itens (sem conexão)"
 
     window.set_items(MarketItems([SET]), "")
     window.search.setText("braton")
     window._choose_first()
     assert window.max_rank.isHidden()
     window.show_offers(OffersResult(SET, None, (), "tempo esgotado"))
-    assert window.status_text() == "⚠ tempo esgotado"
+    assert window.status_text() == "Tempo esgotado"
     window.show_offers(OffersResult(SET, None, ()))
-    assert window.status_text() == "Ninguém online vendendo agora."
+    assert window.status_text() == "Ninguém online vendendo agora.\nTente de novo daqui a pouco."
     assert window.tax_text() == ""  # sem taxa conhecida, sem linha

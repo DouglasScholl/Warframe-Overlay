@@ -10,53 +10,26 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QGuiApplication, QKeyEvent
-from PySide6.QtWidgets import (
-    QCheckBox,
-    QComboBox,
-    QFrame,
-    QGridLayout,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QPushButton,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout
 
 from core.game_window import RESOLUTIONS, Rect
 from core.settings import PANELS, UserSettings
-from ui.style import GOLD, icon_pixmap
-from ui.trade import TRADE_STYLE
+from ui.window import CardWindow, Check, Pick
 
-WIDTH = 440
-SETTINGS_STYLE = TRADE_STYLE + f"""
-QLabel#section {{ color: {GOLD}; font-size: 10px; font-weight: bold; letter-spacing: 2px; }}
-QLineEdit {{ font-size: 12px; padding: 4px 6px; }}
-QPushButton#save {{
-    color: #0b1424; background: {GOLD}; border: none; border-radius: 4px;
-    padding: 6px 18px; font-weight: bold;
-}}
-QPushButton#save:hover {{ background: #e6c87f; }}
-QComboBox {{
-    background: rgba(4, 10, 20, 200); color: #dcebff; border: 1px solid rgba(120, 170, 220, 70);
-    border-radius: 3px; padding: 1px 6px; font-size: 12px;
-}}
-QLabel#error {{ color: #ff8f7f; font-size: 11px; }}
-"""
+WIDTH = 690
 HOTKEYS = (
-    ("toggle_hotkey", "Mostrar/ocultar overlay"),
-    ("trade_hotkey", "Consulta de compra (market)"),
+    ("toggle_hotkey", "Mostrar ou ocultar o overlay"),
+    ("trade_hotkey", "Market"),
     ("codex_hotkey", "Codex"),
 )
 BEHAVIOR = (
     ("hide_in_combat", "Esconder painéis em combate"),
-    ("read_buffs", "Ler buffs em missão"),
-    ("hide_from_capture", "Esconder o overlay de prints e gravações"),
+    ("read_buffs", "Ler buffs"),
+    ("hide_from_capture", "Esconder de prints e vídeos"),
 )
 
 
-class SettingsWindow(QWidget):
+class SettingsWindow(CardWindow):
     """Formulário das preferências. `saved` sai com as novas UserSettings."""
 
     saved = Signal(object)  # UserSettings
@@ -66,124 +39,92 @@ class SettingsWindow(QWidget):
         settings: UserSettings,
         on_panel_toggled: Callable[[str, bool], None],
     ) -> None:
-        super().__init__()
+        super().__init__("Configurações", "configurações", WIDTH)
         self._settings = settings
         self._on_panel_toggled = on_panel_toggled
-        self.setWindowTitle("WF Overlay - configurações")
-        self.setWindowFlags(
-            Qt.WindowType.FramelessWindowHint
-            | Qt.WindowType.WindowStaysOnTopHint
-            | Qt.WindowType.Tool
-        )
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setStyleSheet(SETTINGS_STYLE)
-        self.setFixedWidth(WIDTH)
 
-        card = QFrame()
-        card.setObjectName("tradeCard")
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(card)
-
-        badge = QLabel()
-        badge.setPixmap(icon_pixmap("gear"))
-        title = QLabel("CONFIGURAÇÕES")
-        title.setObjectName("panelTitle")
-        close = QPushButton("✕")
-        close.setObjectName("close")
-        close.setCursor(Qt.CursorShape.PointingHandCursor)
-        close.clicked.connect(self.hide)
-        header = QHBoxLayout()
-        header.addWidget(badge)
-        header.addWidget(title)
-        header.addStretch(1)
-        header.addWidget(close)
-
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(16, 10, 16, 12)
-        layout.setSpacing(6)
-        layout.addLayout(header)
-
-        layout.addWidget(self._section("PAINÉIS"))
+        left = QVBoxLayout()
+        left.setSpacing(0)
+        left.addWidget(self._section("Painéis"))
         self.panel_boxes: dict[str, QCheckBox] = {}
-        grid = QGridLayout()
-        for i, (key, label) in enumerate(PANELS.items()):
-            box = QCheckBox(label)
+        for key, label in PANELS.items():
+            box = Check(label, self.k)
             box.setChecked(settings.panel_enabled(key))
             box.toggled.connect(lambda checked, k=key: self._on_panel_toggled(k, checked))
             self.panel_boxes[key] = box
-            grid.addWidget(box, i // 2, i % 2)
-        layout.addLayout(grid)
+            left.addWidget(box)
+        left.addStretch(1)
 
-        layout.addWidget(self._section("RESOLUÇÃO DO JOGO"))
-        self.resolution = QComboBox()
+        right = QVBoxLayout()
+        right.setSpacing(0)
+        right.addWidget(self._section("Em missão"))
+        self.behavior_boxes: dict[str, QCheckBox] = {}
+        for name, label in BEHAVIOR:
+            box = Check(label, self.k)
+            box.setChecked(getattr(settings, name))
+            self.behavior_boxes[name] = box
+            right.addWidget(box)
+        right.addSpacing(self.px(18))
+        right.addWidget(self._section("Resolução do jogo"))
+        self.resolution = Pick(self.k)
         self.resolution.addItem("", "")
         for size in RESOLUTIONS:
             self.resolution.addItem(size.replace("x", " x "), size)
         self.resolution.setCurrentIndex(max(0, self.resolution.findData(settings.resolution)))
         self.set_window(None)
-        layout.addWidget(self.resolution)
-        size_hint = QLabel(
-            "Escolha a mesma do jogo se o automático não acertar. Calibre pela bandeja só se ainda faltar algo."
-        )
-        size_hint.setObjectName("hint")
-        size_hint.setWordWrap(True)
-        layout.addWidget(size_hint)
+        right.addWidget(self.resolution)
+        right.addSpacing(self.px(6))
+        right.addWidget(self.label(
+            "Escolha a do jogo se a automática errar. Calibrar, só se ainda faltar algo.", "hint", wrap=True
+        ))
+        right.addStretch(1)
 
-        layout.addWidget(self._section("EM MISSÃO"))
-        self.behavior_boxes: dict[str, QCheckBox] = {}
-        for name, label in BEHAVIOR:
-            box = QCheckBox(label)
-            box.setChecked(getattr(settings, name))
-            self.behavior_boxes[name] = box
-            layout.addWidget(box)
+        columns = QHBoxLayout()
+        columns.setSpacing(self.px(34))
+        columns.addLayout(left, 1)
+        columns.addLayout(right, 1)
+        self.body.addLayout(columns)
 
-        layout.addWidget(self._section("ATUALIZAÇÕES"))
-        self.updates_box = QCheckBox("Procurar versão nova ao abrir (GitHub, uma vez por dia)")
-        self.updates_box.setChecked(settings.check_updates)
-        layout.addWidget(self.updates_box)
-
-        layout.addWidget(self._section("ATALHOS"))
-        self.hotkey_edits: dict[str, QLineEdit] = {}
         keys = QGridLayout()
-        for row, (name, label) in enumerate(HOTKEYS):
+        keys.setVerticalSpacing(self.px(8))
+        keys.addWidget(self._section("Atalhos"), 0, 0, 1, 2)
+        self.hotkey_edits: dict[str, QLineEdit] = {}
+        for row, (name, label) in enumerate(HOTKEYS, start=1):
             edit = QLineEdit(getattr(settings, name) or "")
+            edit.setObjectName("key")
             edit.setPlaceholderText("desligado")
+            edit.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            edit.setFixedWidth(self.px(190))
+            edit.setToolTip("Ctrl, Alt, Shift ou Win, mais uma tecla: A a Z, 0 a 9 ou F1 a F24")
             self.hotkey_edits[name] = edit
             keys.addWidget(QLabel(label), row, 0)
             keys.addWidget(edit, row, 1)
-        layout.addLayout(keys)
-        hint = QLabel("Ex.: Ctrl+Shift+O. Modificadores Ctrl, Alt, Shift, Win; tecla A-Z, 0-9 ou F1-F24.")
-        hint.setObjectName("hint")
-        hint.setWordWrap(True)
-        layout.addWidget(hint)
+        keys.setColumnStretch(0, 1)
+        self.body.addLayout(keys)
 
-        self.error = QLabel()
-        self.error.setObjectName("error")
-        self.error.setWordWrap(True)
+        self.updates_box = Check("Procurar versão nova uma vez por dia, no GitHub", self.k)
+        self.updates_box.setChecked(settings.check_updates)
+        self.body.addWidget(self.updates_box)
+
+        self.error = self.label(name="error", wrap=True)
         self.error.hide()
-        layout.addWidget(self.error)
+        self.body.addWidget(self.error)
         footer = QHBoxLayout()
-        note = QLabel("Painéis, resolução e prints mudam na hora. O resto vale ao abrir o overlay de novo.")
-        note.setObjectName("hint")
-        note.setWordWrap(True)
-        save = QPushButton("Salvar")
-        save.setObjectName("save")
-        save.setCursor(Qt.CursorShape.PointingHandCursor)
-        save.clicked.connect(self.save)
-        footer.addWidget(note, 1)
-        footer.addWidget(save)
-        layout.addLayout(footer)
+        footer.setSpacing(self.px(18))
+        footer.addWidget(self.label(
+            "Painéis, resolução e prints mudam na hora. O resto vale ao abrir o overlay de novo.", "hint", wrap=True
+        ), 1)
+        footer.addWidget(self.button("Salvar", self.save, main=True))
+        self.body.addLayout(footer)
 
     def set_window(self, window: Rect | None) -> None:
         """Tamanho da janela do jogo agora, para o jogador ver o que o automático usa."""
-        found = f"janela de {window.width} x {window.height}" if window else "o tamanho da janela do jogo"
-        self.resolution.setItemText(0, f"Automática ({found})")
+        found = f" (janela de {window.width} x {window.height})" if window else ""
+        self.resolution.setItemText(0, f"Automática{found}")
 
     def _section(self, text: str) -> QLabel:
-        label = QLabel(text)
-        label.setObjectName("section")
-        label.setContentsMargins(0, 8, 0, 0)
+        label = self.label(text, "section")
+        label.setContentsMargins(0, 0, 0, self.px(4))
         return label
 
     def current(self) -> UserSettings:
@@ -200,26 +141,15 @@ class SettingsWindow(QWidget):
     def save(self) -> None:
         settings = self.current()
         problem = settings.validate()
+        self.error.setText(problem or "")
+        self.error.setVisible(bool(problem))
         if problem:
-            self.error.setText(f"⚠ {problem}")
-            self.error.show()
-            self.adjustSize()
+            self.refit()
             return
-        self.error.hide()
         self._settings = settings
         self.saved.emit(settings)
         self.hide()
 
     def open(self) -> None:
-        screen = QGuiApplication.primaryScreen().availableGeometry()
-        self.adjustSize()
-        self.move(screen.x() + (screen.width() - WIDTH) // 2, screen.y() + screen.height() // 6)
-        self.show()
-        self.raise_()
-        self.activateWindow()
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 (nome do Qt)
-        if event.key() == Qt.Key.Key_Escape:
-            self.hide()
-        else:
-            super().keyPressEvent(event)
+        self.show_at(0.12)
+        self.setFocus()

@@ -25,3 +25,4 @@ class OverlaySignals(QObject):
     combat_changed = Signal(bool)  # EE.log: entrou (True) ou saiu (False) de combate
     codex_index_changed = Signal(object, str)  # CodexIndex | None, aviso curto
     codex_card_changed = Signal(object)  # CardResult
+    image_ready = Signal(str, str)  # chave do item, arquivo da imagem no disco

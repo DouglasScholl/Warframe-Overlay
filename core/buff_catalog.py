@@ -4,7 +4,7 @@ O HUD escreve o nome do arcano, do mod ou da habilidade que deu o buff. O WFCD
 tem a descrição de cada um; daqui sai o atributo e, quando o efeito acumula
 ("Stacks up to 5x"), o bônus por stack. O catálogo vai junto com o programa
 (core/data/buff_catalog.json, gerado por tools/build_buff_catalog.py) e entra
-no cadastro do jogador pelo botão "Completar com o catálogo" da janela Buffs….
+no cadastro do jogador pelo botão "Trazer do catálogo" da janela Meus buffs.
 Nada é consultado na rede durante o jogo.
 """
 

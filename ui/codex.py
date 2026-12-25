@@ -2,235 +2,200 @@
 
 Aberta por atalho. Recebe foco e teclado como a janela do market: o jogador
 busca um nome e vê a ficha. Nomes sublinhados na ficha (peças, recursos,
-relíquias, missões) abrem a ficha deles; "◀" volta. Os dados vêm prontos do
+relíquias, missões) abrem a ficha deles; "Voltar" volta. Os dados vêm prontos do
 core (CodexLookup); esta janela só pede e exibe.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from html import escape
 
-from PySide6.QtCore import QSize, Qt, QUrl, Signal, Slot
-from PySide6.QtGui import QDesktopServices, QGuiApplication, QKeyEvent
-from PySide6.QtWidgets import (
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QListWidget,
-    QListWidgetItem,
-    QPushButton,
-    QScrollArea,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtCore import QRectF, Qt, QTimer, QUrl, Signal, Slot
+from PySide6.QtGui import QDesktopServices, QGuiApplication, QImage, QKeyEvent, QPainter
+from PySide6.QtWidgets import QLabel, QListWidgetItem, QScrollArea
 
-from core.codex import CardResult, CodexCard, CodexIndex, IndexEntry, Row, Source, pretty_place
-from ui.overlay import exclude_from_capture, include_in_capture
-from ui.style import BRIGHT, GOLD, MUTED, PLAT, ROLE_STYLE, TEXT, icon_pixmap, icon_uri
-from ui.trade import TRADE_STYLE
+from core.codex import CardResult, CodexCard, CodexIndex, IndexEntry, Row, Section, Source, pretty_place
+from core.item_images import file_key
+from ui.icons import icon_uri, image_uri
+from ui.images import ImageStore
+from ui.theme import ASH, BODY, EMBER, FALLBACK, LIGHT, STRONG, THIN
+from ui.window import CardWindow, RowList, RowView, SearchField, draw_photo
 
-WIDTH = 620
+WIDTH = 880
 LINK = "codex:"
-CODEX_STYLE = TRADE_STYLE + f"""
-QScrollArea {{ background: transparent; border: none; }}
-QScrollArea > QWidget > QWidget {{ background: transparent; }}
-QPushButton#nav {{
-    color: {TEXT}; background: rgba(120, 170, 220, 30);
-    border: 1px solid rgba(120, 170, 220, 70); border-radius: 4px;
-    padding: 2px 10px; font-size: 12px;
-}}
-QPushButton#nav:hover {{ border: 1px solid {GOLD}; color: #ffffff; }}
-QPushButton#nav:disabled {{ color: rgba(142, 165, 194, 90); border-color: rgba(120, 170, 220, 30); }}
-"""
+MAX_ROWS = 7.5
+PHOTO, PART_PHOTO = 200, 62
+
+Photo = Callable[[str, int], str]  # (chave, lado em px) -> data URI
 
 
-def _text(text: str, wrap: bool) -> str:
-    """Escapa o texto; sem wrap, a linha não quebra no meio dele."""
-    body = escape(text)
-    return body if wrap else body.replace(" ", "&nbsp;")
+class _Writer:
+    """Monta o HTML da ficha nas letras e medidas do tema."""
 
+    def __init__(self, index: CodexIndex | None, k: float, photo: Photo | None) -> None:
+        self.index, self.k, self.photo = index, k, photo
 
-def _span(text: str, role: str = "", wrap: bool = True) -> str:
-    return f'<span style="{ROLE_STYLE.get(role, ROLE_STYLE[""])}">{_text(text, wrap)}</span>'
+    def px(self, value: float) -> int:
+        return round(value * self.k)
 
+    def span(self, text: str, size: float = 16, family: str = BODY, color: str = LIGHT, wrap: bool = True) -> str:
+        body = escape(text) if wrap else escape(text).replace(" ", "&nbsp;")
+        style = f"font-family:'{family}','{FALLBACK}'; font-size:{self.px(size)}px; color:{color}"
+        return f'<span style="{style}">{body}</span>'
 
-def _link(text: str, target: str | None, role: str = "name") -> str:
-    if not target:
-        return _span(text, role, wrap=False)
-    color = BRIGHT if role == "name" else PLAT
-    return (
-        f'<a href="{LINK}{escape(target)}" style="color:{color}; text-decoration:underline">'
-        f"{_text(text, False)}</a>"
-    )
+    def soft(self, text: str, size: float = 15, wrap: bool = True) -> str:
+        return self.span(text, size, BODY, ASH, wrap)
 
+    def link(self, text: str, target: str | None, size: float = 16) -> str:
+        if not target:
+            return self.span(text, size, STRONG, wrap=False)
+        style = f"font-family:'{STRONG}','{FALLBACK}'; font-size:{self.px(size)}px; color:{LIGHT}; text-decoration:underline"
+        return f'<a href="{LINK}{escape(target)}" style="{style}">{escape(text).replace(" ", "&nbsp;")}</a>'
 
-def _img(name: str, size: int = 13) -> str:
-    return f'<img src="{icon_uri(name)}" width="{size}" height="{size}" style="vertical-align:middle">'
+    def icon(self, name: str, size: float = 18) -> str:
+        side = self.px(size)
+        return f'<img src="{icon_uri(name, side)}" width="{side}" height="{side}" style="vertical-align:middle">'
 
+    def picture(self, key: str, size: float) -> str:
+        """Foto redonda; "" quando a ficha é montada sem imagens."""
+        side = self.px(size)
+        return f'<img src="{self.photo(key, side)}" width="{side}" height="{side}">' if self.photo else ""
 
-def _tag(tag: str) -> str:
-    if tag.endswith(" ducats"):
-        return _span(tag.removesuffix(" ducats"), "gold") + "&nbsp;" + _img("ducat", 12)
-    role = {"Common": "muted", "Uncommon": "", "Rare": "gold"}.get(tag, "muted")
-    if tag == "comercializável":
-        role = "good"
-    return _span(tag, role)
+    # --- partes ---
 
-
-def _source_html(source: Source, index: CodexIndex | None) -> str:
-    text, mission = pretty_place(source.place)
-    target = None
-    if index is not None:
-        entry = index.find(mission) if mission else index.resolve(source.place)
-        target = entry.name if entry else None
-    html = _link(text, target, "plat") if target else _span(text, wrap=False)
-    if source.chance:
-        html += "&nbsp;" + _span(f"{source.chance:.2f}".rstrip("0").rstrip(".") + "%", "muted")
-    return html
-
-
-def _row_html(row: Row, index: CodexIndex | None) -> str:
-    head = _link(row.title, row.link)
-    dot = '<span style="color:%s">&nbsp;·&nbsp;</span>' % MUTED
-    if row.tags:
-        head += dot + dot.join(_tag(t) for t in row.tags)
-    parts = [f'<div style="margin-top:9px">▸ {head}</div>']
-    if row.text:
-        parts.append(f'<div style="margin-left:14px; color:{MUTED}">{escape(row.text)}</div>')
-    if row.sources:
-        where = '<span style="color:%s"> · </span>' % MUTED
-        joined = where.join(_source_html(s, index) for s in row.sources)
-        parts.append(
-            f'<div style="margin-left:14px">{_span("Onde: ", "label")}{joined}</div>'
+    def head(self, result: CardResult, image: str) -> str:
+        card: CodexCard = result.card
+        words = [f"<div>{self.span(card.name, 36, THIN)}</div>", f"<div>{self.soft(card.kind, 16)}</div>"]
+        if card.summary:
+            words.append(f'<div style="margin-top:{self.px(8)}px">{self.span(card.summary)}</div>')
+        price = self.price(result)
+        if price:
+            words.append(f'<div style="margin-top:{self.px(8)}px">{price}</div>')
+        photo = self.picture(image, PHOTO) if image else ""
+        if not photo:
+            return "".join(words)
+        return (
+            f'<table width="100%" cellspacing="0" cellpadding="0"><tr><td width="{self.px(PHOTO + 26)}">{photo}</td>'
+            f'<td valign="middle">{"".join(words)}</td></tr></table>'
         )
-    elif row.title == "Blueprint":
-        parts.append(f'<div style="margin-left:14px">{_span("Sem fonte nos dados.", "muted")}</div>')
-    return "".join(parts)
 
-
-def card_html(result: CardResult, index: CodexIndex | None) -> str:
-    """A ficha inteira em HTML (cabeçalho, resumo, ficha técnica, preço e seções)."""
-    card: CodexCard = result.card
-    out = [
-        f'<div>{_span(card.name, "heading")}&nbsp;&nbsp;'
-        f'<span style="color:{GOLD}; font-size:11px">{escape(card.kind.upper())}</span></div>'
-    ]
-    if card.summary:
-        out.append(f'<div style="margin-top:6px; color:{TEXT}">{escape(card.summary)}</div>')
-    if card.facts:
-        cells = [
-            f'<td style="padding:2px 14px 2px 0">{_span(label, "muted")}<br>{_span(value, "name")}</td>'
-            for label, value in card.facts
-        ]
-        rows = ["".join(cells[i : i + 3]) for i in range(0, len(cells), 3)]
-        out.append(
-            '<table style="margin-top:8px" cellspacing="0">'
-            + "".join(f"<tr>{r}</tr>" for r in rows)
-            + "</table>"
-        )
-    price = result.price
-    if price is not None:
+    def price(self, result: CardResult) -> str:
+        price = result.price
+        if price is None:
+            return ""
+        name = price.item_name.removeprefix(result.card.name).strip()
+        where = f"{name if name and name != price.item_name else 'Preço'} no Market: " if name != "Set" else "Conjunto no Market: "
         if price.lowest_sell is not None:
-            value = _span(str(price.lowest_sell), "plat") + "&nbsp;" + _img("plat")
+            value = self.span(str(price.lowest_sell), 25, THIN) + "&nbsp;" + self.icon("plat")
         else:
-            value = _span(price.error or "ninguém online vendendo", "muted")
+            value = self.soft(price.error or "ninguém online vendendo", 16)
+        out = self.span(where) + value
         if result.tax is not None:
             amount = f"{result.tax:,}".replace(",", ".")
-            value += (
-                f'<span style="color:{MUTED}">&nbsp;&nbsp;·&nbsp; taxa de troca&nbsp;</span>'
-                + _span(amount, "name") + "&nbsp;" + _img("credits")
-            )
-        out.append(
-            f'<div style="margin-top:8px">{_span("WARFRAME.MARKET  ", "label")}'
-            f'{_span(price.item_name + ": ", "muted")}{value}</div>'
-        )
-    for section in card.sections:
-        out.append(f'<div style="margin-top:14px">{_span(section.title.upper(), "label")}</div>')
+            out += f'<br>{self.soft(f"taxa de troca {amount}")}&nbsp;{self.icon("credits", 16)}'
+        return out
+
+    def facts(self, facts: tuple[tuple[str, str], ...]) -> str:
+        cells = [
+            f'<td width="25%" style="padding:{self.px(5)}px {self.px(10)}px {self.px(5)}px 0">'
+            f"{self.soft(label, 14.5)}<br>{self.span(value, 23 if len(value) < 14 else 17, THIN if len(value) < 14 else BODY)}</td>"
+            for label, value in facts
+        ]
+        cells += ["<td></td>"] * (-len(cells) % 4)
+        rows = "".join(f'<tr>{"".join(cells[i : i + 4])}</tr>' for i in range(0, len(cells), 4))
+        return f'<table width="100%" style="margin-top:{self.px(10)}px" cellspacing="0" cellpadding="0">{rows}</table>'
+
+    def source(self, source: Source) -> str:
+        text, mission = pretty_place(source.place)
+        target = None
+        if self.index is not None:
+            entry = self.index.find(mission) if mission else self.index.resolve(source.place)
+            target = entry.name if entry else None
+        html = self.link(text, target, 15) if target else self.span(text, 15, wrap=False)
+        if source.chance:
+            html += "&nbsp;" + self.soft(f"{source.chance:.2f}".rstrip("0").rstrip(".") + "%", 14.5)
+        return html
+
+    def row(self, row: Row) -> str:
+        """Uma peça ou recompensa: nome, detalhes ao lado e onde conseguir."""
+        head = self.link(row.title, row.link, 17)
+        if row.tags:
+            head += "&nbsp; " + self.soft(", ".join(row.tags), wrap=False)
+        parts = [f"<div>{head}</div>"]
+        if row.text:
+            parts.append(f"<div>{self.soft(row.text)}</div>")
+        if row.sources:
+            parts.append(f'<div>{" &nbsp; ".join(self.source(s) for s in row.sources)}</div>')
+        elif row.title == "Blueprint":
+            parts.append(f'<div>{self.soft("Sem fonte nos dados.")}</div>')
+        return "".join(parts)
+
+    def section(self, section: Section) -> str:
+        out = [f'<div style="margin-top:{self.px(20)}px">{self.span(section.title, 19, THIN)}</div>']
         if not section.rows:
-            out.append(f'<div style="margin-top:4px">{_span(section.empty, "muted")}</div>')
+            out.append(f"<div>{self.soft(section.empty)}</div>")
         elif all(not (r.tags or r.text or r.sources) for r in section.rows):
-            # só nomes (ex.: recursos do planeta): em linha corrida
-            dot = '<span style="color:%s">&nbsp;&nbsp;·&nbsp; </span>' % MUTED
-            names = dot.join(_link(r.title, r.link) for r in section.rows)
-            out.append(f'<div style="margin-top:6px">{names}</div>')
+            names = " &nbsp;&nbsp; ".join(self.link(r.title, r.link) for r in section.rows)
+            out.append(f'<div style="margin-top:{self.px(6)}px">{names}</div>')
         else:
-            out.extend(_row_html(row, index) for row in section.rows)
+            out.append(self.grid(section.rows))
+        return "".join(out)
+
+    def grid(self, rows: tuple[Row, ...]) -> str:
+        """Linhas em duas colunas, cada uma com a foto quando a peça tem imagem."""
+        photos = self.photo is not None and any(r.image for r in rows)
+        pad = f"padding:{self.px(9)}px {self.px(14)}px {self.px(9)}px 0"
+        cells = []
+        for row in rows:
+            if photos:
+                cells.append(f'<td width="{self.px(PART_PHOTO + 14)}" style="{pad}">{self.picture(file_key(row.image), PART_PHOTO)}</td>')
+            cells.append(f'<td width="{40 if photos else 50}%" style="{pad}">{self.row(row)}</td>')
+        step = 4 if photos else 2
+        cells += ["<td></td>"] * (-len(cells) % step)
+        lines = "".join(f'<tr>{"".join(cells[i : i + step])}</tr>' for i in range(0, len(cells), step))
+        return f'<table width="100%" cellspacing="0" cellpadding="0">{lines}</table>'
+
+
+def card_html(result: CardResult, index: CodexIndex | None, k: float = 1.0, photo: Photo | None = None) -> str:
+    """A ficha inteira em HTML (foto, resumo, preço, ficha técnica e seções)."""
+    write = _Writer(index, k, photo)
+    card: CodexCard = result.card
+    out = [write.head(result, file_key(result.entry.image))]
+    if card.facts:
+        out.append(write.facts(card.facts))
+    out.extend(write.section(section) for section in card.sections)
     return "".join(out)
 
 
-class _SuggestionRow(QWidget):
-    def __init__(self, entry: IndexEntry) -> None:
-        super().__init__()
-        name = QLabel(entry.name)
-        kind = QLabel(entry.kind)
-        kind.setStyleSheet(f"color: {MUTED}; font-size: 11px;")
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(6, 0, 6, 0)
-        layout.addWidget(name)
-        layout.addStretch(1)
-        layout.addWidget(kind)
-        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-
-
-class CodexWindow(QWidget):
+class CodexWindow(CardWindow):
     """Busca -> ficha, com links entre fichas e histórico para voltar. Esc fecha."""
 
     card_requested = Signal(object)  # IndexEntry
 
-    def __init__(self, hide_from_capture: bool = False) -> None:
-        super().__init__()
-        self._hide_from_capture = hide_from_capture
+    def __init__(self, hide_from_capture: bool = False, images: ImageStore | None = None) -> None:
+        super().__init__("Codex", "codex", WIDTH, hide_from_capture)
         self._index: CodexIndex | None = None
         self._history: list[IndexEntry] = []
         self._current: IndexEntry | None = None
+        self._result: CardResult | None = None
         self._wiki: str | None = None
+        self._images = images
+        self._redraw = QTimer(self)  # várias fotos chegam juntas: redesenha uma vez só
+        self._redraw.setSingleShot(True)
+        self._redraw.setInterval(60)
+        self._redraw.timeout.connect(self._draw_card)
+        if images is not None:
+            images.changed.connect(self._photo_arrived)
 
-        self.setWindowTitle("WF Overlay - codex")
-        self.setWindowFlags(
-            Qt.WindowType.FramelessWindowHint
-            | Qt.WindowType.WindowStaysOnTopHint
-            | Qt.WindowType.Tool
-        )
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setStyleSheet(CODEX_STYLE)
-        self.setFixedWidth(WIDTH)
-
-        card = QFrame()
-        card.setObjectName("tradeCard")
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(card)
-
-        badge = QLabel()
-        badge.setPixmap(icon_pixmap("codex"))
-        title = QLabel("CODEX")
-        title.setObjectName("panelTitle")
-        mode = QLabel("guia de itens, drops e missões")
-        mode.setObjectName("panelAside")
-        self.back = QPushButton("◀ voltar")
-        self.back.setObjectName("nav")
-        self.back.clicked.connect(self.go_back)
-        self.wiki = QPushButton("wiki ↗")
-        self.wiki.setObjectName("nav")
+        self.back = self.button("Voltar", self.go_back, icon="back")
+        self.wiki = self.button("Wiki", self._open_wiki, icon="external")
         self.wiki.setToolTip("Abre a página da wiki no navegador")
-        self.wiki.clicked.connect(self._open_wiki)
-        close = QPushButton("✕")
-        close.setObjectName("close")
-        close.clicked.connect(self.hide)
-        for button in (self.back, self.wiki, close):
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
-        header = QHBoxLayout()
-        header.setSpacing(6)
-        for widget in (badge, title, mode):
-            header.addWidget(widget)
-        header.addStretch(1)
-        for widget in (self.back, self.wiki, close):
-            header.addWidget(widget)
+        for i, button in enumerate((self.back, self.wiki)):
+            self.header.insertWidget(2 + i, button)
 
-        self.search = QLineEdit()
-        self.search.setPlaceholderText("Buscar…  arma, warframe, mod, relíquia, recurso, inimigo ou missão")
-        self.suggestions = QListWidget()
+        self.search = SearchField("Arma, warframe, mod, relíquia, recurso, inimigo ou missão", self.k)
+        self.suggestions = RowList(self.k)
         self.content = QLabel()
         self.content.setTextFormat(Qt.TextFormat.RichText)
         self.content.setWordWrap(True)
@@ -241,21 +206,9 @@ class CodexWindow(QWidget):
         self.scroll.setWidgetResizable(True)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.scroll.setWidget(self.content)
-        self.status = QLabel()
-        self.status.setWordWrap(True)
-        self.status.setObjectName("hint")
-        hint = QLabel("Enter abre  ·  nomes sublinhados abrem a ficha deles  ·  Esc fecha")
-        hint.setObjectName("hint")
-
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(16, 10, 16, 10)
-        layout.setSpacing(8)
-        layout.addLayout(header)
-        layout.addWidget(self.search)
-        layout.addWidget(self.suggestions)
-        layout.addWidget(self.scroll)
-        layout.addWidget(self.status)
-        layout.addWidget(hint)
+        self.status = self.label(name="hint", wrap=True)
+        for part in (self.search, self.suggestions, self.scroll, self.status):
+            self.body.addWidget(part)
 
         self.search.textChanged.connect(self._update_suggestions)
         self.search.returnPressed.connect(self._choose_first)
@@ -286,22 +239,24 @@ class CodexWindow(QWidget):
     def set_index(self, index: CodexIndex | None, note: str) -> None:
         self._index = index
         if index is None:
-            self._set_status(f"⚠ {note or 'sem lista de itens'}")
+            self._set_status(note or "Sem a lista de itens.", warns=True)
         elif note:
-            self._set_status(f"⚠ {note}")
+            self._set_status(note, warns=True)
         self._update_suggestions(self.search.text())
 
     @Slot(object)
     def show_card(self, result: CardResult) -> None:
         if result.entry != self._current:
             return  # resposta de uma ficha anterior
-        if result.card is None:
-            self.content.setText(_span(f"⚠ {result.error or 'ficha indisponível'}", "warn"))
-            self._wiki = None
-        else:
-            self.content.setText(card_html(result, self._index))
-            self._wiki = result.card.wiki_url
         self._set_status("")
+        if result.card is None:
+            self._result, self._wiki = None, None
+            self.content.setText("")
+            self.scroll.hide()
+            self._set_status(result.error or "Ficha indisponível.", warns=True)
+        else:
+            self._result, self._wiki = result, result.card.wiki_url
+            self._draw_card()
         self.scroll.verticalScrollBar().setValue(0)
         self._update_buttons()
         self._fit()
@@ -316,25 +271,19 @@ class CodexWindow(QWidget):
             self.open()
 
     def open(self) -> None:
-        screen = QGuiApplication.screenAt(self.cursor().pos()) or QGuiApplication.primaryScreen()
-        geo = screen.availableGeometry()
-        self._max_scroll = int(geo.height() * 0.62)
+        self._max_scroll = int(QGuiApplication.primaryScreen().availableGeometry().height() * 0.66)
         self._fit()
-        self.move(geo.x() + (geo.width() - WIDTH) // 2, geo.y() + geo.height() // 10)
-        self.show()
-        self.raise_()
-        self.activateWindow()
+        self.show_at(0.08)
         self.search.setFocus()
         self.search.selectAll()
 
     def open_entry(self, entry: IndexEntry, remember: bool = True) -> None:
         if remember and self._current is not None and self._current != entry:
             self._history.append(self._current)
-        self._current = entry
+        self._current, self._result, self._wiki = entry, None, None
         self.suggestions.hide()
-        self.scroll.show()
-        self.content.setText(_span(f"Carregando {entry.name}…", "muted"))
-        self._wiki = None
+        self.scroll.hide()
+        self._set_status(f"Carregando {entry.name}…")
         self._update_buttons()
         self._fit()
         self.card_requested.emit(entry)
@@ -344,22 +293,10 @@ class CodexWindow(QWidget):
         if self._history:
             self.open_entry(self._history.pop(), remember=False)
 
-    def showEvent(self, event) -> None:  # noqa: N802 (nome do Qt)
-        super().showEvent(event)
-        if self._hide_from_capture:
-            exclude_from_capture(int(self.winId()))
-
-    def set_hide_from_capture(self, hide: bool) -> None:
-        self._hide_from_capture = hide
-        if self.isVisible():
-            (exclude_from_capture if hide else include_in_capture)(int(self.winId()))
-
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 (nome do Qt)
-        if event.key() == Qt.Key.Key_Escape:
-            self.hide()
-        elif event.key() == Qt.Key.Key_Down and self.search.hasFocus() and self.suggestions.isVisible():
+        if event.key() == Qt.Key.Key_Down and self.search.hasFocus() and self.suggestions.isVisible():
             self.suggestions.setFocus()
-            self.suggestions.setCurrentRow(0)
+            self.suggestions.setCurrentRow(min(1, self.suggestions.count() - 1))
         elif event.key() == Qt.Key.Key_Backspace and event.modifiers() & Qt.KeyboardModifier.AltModifier:
             self.go_back()
         else:
@@ -367,14 +304,15 @@ class CodexWindow(QWidget):
 
     # --- interno ---
 
-    _max_scroll = 520
+    _max_scroll = 620
 
-    def _set_status(self, text: str) -> None:
-        self.status.setText(text)
+    def _set_status(self, text: str, warns: bool = False) -> None:
+        self.status.setText(text[:1].upper() + text[1:])
+        self.status.setStyleSheet(f"color: {EMBER};" if warns else "")
         self.status.setVisible(bool(text))
 
     def _update_buttons(self) -> None:
-        self.back.setEnabled(bool(self._history))
+        self.back.setVisible(bool(self._history))
         self.wiki.setVisible(bool(self._wiki))
 
     def _open_wiki(self) -> None:
@@ -388,6 +326,26 @@ class CodexWindow(QWidget):
         if entry is not None:
             self.open_entry(entry)
 
+    def _photo(self, key: str, side: int) -> str:
+        image = QImage(side * 2, side * 2, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(Qt.GlobalColor.transparent)
+        p = QPainter(image)
+        p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+        draw_photo(p, QRectF(image.rect()), self._images, key, "codex")
+        p.end()
+        return image_uri(image)
+
+    def _photo_arrived(self, _key: str) -> None:
+        if self._result is not None:
+            self._redraw.start()
+
+    def _draw_card(self) -> None:
+        if self._result is not None:
+            self.content.setText(card_html(self._result, self._index, self.k, self._photo if self._images else None))
+            if self.suggestions.isHidden():
+                self.scroll.show()
+            self._fit()
+
     def _update_suggestions(self, text: str) -> None:
         self.suggestions.clear()
         if self._index is None:
@@ -397,30 +355,23 @@ class CodexWindow(QWidget):
             self._fit()
             return
         for entry in self._index.search(text):
-            row = QListWidgetItem()
-            row.setData(Qt.ItemDataRole.UserRole, entry)
-            row.setSizeHint(QSize(WIDTH - 60, 26))
-            self.suggestions.addItem(row)
-            self.suggestions.setItemWidget(row, _SuggestionRow(entry))
+            self.suggestions.add(RowView(entry.name, entry.kind), entry)
+        self.suggestions.setCurrentRow(0)  # a que o Enter escolhe
         visible = self.suggestions.count() > 0
         self.suggestions.setVisible(visible)
-        if visible:
-            self.scroll.hide()
-        elif self._current is not None:
-            self.scroll.show()
+        self.scroll.setVisible(not visible and self._result is not None)
         self._fit()
 
     def _choose_first(self) -> None:
         if not self.suggestions.isHidden() and self.suggestions.count():
-            self._choose(self.suggestions.item(0))
+            self._choose(self.suggestions.currentItem() or self.suggestions.item(0))
 
     def _choose(self, row: QListWidgetItem) -> None:
         self.open_entry(row.data(Qt.ItemDataRole.UserRole))
 
     def _fit(self) -> None:
-        rows = sum(self.suggestions.sizeHintForRow(i) for i in range(self.suggestions.count()))
-        self.suggestions.setFixedHeight(min(rows + 4, 290) if self.suggestions.count() else 0)
-        self.content.setFixedWidth(WIDTH - 50)
-        wanted = self.content.heightForWidth(WIDTH - 50)
-        self.scroll.setFixedHeight(max(60, min(wanted + 8, self._max_scroll)))
-        self.adjustSize()
+        self.suggestions.fit(MAX_ROWS)
+        wide = self.width() - self.px(2 * 26 + 12)
+        self.content.setFixedWidth(wide)
+        self.scroll.setFixedHeight(max(self.px(60), min(self.content.heightForWidth(wide) + 8, self._max_scroll)))
+        self.refit()

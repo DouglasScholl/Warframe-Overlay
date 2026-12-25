@@ -53,6 +53,21 @@ jobs:
               with urllib.request.urlopen(request, timeout=30, context=context) as response:
                   print(response.status, response.url.split("?")[0])
 
+      - name: Imagens dos itens baixam?
+        continue-on-error: true  # depende de um servidor de fora; sem imagem o overlay usa um ícone
+        shell: python
+        run: |
+          import sys, tempfile
+          from pathlib import Path
+          sys.path.insert(0, ".")
+          from core.codex import CodexClient
+          from core.item_images import ItemImages
+          cache = Path(tempfile.mkdtemp())
+          images = ItemImages(cache, lambda: CodexClient(cache).load_index()[0], print)
+          found = {name: images.find(name) for name in ("Ferrite", "Ash Prime Set", "Primed Flow")}
+          print({name: path and path.stat().st_size for name, path in found.items()})
+          assert all(found.values())
+
       - name: Versão
         id: version
         shell: bash

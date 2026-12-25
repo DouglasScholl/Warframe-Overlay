@@ -3,7 +3,7 @@ from pathlib import Path
 from core.drops import DropTableResult, parse_mission_rewards
 from core.eelog import LogStatus
 from core.resources import ResourcesResult, parse_resources
-from ui.mission import NO_MISSION, MissionController
+from ui.mission import MissionController
 from ui.overlay import OverlayWindow
 from ui.signals import OverlaySignals
 
@@ -13,7 +13,7 @@ TABLE = parse_mission_rewards((FIXTURES / "mission_rewards_sample.json").read_by
 HINT = "Escolha a missão pelo ícone da bandeja."
 
 
-def make(qapp, calibrated: bool, ask=lambda labels, current: None):
+def make(qapp, calibrated: bool, ask=lambda labels, current, choose: None):
     signals = OverlaySignals()
     overlay = OverlayWindow()
     overlay.connect_signals(signals)
@@ -43,8 +43,7 @@ def test_mission_from_log_shows_planet_resources_not_relics(qapp) -> None:
     controller.mission_detected.emit("Yuvarium (Lua)")
     assert overlay.drops.text() == (
         "Yuvarium · Lua\n"
-        "Copernics · Detonite Ampule · Ferrite · Neurodes · Oxium · Rubedo\n"
-        "★ Lua Thrax Plasm"
+        "★ Lua Thrax Plasm · Copernics · Detonite Ampule · Ferrite · Neurodes · Oxium · Rubedo"
     )
     assert "Relic" not in overlay.drops.text()
 
@@ -95,11 +94,13 @@ def test_missing_log_falls_back_to_manual_hint(qapp) -> None:
 
 def test_manual_choice_sets_and_clears_mission(qapp) -> None:
     asked: list[tuple[list[str], str]] = []
-    answers = ["Elion (Mercury)", NO_MISSION, None]
+    answers = ["Elion (Mercury)", "", None]
 
-    def ask(labels: list[str], current: str) -> str | None:
+    def ask(labels: list[str], current: str, choose) -> None:
         asked.append((labels, current))
-        return answers.pop(0)
+        answer = answers.pop(0)
+        if answer is not None:
+            choose(answer)
 
     overlay, controller = make(qapp, calibrated=False, ask=ask)
     load(controller)
@@ -108,7 +109,7 @@ def test_manual_choice_sets_and_clears_mission(qapp) -> None:
     assert overlay.drops.text().startswith("Elion · Mercury\n")
     assert asked[0][0][0] == "Cephalon Capture (Neptune)"
 
-    controller.choose_manually()  # escolhe "(nenhuma)"
+    controller.choose_manually()  # "Limpar missão"
     assert asked[1][1] == "Elion (Mercury)"
     assert overlay.drops.text().startswith("⚠ EE.log: regex")
 

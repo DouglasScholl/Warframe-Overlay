@@ -22,7 +22,9 @@ def test_search_suggests_with_kind_and_opens_on_enter(window) -> None:
     window._choose_first()
     assert window.requests == [INDEX.find("Rhino")]
     assert window.current() == INDEX.find("Rhino")
-    assert window.suggestions.isHidden() and not window.scroll.isHidden()
+    assert window.suggestions.isHidden() and "Carregando Rhino" in window.status_text()
+    window.show_card(CardResult(INDEX.find("Rhino"), CodexCard("Rhino", "Warframe")))
+    assert not window.scroll.isHidden() and window.status_text() == ""
 
 
 def test_card_html_has_facts_price_parts_and_links(window) -> None:
@@ -30,8 +32,8 @@ def test_card_html_has_facts_price_parts_and_links(window) -> None:
 
     entry = INDEX.find("Nikana Prime")
     html = card_html(CardResult(entry, card_for("Nikana Prime", "nikana_prime"), None, ItemPrice("Nikana Prime Set", 43), 6000), INDEX)
-    assert "taxa de troca" in html and ">6.000<" in html
-    for text in (">Nikana Prime<", "MR 12", "15.000 créditos · 12h", "COMO CONSTRUIR", "Nikana Prime Set: ", ">43<"):
+    assert "taxa de troca 6.000" in html
+    for text in (">Nikana Prime<", "MR 12", "15.000 créditos · 12h", "Como construir", "Conjunto no Market: ", ">43<"):
         assert text in html
     assert 'href="codex:Orokin Cell"' in html  # recurso vira link
     assert "Axi&nbsp;S5&nbsp;Relic&nbsp;(Radiant)" in html  # nome de relíquia não quebra
@@ -41,10 +43,10 @@ def test_links_open_cards_and_back_returns(window) -> None:
     window.open_entry(INDEX.find("Nikana Prime"))
     window._follow("codex:Orokin Cell")
     assert window.current().name == "Orokin Cell"
-    assert window.back.isEnabled()
+    assert not window.back.isHidden()
     window.go_back()
     assert window.current().name == "Nikana Prime"
-    assert not window.back.isEnabled()
+    assert window.back.isHidden()
     window._follow("codex:Nao Existe")
     assert window.current().name == "Nikana Prime"
 
@@ -55,7 +57,7 @@ def test_stale_and_failed_cards(window) -> None:
     window.show_card(old)
     assert "Serration" not in window.content.text()
     window.show_card(CardResult(INDEX.find("Rhino"), None, "tempo esgotado"))
-    assert "tempo esgotado" in window.content.text()
+    assert window.status_text() == "Tempo esgotado" and window.scroll.isHidden()
     assert window.wiki.isHidden()
 
 
@@ -72,7 +74,7 @@ def test_index_error_is_shown(qapp) -> None:
 
     window = CodexWindow()
     window.set_index(None, "sem lista de itens (sem conexão)")
-    assert window.status_text() == "⚠ sem lista de itens (sem conexão)"
+    assert window.status_text() == "Sem lista de itens (sem conexão)"
 
 
 def test_config_rejects_repeated_hotkeys() -> None:

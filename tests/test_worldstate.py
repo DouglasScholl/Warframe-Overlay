@@ -1,5 +1,6 @@
 import json
 import threading
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from core.worldstate import (
     WorldStateClient,
     WorldStateError,
     WorldStatePoller,
+    fraction_left,
     parse_baro,
     parse_baro_inventory,
     parse_worldstate,
@@ -53,19 +55,27 @@ def test_parses_real_response() -> None:
     state = parse_worldstate(FIXTURE, NOW)
     assert state.error is None
     assert state.updated_at == NOW
-    assert state.cycles == (
+    assert [replace(cycle, started_at=None) for cycle in state.cycles] == [
         WorldCycle("Earth", "day", datetime(2026, 11, 12, 12, 0, 0, 263000, tzinfo=UTC)),
         WorldCycle("Cetus", "night", datetime(2026, 11, 12, 12, 8, tzinfo=UTC)),
         WorldCycle("Orb Vallis", "cold", datetime(2026, 11, 12, 11, 46, 48, tzinfo=UTC)),
         WorldCycle("Cambion Drift", "vome", datetime(2026, 11, 12, 12, 8, tzinfo=UTC)),
         WorldCycle("Zariman", "corpus", datetime(2026, 11, 12, 12, 8, tzinfo=UTC)),
         WorldCycle("Duviri", "anger", datetime(2026, 11, 12, 12, 0, tzinfo=UTC)),
-    )
+    ]
+    assert state.cycles[0].started_at == datetime(2026, 11, 12, 8, 0, 0, 263000, tzinfo=UTC)
     assert state.baro == BaroStatus(
         "Orcus Relay (Pluto)",
         datetime(2026, 11, 13, 14, 0, tzinfo=UTC),
         datetime(2026, 11, 15, 14, 0, tzinfo=UTC),
     )
+
+
+def test_fraction_left_of_a_cycle() -> None:
+    start, end = NOW, NOW + timedelta(hours=4)
+    assert fraction_left(start, end, NOW + timedelta(hours=1)) == 0.75
+    assert fraction_left(start, end, end + timedelta(hours=1)) == 0
+    assert fraction_left(None, end, NOW) is None and fraction_left(end, start, NOW) is None
 
 
 def test_baro_active_only_between_arrival_and_departure() -> None:

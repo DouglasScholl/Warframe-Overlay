@@ -1,4 +1,4 @@
-; Instalador do WF Overlay (Inno Setup 6). Gerado pelo GitHub Actions.
+﻿; Instalador do WF Overlay (Inno Setup 6). Gerado pelo GitHub Actions.
 ; Instala na pasta do usuário, sem pedir administrador.
 ; Uso: ISCC /DAppVersion=1.2.3 packaging\installer.iss
 ;
@@ -22,6 +22,9 @@ PrivilegesRequired=lowest
 OutputDir=..\dist
 OutputBaseFilename=WFOverlay-Setup-{#AppVersion}
 SetupIconFile=..\build\wf-overlay.ico
+WizardImageFile=..\build\wizard.bmp
+WizardSmallImageFile=..\build\wizard-small.bmp
+DisableWelcomePage=no
 UninstallDisplayIcon={app}\WFOverlay.exe
 Compression=lzma2/max
 SolidCompression=yes
@@ -29,6 +32,10 @@ WizardStyle=modern
 
 [Languages]
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+
+[Messages]
+WelcomeLabel1=Instalar o WF Overlay
+WelcomeLabel2=Um painel que só observa o jogo.%n%nProjeto de fã, sem vínculo nem aval da Digital Extremes. Use por sua conta e risco.
 
 [Tasks]
 Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; Flags: unchecked

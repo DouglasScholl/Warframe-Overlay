@@ -28,6 +28,8 @@ Se algo pedir mudança, avise e espere a decisão.
 - Gatilho do riven: automático ao detectar riven na tela.
 - Mapa atual: EE.log somente leitura; plano B: OCR do nome da missão ou escolha manual.
 - Tabela de drops: JSON do WFCD (drops.warframestat.us).
+- Imagens dos itens: WFCD (cdn.warframestat.us), com cache em disco; nunca no repositório.
+- Visual: Órbita. Antes de mexer em `ui/`, leia [docs/VISUAL.md](docs/VISUAL.md).
 
 ## Escopo do MVP
 

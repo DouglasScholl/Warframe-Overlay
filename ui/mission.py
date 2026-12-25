@@ -9,7 +9,6 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import QObject, Signal, Slot
-from PySide6.QtWidgets import QInputDialog
 
 from core.drops import DropTable, DropTableResult
 from core.resources import PlanetResources, ResourcesResult, split_mission
@@ -17,18 +16,7 @@ from core.eelog import LogStatus
 from ui.mission_loot import MissionLoot
 from ui.signals import OverlaySignals
 
-NO_MISSION = "(nenhuma)"
 MANUAL_HINT = "Escolha a missão pelo ícone da bandeja."
-
-
-def ask_mission(labels: list[str], current: str) -> str | None:
-    """Janela comum (não é o overlay) para escolher a missão. None = cancelou."""
-    items = [NO_MISSION, *labels]
-    index = items.index(current) if current in items else 0
-    text, accepted = QInputDialog.getItem(
-        None, "WF Overlay", "Missão atual:", items, index, editable=True
-    )
-    return text if accepted else None
 
 
 class MissionController(QObject):
@@ -38,6 +26,9 @@ class MissionController(QObject):
         resources_loaded(ResourcesResult), table_loaded(DropTableResult),
         mission_detected(str), log_status_changed(LogStatus)
     Saídas: signals.drops_changed e signals.drops_note_changed.
+
+    ask(missões, atual, escolher) abre a janela de escolha (ui/mission_window.py) e
+    volta na hora; escolher é chamado se o jogador escolher.
 
     A tabela de drops só serve para listar as missões na escolha manual.
     """
@@ -51,7 +42,7 @@ class MissionController(QObject):
         self,
         signals: OverlaySignals,
         log_calibrated: bool,
-        ask: Callable[[list[str], str], str | None] = ask_mission,
+        ask: Callable[[list[str], str, Callable[[str], None]], None],
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
@@ -92,12 +83,8 @@ class MissionController(QObject):
 
     @Slot()
     def choose_manually(self) -> None:
-        """Plano B: o usuário escolhe a missão em uma janela."""
-        labels = self._table.labels() if self._table else []
-        current = self._current_label()
-        chosen = self._ask(labels, current)
-        if chosen is not None:
-            self.set_mission("" if chosen.strip() == NO_MISSION else chosen)
+        """Plano B: o usuário escolhe a missão em uma janela ("" = nenhuma)."""
+        self._ask(self._table.labels() if self._table else [], self._current_label(), self.set_mission)
 
     def _current_label(self) -> str:
         mission = self._table.find(self._name) if self._table and self._name else None
@@ -125,4 +112,4 @@ class MissionController(QObject):
             if self._log_note:
                 notes.append(f"{self._log_note} {MANUAL_HINT}")
         self._signals.drops_changed.emit(loot)
-        self._signals.drops_note_changed.emit("\n".join(f"⚠ {n}" for n in notes if n))
+        self._signals.drops_note_changed.emit("\n".join(n for n in notes if n))

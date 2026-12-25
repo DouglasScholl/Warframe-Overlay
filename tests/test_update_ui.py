@@ -51,7 +51,7 @@ class Flow:
 
     @property
     def text(self) -> str:
-        return self.window.text.text()
+        return f"{self.window.text.text()}\n{self.window.note.text()}"
 
 
 @pytest.fixture
@@ -60,13 +60,13 @@ def flow(qapp, monkeypatch, tmp_path) -> Flow:
 
 
 def test_menu_checks_asks_downloads_and_installs(flow: Flow) -> None:
-    assert flow.tray.update_action.text() == "Procurar atualizações…"
+    assert flow.tray.update_action.text() == "Procurar atualizações"
     flow.tray.update_action.trigger()
     assert flow.window.isVisible() and "Procurando" in flow.text
     flow.checks[0].answer(NEW, "")
     assert "Quer atualizar agora?" in flow.text and "104 MB" in flow.text
     assert flow.downloads == []  # nada baixa sem o sim do jogador
-    assert flow.tray.update_action.text() == "Atualizar para v0.2.0…"
+    assert flow.tray.update_action.text() == "Atualizar para v0.2.0"
     flow.window.accept_button.click()
     flow.downloads[0].progress(42)
     assert flow.window.progress.value() == 42 and flow.window.accept_button.isHidden()

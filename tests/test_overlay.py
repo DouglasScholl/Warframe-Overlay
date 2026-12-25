@@ -59,17 +59,16 @@ def test_signals_fill_panels(qapp) -> None:
     )
 
     assert overlay.riven.text() == (
-        "Braton · 25\n"
+        "Braton · roll 25 · sorte do roll, de 0 a 100\n"
         "50 · +200.5% Critical Chance\n"
-        "0 · x0.95 Damage to Grineer ▾"
+        "0 · x0.95 Damage to Grineer"
     )
     assert overlay.market.text() == "Item X · 15p"
     assert overlay.drops.text() == (
-        "Nó · Lua\nFerrite · Rubedo\n★ Lua Thrax Plasm"
+        "Nó · Lua\n★ Lua Thrax Plasm · Ferrite · Rubedo"
     )
-    assert overlay.cycles.text() == "Cetus night · 26m"
-    assert overlay.baro.text() == "Relay"
-    assert overlay.baro.aside() == "sai em 5h 30m"
+    assert overlay.cycles.text() == "26m · Cetus, night"
+    assert overlay.baro.text() == "5h 30m · Baro sai de Relay"
     assert not any(p.isHidden() for p in overlay.panels())
 
 
@@ -90,16 +89,14 @@ def test_two_rivens_are_compared_by_usefulness_then_roll(qapp) -> None:
     )
     signals.riven_changed.emit([acri, zeti])
     assert overlay.riven.text() == (
-        "Melhor: Acri-cronicron\n"
-        "stats mais úteis (3 x 0)\n"
-        "▸ Acri-cronicron · útil 3 · roll 78\n"
-        "   94 · +147% Critical Damage\n"
-        "   88 · -41.5% Ammo Maximum ▾\n"
-        "Zeti-cronitron · útil 0 · roll 60\n"
-        "   89 · -87.3% Weapon Recoil"
+        "Acri-cronicron · útil 3 · Melhor: stats mais úteis (3 x 0) · sorte do roll 78\n"
+        "94 · +147% Critical Damage\n"
+        "88 · -41.5% Ammo Maximum\n"
+        "Zeti-cronitron · útil 0 · outro card · sorte do roll 60\n"
+        "89 · -87.3% Weapon Recoil"
     )
     signals.riven_changed.emit([zeti, zeti])
-    assert overlay.riven.text().startswith("Empate · mesma utilidade e mesmo roll\n")
+    assert overlay.riven.text().count("Empate: mesma utilidade e mesmo roll") == 2
     signals.riven_changed.emit([])
     assert overlay.riven.isHidden()
 
@@ -139,7 +136,7 @@ def test_reward_labels_sit_under_each_reward(qapp) -> None:
             RewardTag("Outro", ItemPrice("Outro", None, "tempo esgotado"), None, 0.5, 0.5),
         ]
     )
-    assert overlay.rewards.texts() == ["3p\n15 ducats", "sem vendedor online\n15 ducats", "preço: tempo esgotado"]
+    assert overlay.rewards.texts() == ["3p\n15 ducats", "sem vendedor\n15 ducats", "preço: tempo esgotado"]
     first, second = overlay.rewards._labels[0], overlay.rewards._labels[1]
     assert abs((first.x() + first.width() / 2) - 0.31 * 1440) <= 1
     assert abs((second.x() + second.width() / 2) - 0.69 * 1440) <= 1
@@ -155,8 +152,7 @@ def test_baro_not_arrived_yet(qapp) -> None:
     overlay.baro.update_baro(
         BaroStatus("Relay", now + timedelta(days=1, hours=2, minutes=30), now + timedelta(days=3))
     )
-    assert overlay.baro.text() == "Relay"
-    assert overlay.baro.aside() == "chega em 1d 2h"
+    assert overlay.baro.text() == "1d 2h · Baro chega em Relay"
 
 
 def test_baro_active_lists_weapons_and_primed_mods(qapp) -> None:
@@ -166,13 +162,13 @@ def test_baro_active_lists_weapons_and_primed_mods(qapp) -> None:
         BaroStatus(
             "Relay",
             now - timedelta(hours=1),
-            now + timedelta(hours=5, minutes=30),
+            now + timedelta(hours=5, minutes=30, seconds=30),
             ("Prisma Grakata", "Supra Vandal"),
             ("Primed Flow", "Primed Bane of Corpus"),
         )
     )
     assert overlay.baro.text() == (
-        "Relay\nArmas: Prisma Grakata · Supra Vandal\nPrimed: Flow · Bane of Corpus"
+        "5h 30m · Baro sai de Relay\nArmas Prisma Grakata, Supra Vandal\nPrimed Flow, Bane of Corpus"
     )
 
 
@@ -190,16 +186,16 @@ def test_world_note_shows_below_data_and_alone(qapp) -> None:
     signals = OverlaySignals()
     overlay.connect_signals(signals)
 
-    signals.world_note_changed.emit("⚠ sem conexão")
+    signals.world_note_changed.emit("sem conexão")
     assert overlay.cycles.text() == "⚠ sem conexão"
     assert not overlay.cycles.isHidden()
 
     now = datetime.now(UTC)
     signals.cycles_changed.emit([WorldCycle("Cetus", "day", now + timedelta(minutes=5, seconds=30))])
-    assert overlay.cycles.text() == "Cetus day · 5m\n⚠ sem conexão"
+    assert overlay.cycles.text() == "5m · Cetus, day\n⚠ sem conexão"
 
     signals.world_note_changed.emit("")
-    assert overlay.cycles.text() == "Cetus day · 5m"
+    assert overlay.cycles.text() == "5m · Cetus, day"
 
 
 def test_none_clears_panel(qapp) -> None:
@@ -207,9 +203,9 @@ def test_none_clears_panel(qapp) -> None:
     signals = OverlaySignals()
     overlay.connect_signals(signals)
     signals.price_changed.emit(ItemPrice("Item X", None))
-    assert overlay.market.text() == "Item X · sem vendedores online"
+    assert overlay.market.text() == "Item X\nsem vendedor online"
     signals.price_changed.emit(ItemPrice("Item X", None, "tempo esgotado"))
-    assert overlay.market.text() == "Item X · ⚠ tempo esgotado"
+    assert overlay.market.text() == "Item X\n⚠ tempo esgotado"
     signals.price_changed.emit(None)
     assert overlay.market.isHidden()
 
