@@ -7,11 +7,11 @@ Regras da aparência do WF Overlay, escolhidas em 2026-12-25 entre três propost
 ## Regras
 
 1. **O círculo é a única forma.** Ele mostra quanto falta (anel), quanto vale (círculo cheio) ou qual a nota (número dentro). Nas janelas, campos e botões são cápsulas. Nada de cartões, caixas ou bordas coloridas.
-2. **Em missão não há painel.** O texto fica direto sobre a borda da tela, que só escurece atrás do conteúdo, com passagem suave. O centro da tela é do jogo.
+2. **Em missão não há painel.** O texto fica direto sobre a borda da tela, que só escurece atrás do conteúdo, com passagem suave. O jogador escolhe quanto escurece, até nada (2026-12-25); por isso texto, anéis e ícones têm um contorno escuro fino, sempre igual, que os mantém visíveis em cena clara. O centro da tela é do jogo.
 3. **Preto e branco.** A única cor é a brasa, e ela só avisa: está acabando, atrapalha ou deu errado. Se não é aviso, não tem cor.
 4. **Branco cheio é o escolhido.** A recompensa mais valiosa, a linha sob o mouse, o botão principal, a opção ligada. Um destaque por lista.
 5. **O número vem primeiro**, grande e fino. Nome e detalhe ficam ao lado, menores.
-6. **Nada abaixo de 14 px em 1080p.** Em missão, tudo acompanha a altura do jogo; nas janelas, a do monitor.
+6. **Nada abaixo de 14 px em 1080p.** Em missão, tudo acompanha a altura do jogo; nas janelas, a do monitor. O mínimo vale para o tamanho normal: o jogador pode reduzir o que vê em missão até 60%.
 7. **Ícone só quando ajuda a reconhecer.** Um traço só, de 1.6 numa grade de 24. Sem emoji.
 8. **Foto do item só onde se escolhe ou se procura** um item: Codex, Market e recursos do mapa.
 9. **Frase curta e comum**, com maiúscula só no começo. Nada de TÍTULOS EM CAIXA ALTA. O erro diz o que houve e, se der, o que fazer.
@@ -56,7 +56,7 @@ Regras da aparência do WF Overlay, escolhidas em 2026-12-25 entre três propost
 | --- | --- |
 | `ui/theme.py` | Cores, letras, escala e o estilo das janelas. Cor e tamanho novos entram aqui |
 | `ui/icons.py` | Os ícones |
-| `ui/hud.py` | As peças em missão: anel, linha, nota, preço, aviso |
+| `ui/hud.py` | As peças em missão: anel, linha, nota, preço, aviso, e o contorno delas |
 | `ui/panels.py` | O que cada painel mostra, montado com essas peças |
 | `ui/window.py` | A janela padrão, a busca, as listas e os controles |
 

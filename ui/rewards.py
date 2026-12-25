@@ -10,7 +10,7 @@ from core.reward_choice import RewardChoice, choose
 from core.sales import Sales
 from core.screens import RewardTag
 from core.settings import DUCAT_LIMIT
-from ui.hud import Run, draw_icon, draw_price, draw_runs, run_width
+from ui.hud import Run, draw_icon, draw_mark, draw_price, draw_runs, run_width
 from ui.theme import BODY, EMBER, LIGHT, MIST, STRONG, VOID
 
 
@@ -44,9 +44,9 @@ class RewardLabel(QWidget):
 
     CIRCLE, PILL, PITCH, WIDTH = 100, 30, 35, 190  # px em 1080p
 
-    def __init__(self, choice: RewardChoice, k: float, parent: QWidget) -> None:
+    def __init__(self, choice: RewardChoice, k: float, background: float, parent: QWidget) -> None:
         super().__init__(parent)
-        self.choice, self._k = choice, k
+        self.choice, self._k, self._background = choice, k, background
         self.tag, self.best = choice.tag, choice.best
         self.setFixedSize(QSize(round(self.WIDTH * k), round((self.CIRCLE + 8 + 2 * self.PITCH) * k)))
 
@@ -56,19 +56,22 @@ class RewardLabel(QWidget):
         price, size = self.tag.price, self.CIRCLE * k
         circle = QRectF((self.width() - size) / 2, k, size, size).adjusted(k, k, -k, -k)
         if price.error:
-            draw_price(p, circle, "", k, best=False)
+            draw_price(p, circle, "", k, best=False, background=self._background)
             inset = 32 * k
-            draw_icon(p, "warn", circle.adjusted(inset, inset, -inset, -inset), EMBER)
+            draw_mark(p, "warn", circle.adjusted(inset, inset, -inset, -inset), k, EMBER)
             self._pill(p, 0, [Run(price.error, 15, BODY, EMBER)])
             return
         if price.lowest_sell is None:
-            draw_price(p, circle, "sem\nvendedor", k, best=self.best, px=15)
+            draw_price(p, circle, "sem\nvendedor", k, best=self.best, px=15, background=self._background)
         else:
-            draw_price(p, circle, str(price.lowest_sell), k, self.best)
+            draw_price(p, circle, str(price.lowest_sell), k, self.best, background=self._background)
         if self.choice.wished:
             side = 18 * k
             star = QRectF(circle.center().x() - side / 2, circle.top() + 9 * k, side, side)
-            draw_icon(p, "star", star, VOID if self.best else LIGHT)
+            if self.best:
+                draw_icon(p, "star", star, VOID)
+            else:
+                draw_mark(p, "star", star, k)
         row = 0
         if self.tag.ducats is not None:
             words = [Run(str(self.tag.ducats), 17)]
@@ -85,11 +88,11 @@ class RewardLabel(QWidget):
         wide = min(run_width(runs, k) + lead + 26 * k, self.width())
         pill = QRectF((self.width() - wide) / 2, (self.CIRCLE + 8 + row * self.PITCH) * k, wide, self.PILL * k)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(13, 15, 16, 225))
+        p.setBrush(QColor(13, 15, 16, round(225 * self._background)))
         p.drawRoundedRect(pill, pill.height() / 2, pill.height() / 2)
         if icon:
             side = 18 * k
-            draw_icon(p, icon, QRectF(pill.left() + 11 * k, pill.center().y() - side / 2, side, side), LIGHT)
+            draw_mark(p, icon, QRectF(pill.left() + 11 * k, pill.center().y() - side / 2, side, side), k)
         draw_runs(p, runs, pill.left() + 13 * k + lead, pill.center().y() + 6 * k, k)
 
 
@@ -101,6 +104,7 @@ class RewardLabels:
         self._labels: list[RewardLabel] = []
         self._tags: list[RewardTag] = []
         self._k = 1.0
+        self._background = 1.0
         self._ducat_limit = DUCAT_LIMIT
         self._wishes: tuple[str, ...] = ()
         self.enabled = True  # desligado na tela de configurações
@@ -110,6 +114,10 @@ class RewardLabels:
 
     def set_scale(self, k: float) -> None:
         self._k = k
+        self.set_tags(self._tags)
+
+    def set_background(self, opacity: float) -> None:
+        self._background = opacity
         self.set_tags(self._tags)
 
     def set_ducat_limit(self, limit: int) -> None:
@@ -126,7 +134,7 @@ class RewardLabels:
             label.deleteLater()
         self._tags = list(tags) if self.enabled else []
         self._labels = [
-            RewardLabel(choice, self._k, self._parent)
+            RewardLabel(choice, self._k, self._background, self._parent)
             for choice in choose(self._tags, self._ducat_limit, self._wishes)
         ]
         width, height = self._parent.width(), self._parent.height()

@@ -1,7 +1,7 @@
 """Preferências do jogador, num settings.json na pasta do overlay.
 
 Ficam aqui só as escolhas feitas nas janelas: quais painéis e avisos aparecem,
-o filtro das fendas, a lista de desejos, comportamento em missão e atalhos. O resto continua em config.py.
+a aparência, o filtro das fendas, a lista de desejos, comportamento em missão e atalhos. O resto continua em config.py.
 Arquivo ausente ou inválido = valores padrão; nunca derruba o programa.
 """
 
@@ -30,6 +30,7 @@ PANELS: dict[str, str] = {
 }
 SETTINGS_FILE = "settings.json"
 DUCAT_LIMIT, MAX_DUCAT_LIMIT = 10, 100  # platinas por 100 ducats
+MIN_HUD_SIZE = 60  # %: menor que isso não se lê
 
 
 def default_settings_path() -> Path:
@@ -49,6 +50,8 @@ class UserSettings:
     check_updates: bool = True  # consulta o GitHub uma vez por dia ao abrir
     wishes: tuple[str, ...] = ()  # itens marcados no Codex
     ducat_limit: int = DUCAT_LIMIT  # platinas que 100 ducats valem; 0 = não comparar
+    hud_size: int = 100  # % do tamanho normal das informações em missão
+    hud_background: int = 100  # % do escurecido atrás delas; 0 = sem fundo
     resolution: str = ""  # resolução do jogo ("1920x1080"); "" = o tamanho da janela
     toggle_hotkey: str | None = "Ctrl+Shift+O"
     trade_hotkey: str | None = "Ctrl+Shift+M"
@@ -117,6 +120,10 @@ def load_settings(path: Path) -> UserSettings:
     limit = raw.get("ducat_limit")
     if isinstance(limit, int) and not isinstance(limit, bool) and 0 <= limit <= MAX_DUCAT_LIMIT:
         settings.ducat_limit = limit
+    for name, lowest in (("hud_size", MIN_HUD_SIZE), ("hud_background", 0)):
+        percent = raw.get(name)
+        if isinstance(percent, int) and not isinstance(percent, bool) and lowest <= percent <= 100:
+            setattr(settings, name, percent)
     if raw.get("resolution") in RESOLUTIONS:
         settings.resolution = raw["resolution"]
     if settings.validate() is not None:

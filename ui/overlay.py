@@ -63,6 +63,8 @@ class HudColumn(QWidget):
         super().__init__(parent)
         self._panels, self._corner = panels, corner
         self._top, self._top_min, self._bottom, self._right = top, top_min, bottom, right
+        self._k = 1.0
+        self._background = 1.0  # quanto do escurecido o jogador quer
         self._shade: QImage | None = None
         self._shade_box = QRect()
         for panel in self._all():
@@ -76,7 +78,7 @@ class HudColumn(QWidget):
         """Posiciona os painéis visíveis; se não couberem, a coluna sobe até top_min."""
         parent = self.parentWidget()
         width, height = parent.width(), parent.height()
-        k = hud_scale(height)
+        k = self._k
         shown = [panel for panel in self._panels if not panel.isHidden()]
         corner = self._corner if self._corner and not self._corner.isHidden() else None
         if not shown and corner is None:
@@ -105,12 +107,19 @@ class HudColumn(QWidget):
         self.update()
 
     def set_scale(self, k: float) -> None:
+        self._k = k
         for panel in self._all():
             panel.set_scale(k)
 
+    def set_background(self, opacity: float) -> None:
+        self._background = opacity
+        self.update()
+
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 (nome do Qt)
-        if self._shade is not None:
-            QPainter(self).drawImage(self._shade_box.topLeft(), self._shade)
+        if self._shade is not None and self._background > 0:
+            painter = QPainter(self)
+            painter.setOpacity(self._background)
+            painter.drawImage(self._shade_box.topLeft(), self._shade)
 
 
 class OverlayWindow(QWidget):
@@ -170,16 +179,30 @@ class OverlayWindow(QWidget):
         self._buff_column = HudColumn(self, (self.buffs,), BUFFS_TOP, BUFFS_TOP_MIN, BUFFS_BOTTOM)
 
         self.rewards = RewardLabels(self)
+        self._size = 1.0  # tamanho escolhido pelo jogador, por cima da altura do jogo
         self._user_visible = True
         self._has_game = False
 
     def resizeEvent(self, event) -> None:  # noqa: N802 (nome do Qt)
         super().resizeEvent(event)
         self.panels_box.setGeometry(self.rect())
+        self._rescale()
+
+    def _rescale(self) -> None:
+        k = hud_scale(self.height()) * self._size
         for column in (*self._columns, self._buff_column):
-            column.set_scale(hud_scale(self.height()))
+            column.set_scale(k)
             column.arrange()
-        self.rewards.set_scale(hud_scale(self.height()))
+        self.rewards.set_scale(k)
+
+    @Slot(int, int)
+    def set_look(self, size: int, background: int) -> None:
+        """Escolhas do jogador, em %: tamanho das informações e opacidade só do fundo delas."""
+        for column in (*self._columns, self._buff_column):
+            column.set_background(background / 100)
+        self.rewards.set_background(background / 100)
+        self._size = size / 100
+        self._rescale()
 
     def panels(self) -> list[Panel]:
         return [self.riven, self.market, self.drops, self.fissures, self.cycles, self.baro]

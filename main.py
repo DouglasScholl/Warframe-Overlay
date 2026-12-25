@@ -500,7 +500,9 @@ def main(argv: list[str] | None = None) -> int:
 
     for key in PANELS:
         overlay.set_panel_enabled(key, settings.panel_enabled(key))
+    overlay.set_look(settings.hud_size, settings.hud_background)
     settings_window = SettingsWindow(settings, overlay.set_panel_enabled)
+    settings_window.look_changed.connect(overlay.set_look)
 
     preferences = Preferences(settings, settings_path)
     watcher = NoticeWatcher(settings.notices, settings.fissures, settings.wishes)

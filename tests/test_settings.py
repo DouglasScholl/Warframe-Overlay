@@ -128,3 +128,51 @@ def test_ducat_limit_is_chosen_in_the_settings_window(qapp) -> None:
     assert window.current().ducat_limit == 0
     hand_made = SettingsWindow(UserSettings(ducat_limit=7), lambda key, on: None)  # editado no arquivo
     assert hand_made.current().ducat_limit == 7
+
+
+def test_look_is_saved_and_tolerates_a_bad_file(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    save_settings(UserSettings(hud_size=70, hud_background=0), path)
+    assert (load_settings(path).hud_size, load_settings(path).hud_background) == (70, 0)
+    for size, background in ((True, False), ("70", "0"), (59, -1), (101, 101), (None, None), (70.5, 0.5)):
+        path.write_text(json.dumps({"hud_size": size, "hud_background": background}), encoding="utf-8")
+        assert (load_settings(path).hud_size, load_settings(path).hud_background) == (100, 100)
+
+
+def test_look_changes_while_dragging_and_is_kept_on_save(qapp) -> None:
+    from ui.settings import SettingsWindow
+
+    window = SettingsWindow(UserSettings(hud_size=80, hud_background=35), lambda key, on: None)
+    seen, saved = [], []
+    window.look_changed.connect(lambda size, background: seen.append((size, background)))
+    window.saved.connect(saved.append)
+    assert (window.current().hud_size, window.current().hud_background) == (80, 35)
+    assert [text.text() for text in window.look_values.values()] == ["80%", "35%"]
+    window.look_bars["hud_size"].setValue(60)
+    window.look_bars["hud_background"].setValue(0)
+    assert seen == [(60, 35), (60, 0)]
+    assert [text.text() for text in window.look_values.values()] == ["60%", "0%"]
+    window.save()
+    assert (saved[-1].hud_size, saved[-1].hud_background) == (60, 0)
+
+
+def test_bar_follows_the_mouse_in_steps_of_five(qapp) -> None:
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    from ui.window import Slide
+
+    bar = Slide(0, 100, 100, 1.0)
+    bar.resize(300, bar.sizeHint().height())
+    left = Qt.MouseButton.LeftButton
+    QTest.mouseClick(bar, left, pos=QPoint(0, 10))
+    assert bar.value() == 0
+    QTest.mouseClick(bar, left, pos=QPoint(299, 10))
+    assert bar.value() == 100
+    QTest.mousePress(bar, left, pos=QPoint(150, 10))
+    assert bar.value() == 50
+    QTest.mouseMove(bar, QPoint(113, 10))
+    assert bar.value() % 5 == 0 and 30 <= bar.value() <= 40
+    QTest.mouseRelease(bar, left, pos=QPoint(113, 10))
+    before = bar.value()
+    QTest.keyClick(bar, Qt.Key.Key_Right)
+    assert bar.value() == before + 5

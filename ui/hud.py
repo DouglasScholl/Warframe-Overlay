@@ -1,4 +1,4 @@
-"""Peças dos painéis em missão: texto com sombra, anéis e os blocos de cada painel.
+"""Peças dos painéis em missão: texto com contorno, anéis e os blocos de cada painel.
 
 Sem moldura: o texto fica direto sobre a borda da tela, que só escurece atrás do
 conteúdo (scrim). Cada bloco sabe a própria altura, se desenha e se descreve em
@@ -7,17 +7,19 @@ texto puro (plain), usado nos testes. Medidas em pixels de 1080p, vezes k.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFontMetricsF, QImage, QLinearGradient, QPainter, QPen
 
-from ui.icons import draw_icon
+from ui.icons import STROKE, draw_icon
 from ui.images import ImageStore
 from ui.theme import BODY, EMBER, LIGHT, MIST, STRONG, THIN, VOID, font
 
 FADED = 0.62  # opacidade do que acabou
-SHADOW = QColor(0, 0, 0, 215)
+OUTLINE = 1.2  # px: contorno escuro de texto, anéis e ícones; segura a leitura em cena clara, sem fundo
+OUTLINE_ALPHA = 0.62
 DARKEST = 212  # alfa do escurecido na borda da tela
 SOLID = 0.45  # fração da largura antes de começar a sumir
 
@@ -38,6 +40,34 @@ def run_width(runs: list[Run], k: float) -> float:
     return sum(QFontMetricsF(font(r.family, r.px * k)).horizontalAdvance(r.text) for r in runs)
 
 
+def _outline() -> QColor:
+    color = QColor(VOID)
+    color.setAlphaF(OUTLINE_ALPHA)
+    return color
+
+
+def _outlined(p: QPainter, write: Callable[[QPointF], None], color: str, k: float) -> None:
+    """Escreve o texto com o contorno. write(deslocamento) desenha com a caneta atual."""
+    r = max(0.8, OUTLINE * k)
+    soft = _outline()
+    soft.setAlphaF(OUTLINE_ALPHA / 3)  # as oito cópias se somam
+    p.setPen(soft)
+    for dx, dy in ((-r, 0), (r, 0), (0, -r), (0, r), (-0.7 * r, -0.7 * r), (0.7 * r, -0.7 * r),
+                   (-0.7 * r, 0.7 * r), (0.7 * r, 0.7 * r)):
+        write(QPointF(dx, dy))
+    p.setPen(QColor(color))
+    write(QPointF(0, 0))
+
+
+def draw_mark(p: QPainter, name: str, box: QRectF, k: float, color: str = LIGHT) -> None:
+    """Ícone com o contorno."""
+    p.save()
+    p.setOpacity(p.opacity() * OUTLINE_ALPHA)
+    draw_icon(p, name, box, VOID, round(STROKE + 2 * OUTLINE * k * 24 / box.width(), 1))
+    p.restore()
+    draw_icon(p, name, box, color)
+
+
 def draw_runs(p: QPainter, runs: list[Run], x: float, baseline: float, k: float, right: bool = False) -> None:
     """Escreve os trechos em sequência a partir de x (ou terminando em x, com right)."""
     if right:
@@ -45,10 +75,8 @@ def draw_runs(p: QPainter, runs: list[Run], x: float, baseline: float, k: float,
     for run in runs:
         face = font(run.family, run.px * k)
         p.setFont(face)
-        p.setPen(SHADOW)
-        p.drawText(QPointF(x, baseline + max(1.0, k)), run.text)
-        p.setPen(QColor(run.color))
-        p.drawText(QPointF(x, baseline), run.text)
+        at = QPointF(x, baseline)
+        _outlined(p, lambda by, text=run.text: p.drawText(at + by, text), run.color, k)
         x += QFontMetricsF(face).horizontalAdvance(run.text)
 
 
@@ -58,13 +86,23 @@ def fit(run: Run, width: float, k: float) -> Run:
     return Run(text, run.px, run.family, run.color)
 
 
+def _outline_ring(p: QPainter, ring: QRectF, width: float, k: float) -> None:
+    """O contorno de um anel: um fio de cada lado, sem escurecer o trilho, que é translúcido."""
+    p.setPen(QPen(_outline(), OUTLINE * k))
+    for side in (-1, 1):
+        by = side * (width + OUTLINE * k) / 2
+        p.drawEllipse(ring.adjusted(-by, -by, by, by))
+
+
 def draw_ring(p: QPainter, box: QRectF, fraction: float, k: float, color: str = LIGHT, width: float = 2.6) -> None:
     """Trilho apagado e, por cima, o que falta: começa no topo e anda no sentido horário."""
     w = width * k
-    rect = box.adjusted(w / 2, w / 2, -w / 2, -w / 2)
+    inset = w / 2 + OUTLINE * k
+    rect = box.adjusted(inset, inset, -inset, -inset)
     track = QColor(color)
     track.setAlphaF(0.24)
     p.setBrush(Qt.BrushStyle.NoBrush)
+    _outline_ring(p, rect, w, k)
     p.setPen(QPen(track, w))
     p.drawEllipse(rect)
     if fraction > 0:
@@ -74,8 +112,11 @@ def draw_ring(p: QPainter, box: QRectF, fraction: float, k: float, color: str = 
 
 def draw_centered(p: QPainter, text: str, box: QRectF, px: float, k: float, family: str = BODY, color: str = LIGHT) -> None:
     p.setFont(font(family, px * k))
-    p.setPen(QColor(color))
-    p.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
+    if color == VOID:  # sobre o círculo branco não precisa de contorno
+        p.setPen(QColor(color))
+        p.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
+        return
+    _outlined(p, lambda by: p.drawText(box.translated(by), Qt.AlignmentFlag.AlignCenter, text), color, k)
 
 
 def scrim(width: int, height: int, right: bool, fade_in: float, fade_out: float) -> QImage:
@@ -175,7 +216,7 @@ class RingRow(Block):
         ring = QRectF(box.right() - size if right else box.left(), box.center().y() - size / 2, size, size)
         draw_ring(p, ring, self.fraction, k, self.color)
         inset = size * 0.27
-        draw_icon(p, self.icon, ring.adjusted(inset, inset, -inset, -inset), self.color)
+        draw_mark(p, self.icon, ring.adjusted(inset, inset, -inset, -inset), k, self.color)
 
         value = [Run(self.value, 27, THIN)] if self.value else []
         room = box.width() - size - 14 * k - (run_width(value, k) + 14 * k if value else 0)
@@ -237,14 +278,14 @@ class Items(Block):
             else:
                 p.save()
                 p.setOpacity(p.opacity() * 0.55)
-                draw_icon(p, "resources", picture.adjusted(4 * k, 4 * k, -4 * k, -4 * k))
+                draw_mark(p, "resources", picture.adjusted(4 * k, 4 * k, -4 * k, -4 * k), k)
                 p.restore()
             runs = [Run(name, self.TEXT, STRONG if special else BODY)]
             x = picture.left() - 8 * k if right else picture.right() + 8 * k
             if special:
                 star = 14 * k
                 mark = QRectF(x - star if right else x, y - star / 2, star, star)
-                draw_icon(p, "star", mark)
+                draw_mark(p, "star", mark, k)
                 x += -star - 5 * k if right else star + 5 * k
             draw_runs(p, runs, x, y + 6 * k, k, right)
 
@@ -317,7 +358,7 @@ class Note(Block):
         if self.warns:
             side = 18 * k
             edge = x - side if right else x
-            draw_icon(p, "warn", QRectF(edge, box.top() + 1 * k, side, side), color)
+            draw_mark(p, "warn", QRectF(edge, box.top() + 1 * k, side, side), k, color)
             x += -26 * k if right else 26 * k
         for i, line in enumerate(lines):
             draw_runs(p, [Run(line, self.TEXT, BODY, color)], x, box.top() + (i * self.LINE + 15) * k, k, right)
@@ -395,10 +436,18 @@ class StatRow(Block):
         return f"{self.grade:.0f} · {self.value} {self.name}"
 
 
-def draw_price(p: QPainter, circle: QRectF, text: str, k: float, best: bool, px: float = 38) -> None:
-    """Preço num círculo: cheio e branco quando é o destaque, escuro com fio nos outros."""
+def draw_price(
+    p: QPainter, circle: QRectF, text: str, k: float, best: bool, px: float = 38, background: float = 1.0
+) -> None:
+    """Preço num círculo: cheio e branco quando é o destaque, escuro com fio nos outros.
+
+    background: opacidade do escuro; o branco do destaque não é fundo e não muda.
+    """
+    if not best:
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        _outline_ring(p, circle, 1.4 * k, k)
     p.setPen(QPen(QColor(255, 255, 255, 0 if best else 110), 1.4 * k))
-    p.setBrush(QColor(LIGHT) if best else QColor(13, 15, 16, 240))
+    p.setBrush(QColor(LIGHT) if best else QColor(13, 15, 16, round(240 * background)))
     p.drawEllipse(circle)
     draw_centered(p, text, circle, px, k, THIN if px > 20 else BODY, VOID if best else LIGHT)
 

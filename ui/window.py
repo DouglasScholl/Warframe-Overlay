@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QSlider,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
@@ -32,7 +33,7 @@ from PySide6.QtWidgets import (
 from ui.hud import Run, draw_icon, fit, run_width
 from ui.icons import icon_pixmap
 from ui.images import ImageStore
-from ui.theme import ASH, BODY, FIELD, LIGHT, STRONG, THIN, VOID, font, load_fonts, pill, window_scale, window_style
+from ui.theme import ASH, BODY, FIELD, LIGHT, LINE, STRONG, THIN, VOID, font, load_fonts, pill, window_scale, window_style
 
 MARGIN = 26
 
@@ -221,6 +222,64 @@ class Pick(QComboBox):
 
     def wheelEvent(self, event) -> None:  # noqa: N802 (nome do Qt)
         event.ignore()  # rolar a página não pode trocar a escolha
+
+
+class Slide(QSlider):
+    """Barra de porcentagem: fio fino, cheio até a bolinha branca. Anda de 5 em 5."""
+
+    STEP, SIDE = 5, 19
+
+    def __init__(self, low: int, high: int, value: int, k: float) -> None:
+        super().__init__(Qt.Orientation.Horizontal)
+        self._k = k
+        self.setRange(low, high)
+        self.setSingleStep(self.STEP)
+        self.setPageStep(2 * self.STEP)
+        self.setValue(value)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def sizeHint(self) -> QSize:  # noqa: N802 (nome do Qt)
+        return QSize(round(140 * self._k), round(30 * self._k))
+
+    minimumSizeHint = sizeHint  # noqa: N815 (nome do Qt)
+
+    def _follow(self, x: float) -> None:
+        """O valor sob o mouse, no passo mais perto."""
+        side = self.SIDE * self._k
+        part = min(max((x - side / 2) / max(1.0, self.width() - side), 0.0), 1.0)
+        value = self.minimum() + part * (self.maximum() - self.minimum())
+        self.setValue(round(value / self.STEP) * self.STEP)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 (nome do Qt)
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._follow(event.position().x())
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 (nome do Qt)
+        if event.buttons() & Qt.MouseButton.LeftButton:
+            self._follow(event.position().x())
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 (nome do Qt)
+        event.accept()
+
+    def wheelEvent(self, event) -> None:  # noqa: N802 (nome do Qt)
+        event.ignore()  # rolar a página não pode trocar a escolha
+
+    def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 (nome do Qt)
+        p, k = QPainter(self), self._k
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        side, middle = self.SIDE * k, self.height() / 2
+        part = (self.value() - self.minimum()) / max(1, self.maximum() - self.minimum())
+        x = side / 2 + part * (self.width() - side)
+        for color, end in ((LINE, self.width() - 2 * k), (LIGHT, x)):
+            p.setPen(QPen(QColor(color), 4 * k, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            p.drawLine(QPointF(2 * k, middle), QPointF(end, middle))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(LIGHT))
+        p.drawEllipse(QPointF(x, middle), side / 2 - 2 * k, side / 2 - 2 * k)
+        if self.hasFocus():  # quem navega pelo teclado precisa ver onde está
+            p.setPen(QPen(QColor(ASH), max(1.0, k)))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.drawEllipse(QPointF(x, middle), side / 2 - 0.5 * k, side / 2 - 0.5 * k)
 
 
 # --- listas ---

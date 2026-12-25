@@ -155,6 +155,18 @@ Também há um `.zip` portátil: extraia e abra `WFOverlay.exe`. Ele avisa quand
 </details>
 
 <details>
+<summary><b>Mudar o tamanho e o fundo</b></summary>
+
+Em **Configurações → Aparência**, duas barras mudam o que aparece em missão, e o overlay acompanha enquanto você arrasta:
+
+- **Tamanho das informações**: de 100% até 60%.
+- **Opacidade do fundo**: o escurecido atrás dos textos. Em 0% ele some, e os textos e círculos continuam.
+
+Clique em **Salvar** para guardar.
+
+</details>
+
+<details>
 <summary><b>Acertar a resolução</b></summary>
 
 O overlay usa o tamanho da janela do jogo. As regiões de tela foram medidas em 1440x900 (16:10); nas outras, a escala é automática.
