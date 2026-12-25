@@ -52,6 +52,30 @@ def test_only_the_companion_has_buffs() -> None:
     assert [slot.value for slot in read(Scene().row(buffs(["11,1"]), y=60)).slots] == ["11,1"]
 
 
+def test_a_badge_does_not_turn_a_lone_icon_into_the_companions() -> None:
+    """O selo tapa o topo do desenho e o centro achado desce: o número parece colado, como no
+    companheiro (Momentous Bond, "120%": 16,5 px no print de 2026-12-25)."""
+    lone = Scene().row(buffs(["22,5"]), y=54, gap=17)
+    assert [slot.value for slot in read(lone).slots] == ["22,5"]
+
+    scene = Scene().row(buffs(["19,3", "x22", "7,8", "60%"]), y=44)
+    scene.row(buffs(["22,5"]), y=90, gap=17)  # o quinto buff abriu a segunda linha
+    scene.row(buffs(["11,1"], right=550), y=116, gap=15, half=17)  # companheiro: sempre ~70 px abaixo da 1ª
+    reading = read(scene)
+    assert [(slot.row, slot.value) for slot in reading.slots][-1] == (1, "22,5")
+    assert [len(row.icons) for row in reading.team] == [1]
+
+
+def test_only_what_the_edge_really_cuts_is_dropped() -> None:
+    """Ícone largo na última coluna: o HUD balança uns 3 px e ele chega a 1 px da borda."""
+    scene = Scene()
+    scene.icon(629, 50, "box")
+    assert [round(icon.x) for icon in find_icons(scene.image)] == [629]
+    scene = Scene()
+    scene.icon(630, 50, "box")  # encosta na borda: é o número do escudo, cortado
+    assert find_icons(scene.image) == []
+
+
 def test_icon_of_another_color_in_the_middle_keeps_its_number() -> None:
     scene = Scene()
     for i, (x, kind, value) in enumerate(buffs(["19,3", "x22", "7,8", "4,0"])):
@@ -239,3 +263,17 @@ def test_a_piece_of_the_icon_is_not_a_digit_of_the_badge() -> None:
     scene = Scene().row([(400, "box", "0,9"), (443, "cross", "9,0")])
     scene.image[Y - 17 : Y - 5, 400:418] = 250
     assert read_hud(Sure(None, None), scene.image, 1.0).slots[0].badge == "2"
+
+
+class Arrow(Sure):
+    """Print de 2026-12-25: com a ponta da seta no recorte, o "5" vira "↑5"."""
+
+    def read_line(self, image) -> tuple[str, float]:
+        height, width = image.shape[:2]
+        return (("↑5", 0.65) if width > 27 else ("5", 0.97)) if height == 16 else ("12,7", 0.99)
+
+
+def test_a_piece_of_the_icon_does_not_hide_the_badge() -> None:
+    scene = Scene().row([(400, "box", "12,7"), (443, "cross", "9,0")])
+    scene.image[Y - 17 : Y - 5, 400:418] = 250
+    assert read_hud(Arrow(None, None), scene.image, 1.0).slots[0].badge == "5"

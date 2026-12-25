@@ -169,6 +169,46 @@ def test_one_wrong_digit_does_not_shake_the_timer() -> None:
     assert h.shown[-1][0].duration in ("12,0s", "11,5s")
 
 
+@pytest.mark.parametrize("eaten", [2, 6])
+def test_a_lost_first_digit_does_not_end_the_buff(eaten: int) -> None:
+    """Relato de 2026-12-25: o Wellspring contou como acabado com 22 s pela frente."""
+    h = Harness()
+    left = 28.0
+    h.frame([(100, "cross", "60%"), (200, "box", "28,0")], name="Wellspring", under=200)
+    for n in range(24):
+        left -= 0.5
+        text = f"{left:.1f}".replace(".", ",")
+        seen = [(200, "box", text[1:] if 2 <= n < 2 + eaten else text)] if n < 2 + eaten else []  # e o ícone some
+        h.frame([(100, "cross", "60%"), *seen], after=0.5)
+        assert [(v.name, v.active, v.duration) for v in h.shown[-1]] == [("Wellspring", True, text + "s")]
+
+
+def test_time_only_goes_down_faster_than_the_clock_after_many_readings() -> None:
+    h = Harness()
+    h.frame([(200, "box", "28,0")], name="Wellspring", under=200)
+    h.frame([(200, "box", "27,5")], after=0.5)
+    for text, shown in (("5,0", "27,0s"), ("4,5", "26,5s"), ("4,0", "26,0s"), ("3,5", "3,5s")):
+        h.frame([(200, "box", text)], after=0.5)
+        assert h.shown[-1][0].duration == shown
+
+
+def test_a_wrong_first_reading_is_corrected_by_the_next_two() -> None:
+    h = Harness()
+    h.frame([(200, "box", "68,0")], name="Wellspring", under=200)  # era "8,0"
+    h.frame([(200, "box", "7,5")], after=0.5)
+    h.frame([(200, "box", "7,0")], after=0.5)
+    assert h.shown[-1][0].duration == "7,0s"
+
+
+def test_a_renewal_read_once_keeps_the_buff_when_the_icon_flickers() -> None:
+    h = Harness()
+    h.frame([(100, "cross", "60%"), (200, "box", "1,5")], name="Wellspring", under=200)
+    h.frame([(100, "cross", "60%"), (200, "box", "30,0")], after=0.5)
+    for _ in range(3):  # clarão da habilidade: o ícone some por 1,5 s
+        h.frame([(100, "cross", "60%")], after=0.5)
+    assert [(v.name, v.active) for v in h.shown[-1]] == [("Wellspring", True)]
+
+
 def test_lone_debuff_is_tracked_by_its_name() -> None:
     h = Harness()
     h.engine.scene = scene = Scene().row([(LEFT + 200, "box", "6,0")], color=(40, 40, 225))
@@ -463,6 +503,43 @@ def test_words_of_an_unknown_name_are_not_buffs() -> None:
     assert h.shown == [] or h.shown[-1] == []
 
 
+def test_a_whole_name_is_not_given_to_the_icon_beside_it() -> None:
+    """Relato de 2026-12-25: o +60% do Reinforced Bond aparecia como Inner Might, que estava ao
+    lado. Nos prints, o nome inteiro fica a 1 px do centro do ícone dele."""
+    h = Harness()
+    h.frame([(100, "box", "60%")], name="Wellspring", under=122)  # o ícone do Wellspring não foi achado
+    assert h.shown == [] and h.lost == ["Wellspring"]
+    h.frame([(100, "box", "60%")], name="Cat's Eye", under=100)
+    assert [v.name for v in h.shown[-1]] == ["Cat's Eye"]
+
+
+def test_the_name_right_below_the_icon_beats_the_one_that_was_off() -> None:
+    h = Harness()
+    h.frame([(100, "box", "60%")], name="Wellspri", under=122)  # cortado: o centro é uma estimativa
+    assert [v.name for v in h.shown[-1]] == ["Wellspring"]
+    for _ in range(6):
+        h.frame([(100, "box", "60%")])
+    h.frame([(100, "box", "60%")], name="Cat's Eye", under=100)
+    assert [v.name for v in h.shown[-1] if v.active] == ["Cat's Eye"]
+
+
+def test_time_shown_does_not_lag_behind_the_reading() -> None:
+    """Ler a tela leva uns 0,3 s: o painel ficava esse tanto atrás do jogo."""
+    h = Harness()
+    h.frame([(200, "box", "28,0")], name="Wellspring", under=200)
+    read = h.engine.read_line
+
+    def slow(image: np.ndarray) -> tuple[str, float]:
+        h.now += 0.1
+        return read(image)
+
+    h.engine.read_line = slow
+    before = h.now + 1.0
+    h.frame([(200, "box", "27,0")])
+    assert h.now > before
+    assert h.shown[-1][0].duration == f"{27.0 - (h.now - before):.1f}s".replace(".", ",")
+
+
 def test_a_buff_named_once_is_known_in_the_next_mission() -> None:
     h = Harness()
     h.frame([(100, "box", "60%"), (200, "cross", "x18")], name="Wellspring", under=100)
@@ -519,8 +596,8 @@ def test_the_name_moves_a_remembered_buff_to_the_right_icon() -> None:
     h.frame([(100, "box", "60%"), (250, "cross", "x18")], name="Wellspring", under=250)
     h.frame([(100, "box", "60%"), (250, "cross", "x18")])
     assert [(v.name, v.stacks) for v in h.shown[-1]] == [("Wellspring", 18)]
-    assert memory.recall(scene_look("cross"), badge=False) == "Wellspring"
-    assert memory.recall(scene_look("box"), badge=False) is None
+    assert memory.recall(scene_look("cross"), badge="") == "Wellspring"
+    assert memory.recall(scene_look("box"), badge="") is None
 
 
 @pytest.mark.parametrize("row", ["em cima", "embaixo"])
@@ -537,13 +614,49 @@ def test_the_name_confirms_a_remembered_buff_in_any_row(row: str) -> None:
     assert [(v.name, v.amount) for v in h.shown[-1]] == [("Wellspring", "60%")]
 
 
-def test_an_icon_with_a_badge_is_not_remembered() -> None:
-    """O selo cobre o desenho: com ele, ícones diferentes chegam a 0,80 de semelhança."""
+def badged_look(kind: str, text: str = "x3") -> np.ndarray:
+    return portrait(badged(Scene(), 300, kind, text).image, 300, Y)
+
+
+def badged(scene: Scene, x: float, kind: str, text: str) -> Scene:
+    """Ícone com o selo do jogo por cima do canto direito."""
+    scene.row([(x, kind, "12,5")])
+    tone = 100 + len(scene.texts)
+    scene.texts[tone] = text
+    scene.image[Y - 19 : Y - 3, x - 7 : x + 22] = (60, 60, tone)
+    scene.image[Y - 14 : Y - 8, x + 2 : x + 14] = 250
+    return scene
+
+
+def test_an_icon_with_a_badge_is_remembered_by_what_shows() -> None:
     memory = LookMemory()
     memory.learn("Wellspring", scene_look("box"))
-    assert memory.recall(scene_look("box"), badge=False) == "Wellspring"
-    assert memory.recall(scene_look("box"), badge=True) is None
-    assert memory.recall(scene_look("cross"), badge=False) is None
+    assert memory.recall(scene_look("box"), badge="") == "Wellspring"
+    assert memory.recall(badged_look("box"), badge="x3") == "Wellspring"
+    assert memory.recall(badged_look("cross"), badge="x3") is None
+    memory.learn("Cat's Eye", badged_look("cross"), badge="x3")
+    assert memory.recall(badged_look("cross", "x5"), badge="x5") == "Cat's Eye"
+    assert memory.recall(scene_look("cross"), badge="") == "Cat's Eye"
+    assert memory.recall(badged_look("cross"), badge="120%") is None  # selo de outro tipo: outro buff
+
+
+def test_a_buff_with_a_badge_named_once_is_known_in_the_next_mission() -> None:
+    h = Harness()
+
+    def frame(kind: str, badge: str, name: str = "") -> None:
+        scene = badged(Scene().row([(500, "blob", "60%")]), 400, kind, badge)
+        if name:
+            scene.write_name(name, 400)
+        h.now += 1
+        scene.image[0, 0] = int(h.now) % 250
+        h.engine.scene, h.grabber.image = scene, scene.image
+        h.reader.step(GAME)
+
+    frame("box", "x3", "Wellspring")
+    frame("box", "x3")
+    h.reader.reset()
+    frame("box", "x5")
+    assert [(v.name, v.stacks) for v in h.shown[-1]] == [("Wellspring", 5)]
 
 
 def test_a_name_that_could_not_be_used_leaves_a_sample() -> None:

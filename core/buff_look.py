@@ -28,6 +28,7 @@ SLACK_X, SLACK_Y = 8, 6  # folga: o HUD balança e o centro achado varia
 SAME = 0.65  # daqui para cima é o mesmo ícone que estava na tela
 SURE = 0.75  # e daqui para cima, o de um buff que já tinha acabado: há arcanos quase iguais
 BELOW_BADGE = HALF_H - 2  # o selo cobre o desenho até aqui
+BADGE_LEFT, BADGE_BOTTOM = 4, 3  # px do centro até onde o selo começa e acaba (à direita vai até a borda)
 BADGE_PENALTY = 0.1  # só com a parte de baixo, ícones diferentes chegam a 0,70
 MAX_INK = 160  # brilho do cenário não pesa mais que o traço do ícone
 MIN_INK, MIN_PIXELS = 50, 40  # menos traço que isso não é um desenho (ex.: debuff, que é vermelho)
@@ -60,3 +61,22 @@ def likeness(known: np.ndarray | None, seen: np.ndarray | None, badge: bool = Fa
         return 0.0
     score = float(cv2.matchTemplate(seen[top - SLACK_Y :], inner, cv2.TM_CCOEFF_NORMED).max())
     return score - BADGE_PENALTY if badge else score
+
+
+def covered_likeness(known: np.ndarray, seen: np.ndarray) -> float:
+    """Semelhança só do que o selo não tapa: o canto de cima, à direita, não conta.
+
+    Mais exigente que likeness(badge=True), que descarta também o canto da esquerda. Em sete
+    prints reais (2026-12-25): iguais, 0,90 ou mais; diferentes, 0,80 no máximo, fora dois
+    trevos que o jogo desenha quase iguais (0,88).
+    """
+    import cv2
+
+    inner = known[SLACK_Y:-SLACK_Y, SLACK_X:-SLACK_X]
+    mask = np.ones_like(inner)
+    mask[: HALF_H - SLACK_Y - BADGE_BOTTOM + 1, HALF_W - SLACK_X - BADGE_LEFT :] = 0
+    if np.ptp(inner * mask) < MIN_INK:
+        return 0.0
+    scores = cv2.matchTemplate(seen, inner, cv2.TM_CCOEFF_NORMED, mask=mask)
+    scores = scores[np.isfinite(scores)]  # sem nenhum traço embaixo da máscara, a conta divide por zero
+    return float(scores.max()) if scores.size else 0.0

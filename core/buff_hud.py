@@ -32,6 +32,7 @@ MIN_PITCH, MAX_PITCH = 29, 58  # distância entre ícones vizinhos: ~43 do jogad
 TEAM_PITCH_MAX = 38.5
 VALUE_DY = 22  # do centro do ícone ao centro do número
 TEAM_VALUE_MAX = 18  # número mais perto que isso do ícone = linha do companheiro
+ROW_GAP, ROW_SLACK = 43, 8  # px entre as linhas do jogador (42 a 43,3 no print), com folga para o selo
 # Tamanho de um ícone. O do Molt Augmented tem 40 px de largura (visto em 2026-12-25), mais a
 # folga da escala medida e do balanço do HUD.
 MIN_W, MAX_W, MIN_H, MAX_H = 9, 46, 8, 42
@@ -136,7 +137,9 @@ def find_icons(image: Image) -> list[Icon]:
     icons = []
     for x, y, w, h, _ in stats[1:count]:
         if x + w >= image.shape[1]:
-            continue  # cortado pela borda: é o número do escudo, não um buff
+            if mask[y : y + h, -1].any():
+                continue  # cortado pela borda: é o número do escudo, não um buff
+            w = int(np.flatnonzero(mask[y : y + h, x:].any(axis=0))[-1]) + 1 + JOIN  # a folga é que foi cortada
         x, y, w, h = x + JOIN, y + JOIN, w - 2 * JOIN, h - 2 * JOIN
         if w > MAX_W and MIN_H <= h <= MAX_H:
             parts = _part(mask[y : y + h, x : x + w].sum(axis=0))
@@ -324,6 +327,9 @@ def _read_badge(engine: LineReader, image: Image, scale: float, x: float, y: flo
         return _scored_number(engine, _crop(image, scale, x - left, y - 19, x + 22, y - 3), scale)
 
     badge, score = read(7)
+    if not badge and score:  # leu e não era um selo: "↑5", a ponta do desenho antes do "5"
+        tight, tight_score = read(4)
+        return tight if tight_score >= SURE_SCORE else ""
     if badge.endswith("%") and white_mask(_crop(image, scale, x - 13, y - 19, x - 7, y - 3)).sum() >= 3 * scale:
         longer = read(13)[0]  # sobrou texto para fora do recorte
         return longer if longer.endswith(badge) else badge
@@ -359,6 +365,18 @@ def row_offset(reference: Image, row: Row, white_icons: bool = False) -> float |
     return float(np.median(offsets)) if 2 * len(offsets) >= len(row.icons) and offsets else None
 
 
+def _is_players_place(icon: Icon, offset: float, mine: list[Row]) -> bool:
+    """Ícone sozinho onde ficam os buffs do jogador: na primeira linha dele, ou logo abaixo dela.
+
+    O selo tapa o topo do desenho e o centro achado desce; o número fica tão perto quanto
+    no companheiro. Sozinho na linha não há o passo para desempatar, só o lugar.
+    """
+    if not mine:
+        return NUMBER_TOP <= icon.y + offset <= NUMBER_BOTTOM
+    first = min(row.y_at(icon.x) for row in mine)
+    return abs(icon.y - first - ROW_GAP) <= ROW_SLACK
+
+
 def locate(reference: Image, painted: Image | None = None, white_icons: bool = False) -> HudReading:
     """Linhas do jogador e do companheiro numa imagem no tamanho de 1440x900.
 
@@ -369,7 +387,10 @@ def locate(reference: Image, painted: Image | None = None, white_icons: bool = F
         offset = row_offset(reference, row, white_icons)
         if offset is None:
             continue  # cenário azul: buff sempre tem algo escrito embaixo
-        close = offset <= TEAM_VALUE_MAX if not row.pitch else offset + row.pitch * 0.5 <= TEAM_VALUE_MAX + TEAM_PITCH_MAX * 0.5
+        if row.pitch:
+            close = offset + row.pitch * 0.5 <= TEAM_VALUE_MAX + TEAM_PITCH_MAX * 0.5
+        else:
+            close = offset <= TEAM_VALUE_MAX and not _is_players_place(row.icons[0], offset, mine)
         (team if close else mine).append(row)
     mine.sort(key=lambda row: row.icons[0].y)
     return HudReading(rows=mine, team=team)
