@@ -50,12 +50,17 @@ Regras da aparência do WF Overlay, escolhidas em 2026-12-25 entre três propost
 - Embaixo de cada recompensa de relíquia: o menor preço no círculo e, em cápsulas, os ducats e por quanto a peça costuma sair. A estrela dentro do círculo é a da lista de desejos.
 - Nada, nem o escurecido, entra nos 9% do alto da tela, onde o leitor procura os buffs e o nome da tela.
 
+## Marca
+
+Um planeta branco com a sua órbita, sobre um disco escuro com aro fino, escolhida em 2026-12-25 entre seis propostas. O aro existe para o disco não sumir no papel de parede escuro. É a mesma no executável, no atalho, na bandeja, nas janelas, no instalador e na capa do README. Até 24 px o traço engrossa e o vão entre o planeta e o anel abre. Nada da arte da Digital Extremes.
+
 ## No código
 
 | Arquivo | O que tem |
 | --- | --- |
 | `ui/theme.py` | Cores, letras, escala e o estilo das janelas. Cor e tamanho novos entram aqui |
 | `ui/icons.py` | Os ícones |
+| `ui/tray.py` | A marca, na bandeja e em todo o resto |
 | `ui/hud.py` | As peças em missão: anel, linha, nota, preço, aviso, e o contorno delas |
 | `ui/panels.py` | O que cada painel mostra, montado com essas peças |
 | `ui/window.py` | A janela padrão, a busca, as listas e os controles |

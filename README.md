@@ -139,7 +139,7 @@ Preferências, cadastro de buffs e log ficam em `%LOCALAPPDATA%\wf-overlay`.
 
 1. Baixe o `WFOverlay-Setup-<versão>.exe` na página de [Releases](../../releases/latest).
 2. Instale. Não precisa de Python nem de administrador.
-3. Abra o **WF Overlay** pelo menu Iniciar. O ícone, um anel branco com um ponto no meio, aparece na bandeja do sistema, talvez escondido na setinha **^**. Clique nele com o botão direito para ver as opções.
+3. Abra o **WF Overlay** pelo menu Iniciar. O ícone, um planeta branco com um anel, aparece na bandeja do sistema, talvez escondido na setinha **^**. Clique nele com o botão direito para ver as opções.
 
 **Você precisa de:** Windows, jogo **em inglês** e janela **borderless** ou **windowed**.
 
