@@ -1,5 +1,6 @@
 """O main.py ligando as janelas novas: da bandeja e dos sinais até a tela."""
 
+import threading
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -105,6 +106,30 @@ def test_first_run_opens_the_guide_and_saves_the_choices(qapp, tmp_path: Path) -
     assert not h.welcome.panel_boxes["drops"].isChecked()
     h.welcome.dismiss()
     assert h.goodbyes == [1]
+
+
+def test_recording_goes_from_the_tray_to_the_reader_and_back(qapp, tmp_path: Path) -> None:
+    from main import start_recording
+
+    signals, tray = OverlaySignals(), TrayIcon(OverlayWindow())
+    asked: list[bool] = []
+
+    def set_recording(on: bool, tell) -> None:
+        asked.append(on)
+        # O leitor responde da thread dele; o menu só pode mudar na da interface.
+        thread = threading.Thread(target=tell, args=(on, "Gravação salva: 12s, 1 MB.", None if on else tmp_path))
+        thread.start()
+        thread.join()
+
+    start_recording(signals, tray, set_recording)
+    tray.record_action.trigger()
+    assert tray.record_action.text() == "Gravar buffs"
+    qapp.processEvents()
+    assert tray.record_action.text() == "Parar gravação"
+    tray.record_action.trigger()
+    qapp.processEvents()
+    assert tray.record_action.text() == "Gravar buffs"
+    assert asked == [True, False]
 
 
 def test_index_is_loaded_once_for_everyone(monkeypatch) -> None:

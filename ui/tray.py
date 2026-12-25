@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QObject, QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QAction, QColor, QIcon, QImage, QPainter, QPainterPath, QPen, QPixmap, QTransform
+from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QUrl, Signal
+from PySide6.QtGui import QAction, QColor, QDesktopServices, QIcon, QImage, QPainter, QPainterPath, QPen, QPixmap, QTransform
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from ui.icons import menu_icon
@@ -89,6 +89,7 @@ class TrayIcon(QSystemTrayIcon):
     pick_mission_requested = Signal()
     settings_requested = Signal()
     diagnostic_requested = Signal()
+    recording_requested = Signal(bool)  # True = gravar; False = parar
     calibration_requested = Signal()
     buffs_requested = Signal()
     fissures_requested = Signal()
@@ -126,6 +127,8 @@ class TrayIcon(QSystemTrayIcon):
         self.calibration_action = add("calibrate", "Calibrar leitura", self.calibration_requested.emit)
         self.health_action = add("heart", "Saúde do overlay", self.health_requested.emit)
         self.diagnostic_action = add("file", "Salvar diagnóstico", self.diagnostic_requested.emit)
+        self.record_action = add("record", "", lambda: self.recording_requested.emit(not self._recording))
+        self._set_recording(False)
         self.update_action = add("update", "", self.update_requested.emit)
         self.offer_update("")
         self._menu.addSeparator()
@@ -143,6 +146,23 @@ class TrayIcon(QSystemTrayIcon):
         self.update_action.setText(
             f"Atualizar para v{version}" if version else "Procurar atualizações"
         )
+
+    def show_recording(self, on: bool, text: str, folder: str) -> None:
+        """O leitor começou ou parou de gravar os buffs. folder: onde ficou; "" = não gravou."""
+        self._set_recording(on)
+        if on:
+            self.notify("Gravando os buffs da missão. Para sozinho em 5 minutos, ou em Parar gravação, neste menu.")
+        elif folder:
+            self.notify(
+                f"{text} Clique para abrir a pasta, e confira as imagens antes de mandar para alguém.",
+                on_click=lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(folder)),
+            )
+        else:
+            self.notify(text)
+
+    def _set_recording(self, on: bool) -> None:
+        self._recording = on
+        self.record_action.setText("Parar gravação" if on else "Gravar buffs")
 
     def notify(
         self,

@@ -268,6 +268,8 @@ Se ele aparece como **Sem nome**, abra **Meus buffs** e diga qual é: uma vez ba
 
 Se não for isso, use **Salvar diagnóstico** no menu da bandeja durante a missão. Ele grava só a área dos buffs, sem os nomes do esquadrão, e o que o leitor viu. Depois, [abra uma issue](../../issues/new) contando qual era o buff. As issues são públicas: confira a imagem antes de anexar.
 
+Se o erro só aparece com o jogo andando (nome trocado, tempo que pula), use **Gravar buffs**, no mesmo menu, antes de entrar na missão. O overlay guarda a faixa dos buffs a cada leitura e o que entendeu dela, até você clicar em **Parar gravação** ou completar 5 minutos (uns 35 MB em 1440x900). Clique no aviso para abrir a pasta. A gravação fica só no seu computador: confira as imagens antes de mandar para alguém.
+
 </details>
 
 ## Contribuir

@@ -25,7 +25,7 @@ import logging
 import re
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -34,6 +34,7 @@ from config import Region
 from core.buff_hud import INFINITE, HudReading, HudSlot, icon_cell, is_buff_value, name_strip
 from core.buff_look import SAME, SURE, likeness
 from core.buff_memory import LookMemory
+from core.buff_recorder import BuffRecorder
 from core.buff_search import Sight, look, search
 from core.calibration import BuffLayout
 from core.game_window import Rect
@@ -604,6 +605,7 @@ class BuffReader:
         self._interval = interval
         self._clock = clock
         self._save_sample = save_sample
+        self.recorder: BuffRecorder | None = None  # ligado, guarda cada leitura
         self._detector = ChangeDetector()
         self._hud = ColorLearner()  # vale até o overlay fechar: a cor não muda com a missão
         self._at = float("-inf")
@@ -624,6 +626,7 @@ class BuffReader:
 
     def clear(self) -> None:
         """Missão nova, volta para a nave ou jogo fechado: lista vazia."""
+        self._note(clear=True)
         self._tracked = []
         self._nameless = []
         self._icons = []
@@ -637,6 +640,10 @@ class BuffReader:
 
     def reset(self) -> None:
         self.clear()
+
+    def _note(self, **data: object) -> None:
+        if self.recorder is not None:
+            self.recorder.note(self._clock(), **data)
 
     def reload(self, registry: Registry) -> None:
         """Cadastro editado na janela "Meus buffs": nomes e atributos novos valem na hora."""
@@ -675,6 +682,8 @@ class BuffReader:
         self._place = place
         layout = self._found or layout
         image = self._grabber.capture_region(layout.region(game), game)
+        if self.recorder is not None:
+            self.recorder.frame(now, image, layout, place[0], game)
         sight = None
         if self._detector.changed("buffs", image):
             sight = self._look(game, layout, image, now)
@@ -686,7 +695,12 @@ class BuffReader:
             self.seen = Seen(self.seen.at, sight.read, min(named, sight.read))
         if self.seen.icons:
             self.seen = replace(self.seen, at=now)
-        self._publish(self._views(self._clock()))  # ler a tela leva uns 0,3 s, e o jogo não esperou
+        views = self._views(self._clock())  # ler a tela leva uns 0,3 s, e o jogo não esperou
+        self._publish(views)
+        self._note(
+            buffs=[asdict(view) for view in views],
+            icons=[[round(icon.x), icon.value, icon.badge, icon.owner] for icon in self._icons],
+        )
         if sight is not None:
             ignored = sum(not item.active and not item.misses for item in self._nameless)
             self._watch_unnamed(max(0, sight.read - ignored), now)
@@ -971,6 +985,7 @@ class BuffReader:
         self._name_at = now
         strip, strip_x = found_strip
         names = read_names(self._engine, strip, scale, lambda text: self.registry.match(text) is not None)
+        self._note(names=[text for text, _, _ in names])
         if not names and new:
             names = [("", 0.0, 0.0)]  # há algo escrito, e nada legível: também vale uma amostra
         for text, left, right in names:

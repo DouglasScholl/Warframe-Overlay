@@ -23,6 +23,7 @@ from pathlib import Path
 from config import Config, Region
 from core.buff_catalog import with_limits
 from core.buff_memory import MEMORY_FILE, LookMemory
+from core.buff_recorder import RECORDINGS_FOLDER, BuffRecorder
 from core.buffs import (
     EFFECTS_FILE,
     BuffReader,
@@ -54,6 +55,7 @@ RIVEN_INTERVAL = 2.0
 REWARDS_INTERVAL = 1.0
 SALES_PATIENCE = 3.0  # segundos esperando por quanto as recompensas costumam sair
 MAX_CARDS = 2
+NO_BUFFS = "A leitura de buffs não está funcionando: veja Saúde do overlay."
 
 
 @dataclass(frozen=True)
@@ -338,6 +340,7 @@ class ScreenWorker(threading.Thread):
         self._on_unnamed = on_unnamed
         self._buff_folder = buff_folder
         self._diagnostic: tuple[float, Callable[[str], None]] | None = None
+        self._recording: tuple[bool, Callable[[bool, str, Path | None], None]] | None = None
         self._reset_buffs = False
         self._in_mission: bool | None = None
         self._reload_buffs = False
@@ -387,6 +390,35 @@ class ScreenWorker(threading.Thread):
         (onde salvou, ou o erro), na thread do leitor.
         """
         self._diagnostic = (time.monotonic() + delay, on_done)
+
+    def set_recording(self, on: bool, tell: Callable[[bool, str, Path | None], None]) -> None:
+        """Começa ou para de gravar o que o leitor de buffs vê (qualquer thread).
+
+        tell(gravando, aviso, pasta) é chamado quando começa e quando termina, a pedido
+        ou sozinho, na thread do leitor; pasta None = não há gravação.
+        """
+        if self._stage == "failed":
+            tell(False, NO_BUFFS, None)
+        else:
+            self._recording = (on, tell)
+
+    def _record(self, buffs: BuffReader | None) -> None:
+        """Atende o pedido de gravar e encerra a gravação que chegou ao fim."""
+        if self._recording is None:
+            return
+        on, tell = self._recording
+        if buffs is None or self._buff_folder is None:
+            self._recording = None
+            tell(False, NO_BUFFS, None)
+        elif on and buffs.recorder is None:
+            known = (self._buff_folder / name for name in (EFFECTS_FILE, MEMORY_FILE, NAMELESS_FILE))
+            buffs.recorder = BuffRecorder(self._buff_folder / RECORDINGS_FOLDER, known)
+            tell(True, "", None)
+        elif buffs.recorder is not None and (not on or buffs.recorder.over(time.monotonic())):
+            done, buffs.recorder, self._recording = buffs.recorder, None, None
+            tell(False, done.summary(), done.folder)
+        elif not on:
+            self._recording = None  # já tinha acabado sozinha
 
     def request_frame(
         self, on_done: Callable[[CalibrationFrame | None, str], None], delay: float = 5.0
@@ -495,6 +527,7 @@ class ScreenWorker(threading.Thread):
                     self._diagnostic = None
                     pending[1](self._save_diagnostic(grabber, engine))
                 try:
+                    self._record(reader.buffs)
                     self._calibrate(grabber, engine, reader)
                     if not self._paused:
                         reader.step()

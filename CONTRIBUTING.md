@@ -35,6 +35,7 @@ pytest
 ## Ferramentas
 
 - `python tools/ocr_bench.py print.png --region x,y,w,h` roda o OCR num print salvo.
+- `python tools/replay_buffs.py pasta` repassa pelo leitor uma gravação feita em **Gravar buffs**, na bandeja, e mostra onde ele entende diferente do que entendeu no jogo.
 - `python -m tools.build_buff_catalog` gera de novo o catálogo de buffs e as impressões dos ícones a partir do WFCD (`core/data/`).
 - `python tools/build_fonts.py Saira.ttf` gera de novo as fontes embutidas (`ui/assets/fonts/`).
 - `python -m tools.build_readme_images` gera de novo as imagens do README (`docs/img/`). Use quando o visual mudar.
