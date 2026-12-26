@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from core.buff_hud import INFINITE, find_icons, icon_mask, is_infinite, name_strip, pointer, read_hud, read_number
+from core.buff_look import is_debuff
 from tests.hud_scene import BACK, CYAN, RED, YELLOW, Engine, Scene, Y, blank
 
 SHAPES = ("box", "cross", "diag", "blob")
@@ -104,6 +105,21 @@ def test_icon_of_another_color_at_the_right_end_keeps_its_number() -> None:
     for i, (x, kind, value) in enumerate(buffs(["19,3", "x22", "7,8"])):
         scene.icon(x, 50, kind, value, **({"color": RED} if i == 2 else {}))
     assert [slot.value for slot in read(scene).slots] == ["19,3", "x22", "7,8"]
+
+
+@pytest.mark.parametrize("scale", [1.0, 1.333])
+@pytest.mark.parametrize("buffs_at, debuffs_at", [
+    ((443, 486), (529, 572)),  # dois seguidos na ponta
+    ((529, 572), (443, 486)),
+    ((529,), (572,)),  # com um buff só não há passo medido
+    ((529,), (486, 572)),
+])
+def test_debuffs_at_the_ends_of_the_row_are_found(buffs_at, debuffs_at, scale: float) -> None:
+    scene = Scene().row([(x, "box", f"{x // 40},1") for x in buffs_at])
+    scene.row([(x, "cross", f"{x // 40},2") for x in debuffs_at], color=RED)
+    slots = read(scene, scale).slots
+    assert [round(slot.x) for slot in slots] == pytest.approx(sorted(buffs_at + debuffs_at), abs=2)
+    assert [is_debuff(slot.look) for slot in slots] == [x in debuffs_at for x in sorted(buffs_at + debuffs_at)]
 
 
 @pytest.mark.parametrize("scale", [1.0, 1.333])

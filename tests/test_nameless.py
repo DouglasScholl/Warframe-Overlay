@@ -2,12 +2,13 @@
 
 from pathlib import Path
 
-from core.buff_look import likeness
+from core.buff_look import is_debuff, likeness, portrait
 from core.buff_memory import LookMemory
 from core.buffs import EFFECTS_FILE, NO_NAME, Effect, read_effects_table, save_effects
 from core.nameless import MAX_WAITING, NAMELESS_FILE, NamelessBuffs
-from tests.hud_scene import Scene, shape_of
+from tests.hud_scene import RED, Y, Scene, shape_of
 from tests.test_buffs import GAME, LEFT, Harness, badged, badged_look, scene_look
+from ui.theme import EMBER, LIGHT
 
 WAIT = 6  # leituras de 1 s: mais que o tempo de um nome na tela, e mais uma para confirmar o desenho
 
@@ -26,6 +27,17 @@ def test_a_drawing_waits_for_its_name_across_sessions(tmp_path: Path) -> None:
     NamelessBuffs(file).saw(badged_look("cross"), "x3", "12,7")
     waiting = NamelessBuffs(file).waiting()
     assert [(one.badge, one.value) for one in waiting] == [("x3", "12,7"), ("", "60%")]  # o mais novo primeiro
+
+
+def red_look(kind: str):
+    return portrait(Scene().row([(300, kind, "6,0")], color=RED).image, 300, Y)
+
+
+def test_the_drawing_of_a_debuff_waits_too(tmp_path: Path) -> None:
+    file = tmp_path / NAMELESS_FILE
+    NamelessBuffs(file).saw(scene_look("box"), "", "60%")
+    NamelessBuffs(file).saw(red_look("box"), "", "6,0")  # o mesmo desenho, em vermelho, é outra coisa
+    assert [(one.value, is_debuff(one.look)) for one in NamelessBuffs(file).waiting()] == [("6,0", True), ("60%", False)]
 
 
 def test_the_name_given_is_handed_over_once(tmp_path: Path) -> None:
@@ -340,6 +352,19 @@ def test_the_picture_shows_the_drawing(qapp) -> None:
     drawn = shape_of("box")
     solid = sum(image.pixelColor(x, y).alpha() > 128 for x in range(image.width()) for y in range(image.height()))
     assert abs(solid - int(drawn.sum())) <= 0.1 * drawn.sum()
+    assert image.pixelColor(9, 9).name() == LIGHT
+
+
+def test_the_picture_of_a_debuff_is_a_warning(qapp) -> None:
+    from ui.buff_editor import look_image
+
+    white, warm = look_image(scene_look("box")), look_image(red_look("box"))
+    assert warm.pixelColor(9, 9).name() == EMBER
+    solid = [
+        {(x, y) for x in range(one.width()) for y in range(one.height()) if one.pixelColor(x, y).alpha() > 128}
+        for one in (white, warm)
+    ]
+    assert solid[0] == solid[1] and solid[0]
 
 
 # --- tudo junto ---

@@ -61,6 +61,7 @@ class Scene:
         self.image = blank() if image is None else image
         self.texts: dict[int, str] = {}
         self.names: dict[tuple[int, int, int], str] = {}  # cor do texto -> nome
+        self.debuff_name = ""  # o nome escrito em vermelho
 
     def icon(self, x: float, y: float, kind: str, value: str = "", *, color=CYAN, gap: int = 22, half: int = 20) -> None:
         """Ícone com centro em (x, y) e o número `gap` px abaixo dele."""
@@ -88,6 +89,8 @@ class Scene:
         tone = list(color)
         tone[tone.index(min(tone))] += 12 * len(self.names)  # diz ao Engine qual é qual
         self.names[tuple(tone)] = text
+        if color == RED:
+            self.debuff_name = text
         x, y = round(x), round(y)
         left = x - 36 if last else x - 20
         self.image[y + 46 : y + 54, left : left + 40] = tone
@@ -108,6 +111,8 @@ class Engine:
 
     def read_line(self, image: np.ndarray) -> tuple[str, float]:
         self.reads += 1
+        if np.ptp(image, axis=2).max() == 0 and image.max() > 100:  # em cinza só vem o nome de um debuff
+            return self.scene.debuff_name, 0.99
         return self.scene.texts.get(round(float(np.median(image[:, :, 2]))), ""), 0.99
 
     def read_text(self, image: np.ndarray) -> str:

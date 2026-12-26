@@ -31,11 +31,11 @@ from PySide6.QtWidgets import (
 )
 
 from core.buff_catalog import load_catalog, merge, note_edition, with_limits
-from core.buff_look import SLACK_X, SLACK_Y
+from core.buff_look import SLACK_X, SLACK_Y, is_debuff
 from core.buffs import EFFECTS_FILE, Effect, Registry, read_effects_table, save_effects
 from core.nameless import NAMELESS_FILE, Nameless, NamelessBuffs
 from core.unknown_buffs import UNKNOWN_FILE, UnknownBuffs
-from ui.theme import LIGHT, suggestions_style
+from ui.theme import EMBER, LIGHT, suggestions_style
 from ui.window import CardWindow, Pick, SearchField
 
 WIDTH, TABLE_HEIGHT = 900, 400
@@ -52,10 +52,10 @@ def folded(text: str) -> str:
 
 
 def look_image(look: np.ndarray) -> QImage:
-    """O desenho guardado, sem a margem, em branco sobre nada."""
-    look = look[SLACK_Y:-SLACK_Y, SLACK_X:-SLACK_X]
+    """O desenho guardado, sem a margem, em branco sobre nada; em brasa, se é um debuff."""
+    color = QColor(EMBER if is_debuff(look) else LIGHT)
+    look = np.abs(look[SLACK_Y:-SLACK_Y, SLACK_X:-SLACK_X])
     height, width = look.shape
-    color = QColor(LIGHT)
     pixels = np.empty((height, width, 4), np.uint8)
     pixels[:, :, :3] = color.red(), color.green(), color.blue()
     pixels[:, :, 3] = np.clip(look * (255 / max(1.0, look.max())), 0, 255)
