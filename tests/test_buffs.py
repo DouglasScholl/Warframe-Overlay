@@ -756,6 +756,26 @@ def test_below_a_badge_the_number_is_always_time() -> None:
     assert item.remaining(100.0) is None and item.value == "244"
 
 
+def test_a_number_that_becomes_a_time_is_believed_soon() -> None:
+    """Gravação de 2026-12-25: perto do mote, o Wellspring mostra só "5"; ao sair, o tempo. Cada
+    leitura do "5" era um voto, e o tempo levava outras tantas para aparecer."""
+    item = _Tracked("Wellspring", Effect(), None, 0.0)
+    for n in range(12):
+        item.observe("5", "", n * 0.5)
+    assert item.remaining(6.0) is None
+    item.observe("29,9", "5", 6.0)  # uma vez só ainda pode ser erro do OCR
+    assert item.remaining(6.0) is None
+    for n in (1, 2):
+        item.observe(f"{29.9 - n / 2:.1f}".replace(".", ","), "5", 6.0 + n / 2)
+    assert item.remaining(7.0) == pytest.approx(28.9)
+
+
+def test_the_same_number_is_not_shown_twice() -> None:
+    """Na mesma hora o painel dizia "x5" e "5": o número de baixo e o selo que tinha acabado de sair."""
+    assert describe("Wellspring", Effect(), "5", "5", False) == BuffView("Wellspring", 5)
+    assert describe("Wellspring", Effect(), "12,0", "5", False).amount == "5"
+
+
 def test_plain_integer_under_icon_is_stacks() -> None:
     assert describe("Molt Augmented", Effect("Ability Strength"), "223", "", False).stacks == 223
 

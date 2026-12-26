@@ -39,8 +39,21 @@ def badge_kind(badge: str) -> str:
     return re.sub(r"[\d.,]", "", badge) or "n" if badge else ""
 
 
+def _soft(look: np.ndarray) -> np.ndarray:
+    """O traço tem 1 ou 2 px, e a fila é inclinada: em cada lugar dela ele cai de outro jeito entre
+    dois pixels. Borrado de leve, o mesmo desenho volta a ser igual.
+
+    Gravação de 2026-12-25, com selo: iguais, de 0,71 para 0,85 ou mais em 98% das vezes, e 0,89 ou
+    mais em 80%; diferentes, de 0,78 para 0,85 no máximo.
+    """
+    import cv2
+
+    return cv2.GaussianBlur(look, (0, 0), 0.8)
+
+
 def same_drawing(known: np.ndarray, known_kind: str, look: np.ndarray, kind: str) -> bool:
     """O desenho visto é o guardado? kind: tipo do selo que tapa parte de cada um."""
+    known, look = _soft(known), _soft(look)
     if not known_kind and not kind:
         return likeness(known, look) >= LEARNED
     if known_kind and kind and known_kind != kind:

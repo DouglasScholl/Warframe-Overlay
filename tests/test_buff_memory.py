@@ -2,9 +2,12 @@
 
 from pathlib import Path
 
+import cv2
 import numpy as np
 
+from core.buff_look import portrait
 from core.buff_memory import LookMemory
+from tests.hud_scene import CYAN, blank
 from tests.test_buffs import badged_look, scene_look
 
 
@@ -64,6 +67,23 @@ def test_a_broken_file_starts_empty(tmp_path: Path) -> None:
     assert memory.recall(scene_look("box"), badge="") is None
     memory.learn("Wellspring", scene_look("box"))
     assert LookMemory(file).recall(scene_look("box"), badge="") == "Wellspring"
+
+
+def test_a_thin_drawing_half_a_pixel_away_is_the_same() -> None:
+    """Gravação de 2026-12-25: a fila é inclinada, e o mesmo traço fino cai entre dois pixels de um
+    jeito em cada lugar dela. A Cascadia Flare e o Momentous Bond perdiam o nome ao mudar de lugar."""
+
+    def rings(x: float, radius: float) -> np.ndarray:
+        image = blank(52, 48)
+        for step in (0, 5, 10):
+            center = round(x * 16), 24 * 16
+            cv2.circle(image, center, round((radius - step) * 16), CYAN, 1, cv2.LINE_AA, shift=4)
+        return portrait(image, 26, 24)
+
+    memory = LookMemory()
+    memory.learn("Cascadia Flare", rings(26, 17), badge="12%")
+    assert memory.recall(rings(26.5, 17), badge="120%") == "Cascadia Flare"
+    assert memory.recall(rings(26, 14), badge="120%") is None  # outro tamanho é outro desenho
 
 
 def test_twins_are_not_guessed() -> None:

@@ -76,6 +76,20 @@ def test_only_what_the_edge_really_cuts_is_dropped() -> None:
     assert find_icons(scene.image) == []
 
 
+def test_an_icon_that_touches_one_cut_by_the_edge_is_not_dropped_with_it() -> None:
+    """Gravação de 2026-12-25: na segunda linha, o ícone do companheiro, cortado pela borda, ficava a
+    3 px da Cascadia Flare. Os dois viravam uma mancha só, e ela sumia enquanto ele estivesse ali."""
+    scene = Scene()
+    cv2.circle(scene.image, (610, 80), 17, CYAN, 3)
+    cv2.circle(scene.image, (610, 80), 10, CYAN, 3)
+    cv2.circle(scene.image, (635, 107), 11, CYAN, 3)
+    assert [(round(icon.x), round(icon.y)) for icon in find_icons(scene.image)] == [(610, 80)]
+    scene = Scene()
+    cv2.circle(scene.image, (635, 107), 11, CYAN, 3)
+    cv2.circle(scene.image, (616, 90), 5, CYAN, 3)  # pedaço pequeno: é do próprio ícone cortado
+    assert find_icons(scene.image) == []
+
+
 def test_icon_of_another_color_in_the_middle_keeps_its_number() -> None:
     scene = Scene()
     for i, (x, kind, value) in enumerate(buffs(["19,3", "x22", "7,8", "4,0"])):
@@ -123,6 +137,17 @@ def test_infinite_sign_is_not_an_eight() -> None:
         assert not is_infinite(cell(((20, 6), (20, 12)), scale), scale)  # 8 em pé
         assert not is_infinite(cell(((20, 9),), scale), scale)  # 0
     assert not is_infinite(blank(40, 18), 1)
+
+
+def test_a_lamp_behind_the_number_is_not_the_infinite_sign() -> None:
+    """Gravação de 2026-12-25: com uma lâmpada atrás, o "60%" tinha a forma do ∞, e o OCR o lia bem."""
+    cell = blank(40, 18)
+    for x in (16, 24):
+        cv2.ellipse(cell, (x, 9), (4, 3), 0, 0, 360, (240, 240, 240), 1, cv2.LINE_AA)
+    assert is_infinite(cell, 1.0)
+    assert read_number(Says("60%", 1.0), cell, 1.0) == "60%"
+    assert read_number(Says("60%", 0.7), cell, 1.0) == INFINITE
+    assert read_number(Says("00", 1.0), cell, 1.0) == INFINITE
 
 
 class Says:
@@ -203,6 +228,40 @@ def test_a_wide_badge_is_not_cut_in_half() -> None:
     assert found.slots[0].badge == "120%"
     found = read_hud(Cells(lambda width: "sujeira" if width > 30 else "20%", lambda image: "3,8"), scene.image, 1.0)
     assert found.slots[0].badge == "20%"
+
+
+def test_a_digit_cut_in_half_is_not_another_digit() -> None:
+    """Gravação de 2026-12-25: o recorte estreito partia o "3" do "324%", e o selo virava "824%"."""
+    scene = Scene().row([(400, "box", "3,8"), (443, "cross", "9,0")])
+    scene.image[Y - 17 : Y - 5, 388:418] = 250
+    found = read_hud(Cells(lambda width: "324%" if width > 30 else "824%", lambda image: "3,8"), scene.image, 1.0)
+    assert found.slots[0].badge == "324%"
+
+
+def test_the_companions_icon_is_not_a_digit_of_the_number() -> None:
+    """Gravação de 2026-12-25: a ponta do ícone do companheiro, ao lado do "1", virava um "0"."""
+
+    class Looks(Engine):
+        def read_line(self, image) -> tuple[str, float]:
+            return "10" if np.ptp(image[:, 25:], axis=2).max() > 60 else "1", 0.99
+
+    scene = Scene().row([(400, "box", "1")])
+    scene.image[Y + 18 : Y + 30, 412:420] = CYAN
+    assert [slot.value for slot in read_hud(Looks(), scene.image, 1.0).slots] == ["1"]
+
+
+def test_the_number_of_the_row_above_is_not_a_badge() -> None:
+    """Gravação de 2026-12-25: ao entrar na segunda linha, o ícone passa por cima do "x250" do
+    Molt Augmented, e o Arcane Pistoleer ficava com "250" por alguns segundos."""
+    for y, badge in ((Y + 37, ""), (Y + 43, "x4")):
+        scene = Scene().row([(400, "box", "x250"), (443, "cross", "60%")])
+        scene.icon(400, y, "diag", "11,4")
+        if badge:
+            scene.texts[199] = badge
+            scene.image[y - 19 : y - 3, 393:422, 2] = 199
+            scene.image[y - 15 : y - 9, 402:418] = 250
+        slot = read(scene).slots[-1]
+        assert (slot.row, slot.value, slot.badge) == (1, "11,4", badge)
 
 
 def badge_read(clean: str, whole: str, color=CYAN) -> str:

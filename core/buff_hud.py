@@ -31,6 +31,8 @@ from core.screen import Image
 MIN_PITCH, MAX_PITCH = 29, 58  # distância entre ícones vizinhos: ~43 do jogador, ~35 do companheiro
 TEAM_PITCH_MAX = 38.5
 VALUE_DY = 22  # do centro do ícone ao centro do número
+BADGE_DY = -11  # e ao do selo
+BADGE_CLEAR = 6  # px entre os centros do selo e do número da linha de cima: menos que isso é ele que está ali
 TEAM_VALUE_MAX = 18  # número mais perto que isso do ícone = linha do companheiro
 ROW_GAP, ROW_SLACK = 43, 8  # px entre as linhas do jogador (42 a 43,3 no print), com folga para o selo
 # Tamanho de um ícone. O do Molt Augmented tem 40 px de largura (visto em 2026-12-25), mais a
@@ -39,6 +41,7 @@ MIN_W, MAX_W, MIN_H, MAX_H = 9, 46, 8, 42
 STROKE = 15  # px: maior espessura de um traço de ícone
 ICON_WIDTH = 24  # px: ícone típico
 JOIN = 2  # px: partes do mesmo ícone separadas por até o dobro disso
+WHOLE = 18  # px: menos que isso, ao lado de um ícone cortado pela borda, é só um pedaço dele
 NAME_TOP, NAME_BOTTOM = 32, 70  # do centro dos ícones ao nome (visto a 35-62)
 NAME_SIDE = 90  # px: o nome pode passar dos ícones das pontas
 # A seta entre o número e o nome, em pixels de 1440x900. Nos 43 nomes com ela, da gravação de
@@ -152,12 +155,14 @@ def find_icons(image: Image) -> list[Icon]:
     kernel = np.ones((2 * JOIN + 1, 2 * JOIN + 1), np.uint8)
     mask = icon_mask(image).astype(np.uint8)
     joined = cv2.dilate(mask, kernel)
-    count, _, stats, _ = cv2.connectedComponentsWithStats(joined)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(joined)
     icons = []
-    for x, y, w, h, _ in stats[1:count]:
+    for label, (x, y, w, h, _) in enumerate(stats[1:count], 1):
         if x + w >= image.shape[1]:
-            if mask[y : y + h, -1].any():
-                continue  # cortado pela borda: é o número do escudo, não um buff
+            if mask[y : y + h, -1].any():  # cortado pela borda: é o número do escudo, não um buff
+                if w <= 2 * MAX_W and h <= 2 * MAX_H:
+                    icons += _beside_cut(mask * (labels == label))
+                continue
             w = int(np.flatnonzero(mask[y : y + h, x:].any(axis=0))[-1]) + 1 + JOIN  # a folga é que foi cortada
         x, y, w, h = x + JOIN, y + JOIN, w - 2 * JOIN, h - 2 * JOIN
         if w > MAX_W and MIN_H <= h <= MAX_H:
@@ -167,6 +172,20 @@ def find_icons(image: Image) -> list[Icon]:
         if MIN_H <= h <= MAX_H:
             icons += [Icon(x + (a + b) / 2, y + h / 2, float(b - a), float(h)) for a, b in parts]
     return sorted(icons, key=lambda icon: icon.x)
+
+
+def _beside_cut(mask: np.ndarray) -> list[Icon]:
+    """Ícones inteiros que só encostam no que a borda cortou (ex.: na segunda linha, a 3 px do
+    ícone do companheiro). Com metade da junta eles se separam."""
+    import cv2
+
+    count, _, stats, _ = cv2.connectedComponentsWithStats(cv2.dilate(mask, np.ones((JOIN + 1, JOIN + 1), np.uint8)))
+    found = []
+    for x, y, w, h, _ in stats[1:count].tolist():
+        w, h = w - JOIN, h - JOIN
+        if x + w + JOIN < mask.shape[1] and WHOLE <= w <= MAX_W and WHOLE <= h <= MAX_H:
+            found.append(Icon(x + JOIN / 2 + w / 2, y + JOIN / 2 + h / 2, float(w), float(h)))
+    return found
 
 
 def _part(ink: np.ndarray) -> list[tuple[int, int]]:
@@ -320,10 +339,10 @@ def _scored_number(engine: LineReader, cell: Image, scale: float) -> tuple[str, 
     """O número e a confiança do OCR nele."""
     if min(cell.shape[:2]) < 6 or white_mask(cell).sum() < 6:
         return "", 0.0  # nada escrito: nem chama o OCR
-    if is_infinite(cell, scale):
-        return INFINITE, 1.0
     text, score = engine.read_line(cell)
     text = text.replace(" ", "").replace("X", "x").replace("×", "x").replace(".", ",").replace(",,", ",")
+    if is_infinite(cell, scale) and not (score >= SURE_SCORE and len(text) > 2 and VALUE.fullmatch(text)):
+        return INFINITE, 1.0  # a forma só perde para um número lido sem dúvida: uma lâmpada atrás a imita
     if text.lower() in LOOKS_INFINITE and _is_wide(cell, scale):
         return INFINITE, score  # com o traço falhado, a forma não fecha, mas um "8" nunca é deitado
     text = re.sub(r"^.(?=x\d)", "", text)  # "Cx1", "0x1": um traço do ícone antes do selo
@@ -335,6 +354,9 @@ def _read_value(engine: LineReader, image: Image, scale: float, x: float, y: flo
     for off in (0, -2, 2):
         cell = _crop(image, scale, x - 20, y + off + VALUE_DY - 9, x + 20, y + off + VALUE_DY + 9)
         if value := read_number(engine, cell, scale):
+            if value.isdigit():  # a ponta do ícone do companheiro, ao lado do "1", vira um "0"
+                clean = read_number(engine, _without_drawing(cell, scale), scale)
+                return clean if clean and value.startswith(clean) else value
             return value
     return ""
 
@@ -370,8 +392,8 @@ def _read_badge(engine: LineReader, image: Image, scale: float, x: float, y: flo
         tight, tight_score = read(4)
         return tight if tight_score >= SURE_SCORE else ""
     if badge.endswith("%") and white_mask(_crop(image, scale, x - 13, y - 19, x - 7, y - 3)).sum() >= 3 * scale:
-        longer = read(13)[0]  # sobrou texto para fora do recorte
-        return longer if longer.endswith(badge) else badge
+        longer = read(13)[0]  # sobrou texto para fora do recorte, que pode ter partido um algarismo
+        return longer if longer.endswith(badge[1:]) and len(longer) >= len(badge) else badge
     if badge.isdigit() and score < SURE_SCORE:  # "72": um traço do ícone antes do "2"
         tight, tight_score = read(4)
         if tight and badge.endswith(tight) and tight_score >= SURE_SCORE:
@@ -507,7 +529,12 @@ def _row_slots(
                     slots.append(HudSlot(x, y, ICON_WIDTH, None, value, "", index, portrait(small, x, y)))
                 continue
             # Com ícones brancos o desenho se mistura ao selo: melhor sem selo do que errado.
-            badge = "" if white_icons else _read_badge(engine, image, scale, x, y)
+            # Ao entrar, o ícone sobe até o lugar dele e passa por cima do número da linha de cima.
+            covered = any(
+                abs(x - up.x) < ICON_WIDTH and abs(y + BADGE_DY - (up.y + VALUE_DY)) < BADGE_CLEAR
+                for above in found.rows[:index] for up in above.icons
+            )
+            badge = "" if white_icons or covered else _read_badge(engine, image, scale, x, y)
             value = _read_value(engine, image, scale, x, y)
             drawing = _crop(drawn, scale, icon.x - icon.w / 2 - 1, icon.y - icon.h / 2 - 1,
                             icon.x + icon.w / 2 + 1, icon.y + icon.h / 2 + 1)

@@ -56,6 +56,7 @@ ARROW_END = 5  # px da seta ao fim do nome, quando ele termina junto com o últi
 ARROW_OFF = 6  # px que a seta pode estar fora do meio, ou desse fim, de um nome lido inteiro
 ARROW_REACH = 10  # px entre a seta do nome e o meio do ícone dela (no jogo, até 1,5)
 CLEAN_LOOK = 0.8  # desenho lido assim tão bem substitui o guardado
+KIND_VOTES = 5  # votos que o tipo do número junta: com isto, muda em 3 leituras seguidas do outro
 ODD_LOOKS = 3  # leituras seguidas, no lugar certo e com outro desenho: o guardado é que saiu ruim
 # Buffs diferentes podem ter o mesmo desenho. Na dúvida, o ícone é de quem...
 FOLLOW_BONUS = 0.3  # ...tinha um número que continua no que está escrito ali
@@ -318,7 +319,8 @@ class _Tracked:
     badge_blanks: int = 0  # leituras seguidas com o ícone, mas sem o selo de cima
     # Tipo do número embaixo do ícone: "duration" (tempo) ou "stacks", pelas
     # leituras (o mais visto ganha; o selo de cima conta à parte). Fixado o tipo,
-    # leitura do outro tipo é erro do OCR (ex.: "19,3" lido "193").
+    # leitura do outro tipo é erro do OCR (ex.: "19,3" lido "193"). Só as últimas contam: o
+    # Wellspring mostra "5" perto do mote, e o tempo longe dele.
     duration_votes: int = 0
     stack_votes: int = 0
     expires: float | None = None  # relógio do overlay em que o tempo acaba
@@ -335,6 +337,11 @@ class _Tracked:
             return "duration" if self.duration_votes >= self.stack_votes else "stacks"
         return None
 
+    def _vote(self, duration: bool) -> None:
+        """Um número deste tipo foi lido: ganha um voto, e o outro tipo perde um."""
+        self.duration_votes = min(max(self.duration_votes + (1 if duration else -1), 0), KIND_VOTES)
+        self.stack_votes = min(max(self.stack_votes + (-1 if duration else 1), 0), KIND_VOTES)
+
     def observe(self, value: str, badge: str, now: float) -> None:
         """Número e selo lidos agora no ícone deste buff."""
         value, badge = value.strip(), badge.strip()
@@ -349,9 +356,9 @@ class _Tracked:
         if value:
             self.endless_reads = 0
         if _DURATION.match(value) or (badge and value.isdigit() and len(value) >= 2):
-            self.duration_votes += 1  # embaixo de um selo é sempre tempo; sem vírgula, o OCR a comeu
+            self._vote(duration=True)  # embaixo de um selo é sempre tempo; sem vírgula, o OCR a comeu
         elif _STACKS.match(value) or (value.isdigit() and len(value) <= 1 and self.value != INFINITE):
-            self.stack_votes += 1
+            self._vote(duration=False)
         kind = self.kind
         if kind == "duration":
             if value.isdigit() and len(value) >= 2:
@@ -456,7 +463,7 @@ def describe(
     if stacks is not None and effect.max_stacks and stacks > effect.max_stacks:
         stacks = None  # mais que o jogo permite: o número era de outro ícone
     duration = value if _DURATION.match(value) else ""
-    amounts = [t for t in (value, badge) if t.endswith("%")] + ([badge] if badge.isdigit() else [])
+    amounts = [t for t in (value, badge) if t.endswith("%")] + ([badge] if badge.isdigit() and badge != value else [])
     # Sem stacks lidos não dá para saber o total: melhor nada do que um número errado.
     total = total_bonus(effect.per_stack, stacks) if effect.per_stack and stacks is not None else ""
     return BuffView(
