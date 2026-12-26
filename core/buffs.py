@@ -54,7 +54,7 @@ NAME_INTERVAL = 1.0  # s: o nome fica alguns segundos na tela
 NAME_LIFE = 4.0  # s: com folga, o tempo que o nome fica escrito depois que o buff entra
 ARROW_END = 5  # px da seta ao fim do nome, quando ele termina junto com o último ícone
 ARROW_OFF = 6  # px que a seta pode estar fora do meio, ou desse fim, de um nome lido inteiro
-ARROW_REACH = 10  # px entre a seta do nome e o meio do ícone dela (no jogo, até 1)
+ARROW_REACH = 10  # px entre a seta do nome e o meio do ícone dela (no jogo, até 1,5)
 CLEAN_LOOK = 0.8  # desenho lido assim tão bem substitui o guardado
 ODD_LOOKS = 3  # leituras seguidas, no lugar certo e com outro desenho: o guardado é que saiu ruim
 # Buffs diferentes podem ter o mesmo desenho. Na dúvida, o ícone é de quem...

@@ -270,6 +270,25 @@ def test_a_name_without_the_arrow_points_at_nothing() -> None:
     assert pointer(strip, 1.0, 547 - x0, 587 - x0) is None
 
 
+def test_the_arrow_is_seen_over_bright_scenery() -> None:
+    """Gravação de 2026-12-25: com uma viga dourada atrás do nome, a cor tirada dali era a dela."""
+    scene = Scene().row(buffs(["19,3", "x22", "7,8"]))
+    scene.image[Y + 44 :, 535:556] = (170, 225, 240)
+    scene.write_name("Wellspring", 567)
+    strip, x0 = name_strip(scene.image, 1.0, read(scene))
+    assert x0 + pointer(strip, 1.0, 547 - x0, 587 - x0) == pytest.approx(567, abs=1)
+
+
+def test_a_smudge_with_the_shape_of_the_arrow_is_not_the_arrow() -> None:
+    """A nota mede a forma, e não a força: um borrão quase da cor do cenário também pontuava."""
+    scene = Scene().row(buffs(["19,3", "x22", "7,8"]))
+    scene.write_name("Wellspring", 567, arrow=False)
+    for dy, half in ((38, 0), (39, 1), (40, 2), (41, 2)):
+        scene.image[Y + dy, 575 - half : 575 + half + 1] = (125, 130, 55)
+    strip, x0 = name_strip(scene.image, 1.0, read(scene))
+    assert pointer(strip, 1.0, 547 - x0, 587 - x0) is None
+
+
 def test_each_row_has_its_own_name() -> None:
     scene = Scene().row([(400, "box", "60%"), (443, "cross", "9,0"), (486, "diag", "x2")])
     scene.row([(486, "cross", "5,0")], y=Y + 48)

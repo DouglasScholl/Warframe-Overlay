@@ -41,8 +41,9 @@ ICON_WIDTH = 24  # px: ícone típico
 JOIN = 2  # px: partes do mesmo ícone separadas por até o dobro disso
 NAME_TOP, NAME_BOTTOM = 32, 70  # do centro dos ícones ao nome (visto a 35-62)
 NAME_SIDE = 90  # px: o nome pode passar dos ícones das pontas
-# A seta entre o número e o nome, em pixels de 1440x900. Nos 30 nomes inteiros da gravação de
-# 2026-12-25 e dos prints ela deu 0,79 ou mais, a até 1 px do ícone; sem ela, até 0,56.
+# A seta entre o número e o nome, em pixels de 1440x900. Nos 43 nomes com ela, da gravação de
+# 2026-12-25 e dos prints: nota de 0,72 ou mais, contraste de 0,37 ou mais, e a até 1,5 px do
+# ícone. Apagada a seta, o que sobra tem nota de até 0,55, ou contraste de até 0,10.
 ARROW = np.float32([
     [0, 0, 0, 0, 0, 0, 0, 0, 0],
     [0, 0, 0, 0, 1, 0, 0, 0, 0],
@@ -52,7 +53,8 @@ ARROW = np.float32([
     [0, 0, 0, 0, 0, 0, 0, 0, 0],
     [0, 0, 0, 0, 0, 0, 0, 0, 0],
 ])
-ARROW_SCORE = 0.68
+ARROW_SCORE = 0.65
+ARROW_CONTRAST = 0.2  # quanto ela se parece com a cor do texto mais que o que está em volta
 ARROW_ROWS = 2, 15  # linhas da faixa onde ela aparece; o texto vem logo abaixo
 ARROW_SIDE = 8  # px que ela pode passar das pontas do texto
 ARROW_COLOR = 110  # diferença até a cor do texto que ainda conta
@@ -603,11 +605,16 @@ def pointer(strip: Image, scale: float, left: float, right: float) -> float | No
     x0, x1 = max(0, round(left) - ARROW_SIDE), min(strip.shape[1], round(right) + ARROW_SIDE)
     if x1 - x0 < 2 * ARROW_SIDE:
         return None
-    text = strip[ARROW_ROWS[1] : NAME_BOTTOM - NAME_TOP - 10, x0:x1].reshape(-1, 3).astype(np.float32)
-    light = text.max(axis=1)
-    color = np.median(text[light >= np.percentile(light, 88)], axis=0)  # a seta é da cor do texto
+    text = strip[ARROW_ROWS[1] : NAME_BOTTOM - NAME_TOP - 10, x0:x1].astype(np.float32)
+    light = text.max(axis=2)
+    detail = light - cv2.blur(light, (9, 9))  # traço fino: o cenário claro atrás dele não conta
+    color = np.median(text[detail >= np.percentile(detail, 88)], axis=0)  # a seta é da cor do texto
     away = np.abs(strip[slice(*ARROW_ROWS), x0:x1].astype(np.float32) - color).max(axis=2)
-    match = cv2.matchTemplate(1 - np.minimum(away / ARROW_COLOR, 1), ARROW, cv2.TM_CCOEFF_NORMED)
+    near = 1 - np.minimum(away / ARROW_COLOR, 1)
+    match = cv2.matchTemplate(near, ARROW, cv2.TM_CCOEFF_NORMED)
+    # A nota só mede a forma: um borrão quase da cor do cenário também a teria.
+    inside, outside = ARROW / ARROW.sum(), (1 - ARROW) / (1 - ARROW).sum()
+    match[cv2.matchTemplate(near, inside - outside, cv2.TM_CCORR) < ARROW_CONTRAST] = 0
     _, score, _, (x, _) = cv2.minMaxLoc(match)
     return float(x0 + x + ARROW.shape[1] // 2) if score >= ARROW_SCORE else None
 
