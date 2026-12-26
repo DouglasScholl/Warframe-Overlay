@@ -13,14 +13,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from config import Region
-from core.buff_hud import HudReading, Row, find_icons, find_rows, read_hud, row_offset, to_reference
+from core.buff_hud import PITCH, HudReading, Row, find_icons, find_rows, read_hud, row_offset, to_reference
 from core.calibration import BASE_HEIGHT, BuffLayout
 from core.game_window import Rect
 from core.hud_color import Color
 from core.ocr import LineReader
 from core.screen import Image
 
-PITCH = 43  # px de 1440x900 entre dois ícones do jogador
 PITCH_SLACK = 0.08  # diferença que ainda é a perspectiva do HUD e o desenho dos ícones
 # Distância entre ícones / distância do ícone ao número: 1,9 a 2,1 no jogador, qualquer que
 # seja o tamanho do HUD. No companheiro o número fica colado: 2,4 ou mais.

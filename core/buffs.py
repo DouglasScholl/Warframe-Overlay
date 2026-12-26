@@ -33,8 +33,10 @@ from pathlib import Path
 import numpy as np
 
 from config import Region
-from core.buff_hud import INFINITE, HudReading, HudSlot, icon_cell, is_buff_value, name_lines, name_strip, pointer
-from core.buff_look import SAME, SURE, likeness
+from core.buff_hud import (
+    INFINITE, HudReading, HudSlot, debuff_strip, icon_cell, is_buff_value, name_lines, name_strip, pointer,
+)
+from core.buff_look import SAME, SURE, is_debuff, is_red, likeness
 from core.buff_memory import LookMemory, badge_kind, same_drawing
 from core.buff_recorder import BuffRecorder
 from core.buff_search import Sight, look, search
@@ -78,6 +80,7 @@ UNNAMED_AFTER = 4.0  # s com ícones e nenhum nome até avisar (o jogo escreve o
 JITTER = 0.3  # s: diferença de tempo que é só atraso da leitura
 BLANKS_TO_CLEAR = 6  # leituras sem o selo até a linha perder o que estava nele
 MISSES_TO_END = 6  # leituras seguidas sem o ícone até o buff contar como acabado
+DEBUFF_MISSES = 3  # e o debuff, mesmo com tempo sobrando: ele pode ser curado antes do fim
 KEEP_ENDED = 10.0  # s: o que acabou e não foi renovado até aqui sai da lista
 SAME_WORD = 0.6  # semelhança mínima de cada palavra do nome: "Shared" (0,46) não é "Tripled"
 SHORT_NAME = 6  # letras: abaixo disso o nome lido tem de ser quase igual
@@ -303,7 +306,7 @@ def _same_words(read: str, name: str) -> bool:
 class _Tracked:
     name: str
     effect: Effect
-    look: np.ndarray | None  # desenho visto no HUD; None = não é ciano (ex.: debuff)
+    look: np.ndarray | None  # desenho visto no HUD; None = nem em ciano, nem em vermelho (debuff)
     x: float  # linha * ROW_STEP + x
     value: str = ""
     badge: str = ""
@@ -454,11 +457,12 @@ def describe(
 ) -> BuffView:
     """Monta a linha do painel a partir do cadastro e do que o HUD mostra.
 
-    Inativo (o buff acabou): só nome e atributo, em cinza.
+    Inativo (o buff acabou): só nome e atributo, em cinza. debuff: o desenho é vermelho; o
+    cadastro, se diz o que é, vale mais.
     """
+    debuff = debuff if effect.debuff is None else effect.debuff
     if not active:
-        return BuffView(name, attribute=effect.attribute, active=False,
-                        debuff=bool(effect.debuff))
+        return BuffView(name, attribute=effect.attribute, active=False, debuff=debuff)
     stacks = stacks_of(value, badge)
     if stacks is not None and effect.max_stacks and stacks > effect.max_stacks:
         stacks = None  # mais que o jogo permite: o número era de outro ícone
@@ -473,7 +477,7 @@ def describe(
         total,
         INFINITE if value == INFINITE else duration.replace(".", ",") + "s" if duration else "",
         amounts[0] if amounts and not total else "",
-        bool(effect.debuff),  # só o cadastro decide; a cor do ícone engana
+        debuff,
     )
 
 
@@ -551,6 +555,7 @@ class _Strip:
     scale: float
     x: float
     rows: tuple[int, ...]
+    red: bool = False  # só o vermelho da imagem: o nome é de um debuff
 
 
 @dataclass(frozen=True)
@@ -776,7 +781,10 @@ class BuffReader:
                 drawing_color(icon_cell(image, scale, slot)) for slot in reading.slots if is_buff_value(slot.value)
             ]
             known = self._hud.color
-            self._hud.observe([color for color in colors if color is not None])
+            cyan = any(item.look is not None and not is_debuff(item.look) for item in self._tracked)
+            self._hud.observe([  # com buffs em ciano já vistos, vermelho é só um debuff
+                color for color in colors if color is not None and not (cyan and is_red(color))
+            ])
             if self._hud.color != known:
                 log.info("cor do HUD aprendida (azul, verde, vermelho): %s", self._hud.color)
 
@@ -819,16 +827,17 @@ class BuffReader:
             if not item.active or item.name in owners:
                 continue
             left = item.remaining(now)
-            if left is not None and left > TIME_SLACK:
+            debuff = bool(self._icons) and is_debuff(item.look)
+            if left is not None and left > TIME_SLACK and not debuff:
                 continue  # o relógio diz que o buff ainda não acabou: o ícone só não foi achado
             item.misses += 1
             over = left is not None and left <= 0 and item.jump is None  # com um tempo novo à espera, ainda não
-            if over or item.misses >= MISSES_TO_END:
+            if over or item.misses >= (DEBUFF_MISSES if debuff else MISSES_TO_END):
                 item.active, item.ended = False, now
 
     @staticmethod
     def _unnamed_likeness(old: _Icon | _Tracked, new: _Icon) -> float:
-        """Sem desenho (debuff), só o lugar diz se é o mesmo."""
+        """Sem desenho, só o lugar diz se é o mesmo."""
         if old.look is None and new.look is None:
             return 1.0 if abs(old.x - new.x) <= POSITION_TOLERANCE else 0.0
         return likeness(old.look, new.look, bool(old.badge or new.badge))
@@ -936,7 +945,7 @@ class BuffReader:
             icon.owner = item.name
 
     def _own_by_place(self, icons: list[_Icon], now: float) -> None:
-        """Quem o desenho não achou (debuff, animação, número por cima): o ícone que está no
+        """Quem o desenho não achou (animação, número por cima): o ícone que está no
         lugar esperado, se continua a mesma contagem ou também não tem desenho."""
         owners = {icon.owner: icon for icon in icons if icon.owner is not None}
         moves: dict[int, list[float]] = {}  # quanto cada linha andou desde a última leitura
@@ -986,6 +995,7 @@ class BuffReader:
     def _read_name(self, image: Image, scale: float, reading: HudReading, now: float = 0.0) -> None:
         """Nomes escritos embaixo dos buffs. Cada linha tem os seus, embaixo dela."""
         for rows in name_lines(reading):
+            self._read_debuff_name(image, scale, reading, rows, now)
             free = [icon for icon in self._free(now) if icon.x // ROW_STEP in rows]
             if not free:
                 continue  # todos os ícones já têm dono: não há nome a descobrir
@@ -1009,6 +1019,24 @@ class BuffReader:
                     self._save_lost(text, image, strip)
                 elif taken and self._save_sample is not None:
                     self._save_sample(taken, image, strip)
+
+    def _read_debuff_name(
+        self, image: Image, scale: float, reading: HudReading, rows: tuple[int, ...], now: float
+    ) -> None:
+        """O nome de um debuff vem em vermelho, e atrás da linha de baixo, se há uma."""
+        if not any(is_debuff(icon.look) and icon.x // ROW_STEP in rows for icon in self._free(now)):
+            return
+        found = debuff_strip(image, scale, reading, rows[0])
+        if found is None:
+            return
+        strip, written, left, right, strip_x = found
+        text = clean_name(self._engine.read_line(written)[0].strip(" .,"))
+        if not text:
+            return
+        self._note(names=[text])
+        taken = self._take_name(text, left, right, _Strip(strip, scale, strip_x, rows, red=True), now)
+        if taken and self._save_sample is not None:
+            self._save_sample(taken, image, written)
 
     def _take_name(self, text: str, left: float, right: float, strip: _Strip, now: float) -> str | None:
         """Prende o nome lido ao ícone que a seta aponta. Devolve o nome do buff, "" se ele já era
@@ -1059,13 +1087,21 @@ class BuffReader:
         if not whole:  # lido pela metade ("Galvanize"): a seta pode estar embaixo do resto
             width = (right - left) * len(name) / max(1, len(text))
             left, right = min(left, right - width), max(right, left + width)
+        near = [icon for icon in self._icons if icon.x // ROW_STEP in strip.rows and not icon.silent]
         x = pointer(strip.image, strip.scale, left, right)
+        if strip.red:
+            near = [icon for icon in near if is_debuff(icon.look)]
+            if x is None:  # a seta pode estar atrás de um ícone; o nome fica embaixo do dono
+                over = [
+                    icon for icon in near
+                    if left - ARROW_OFF <= icon.x % ROW_STEP - strip.x <= right + ARROW_OFF
+                ]
+                return over[0] if len(over) == 1 else None
         if x is None:
             return None
         off = min(abs(x - (left + right) / 2), abs(right - ARROW_END - x))
         if whole and off > ARROW_OFF and self.registry.may_be_half(name):
             return None  # "Molt" com a seta fora do lugar é o começo de "Molt Augmented"
-        near = [icon for icon in self._icons if icon.x // ROW_STEP in strip.rows and not icon.silent]
         icon = min(near, key=lambda icon: abs(icon.x % ROW_STEP - strip.x - x), default=None)
         return icon if icon is not None and abs(icon.x % ROW_STEP - strip.x - x) <= ARROW_REACH else None
 
@@ -1139,7 +1175,7 @@ class BuffReader:
                 continue
             self._nameless_count += 1
             item = _Tracked(str(self._nameless_count), Effect(), icon.look, icon.x)
-            # Sem desenho em ciano (debuff) não há o que guardar, mas ele está na tela do mesmo jeito.
+            # Sem desenho não há o que guardar, mas ele está na tela do mesmo jeito.
             item.active = icon.look is None or not self._nameless_store.is_ignored(icon.look, icon.badge)
             item.teach = item.active and icon.look is not None
             item.observe(icon.value, icon.badge, now)
@@ -1168,12 +1204,15 @@ class BuffReader:
         extra = [(item, self._same_as(item, now)) for item in self._nameless if item.active]
 
         def nameless(name: str, effect: Effect, item: _Tracked) -> BuffView:
-            return replace(describe(name, effect, self._value(item, now), item.badge, False), nameless=int(item.name))
+            view = describe(name, effect, self._value(item, now), item.badge, is_debuff(item.look))
+            return replace(view, nameless=int(item.name))
 
         for item in self._tracked:
             if not item.active and now - item.ended >= KEEP_ENDED:
                 continue  # acabou faz tempo; o desenho fica guardado, para ele poder voltar
-            views.append(describe(item.name, item.effect, self._value(item, now), item.badge, False, item.active))
+            views.append(describe(
+                item.name, item.effect, self._value(item, now), item.badge, is_debuff(item.look), item.active,
+            ))
             views += [nameless(item.name, item.effect, other) for other, same in extra if same is item]
         return views + [nameless(NO_NAME, item.effect, item) for item, same in extra if same is None]
 

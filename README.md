@@ -41,6 +41,7 @@ O anel mostra quanto falta, e o número grande, quanto o buff está dando. Nos �
 - Pode abrir o overlay no meio da missão: ele acha a missão em andamento no `EE.log`.
 - O tempo é contado pelo próprio overlay, e buff sem prazo aparece com ∞. O anel mede pelo maior tempo já visto.
 - Cada buff fica sempre na mesma linha, e quando acaba a linha se apaga. Se ele não for renovado em 10 segundos, ela sai da lista. A cor de alerta marca só debuffs e o que está nos últimos 3 segundos.
+- Os debuffs que o jogo desenha em vermelho na fila dos buffs, como o Slash, aparecem com o nome e o tempo. Se forem curados antes do fim, saem em cerca de 2 segundos.
 
 </details>
 
@@ -204,7 +205,7 @@ Nos buffs, a caixa só diz onde olhar, e não precisa ser justa: o overlay mede 
 
 O painel dá nome aos buffs cadastrados na janela **Meus buffs** (menu da bandeja). Ela já vem com o catálogo do overlay, cerca de 1.000 buffs: arcanos, mods, habilidades, passivas, status, evoluções Incarnon, bônus de companheiros, Focus e decretos de Duviri. Cada um traz o atributo que aumenta ou, quando não aumenta nada, uma descrição curta do que está causando.
 
-Quando o overlay atualiza, os buffs novos do catálogo entram sozinhos. Os que você removeu não voltam, a menos que você clique em **Trazer do catálogo**. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. A busca procura pelo nome e pelo que o buff faz. Só aparece na cor de alerta, além do que está acabando, o que estiver marcado como debuff.
+Quando o overlay atualiza, os buffs novos do catálogo entram sozinhos. Os que você removeu não voltam, a menos que você clique em **Trazer do catálogo**. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. A busca procura pelo nome e pelo que o buff faz. Aparecem na cor de alerta o que está acabando e os debuffs: em **automático**, são os que o jogo desenha em vermelho; se preferir, marque **buff** ou **debuff** na coluna **Tipo**.
 
 O jogo só escreve o nome quando o buff entra. O overlay lê esse nome uma vez e guarda o desenho do buff: nas próximas missões ele é reconhecido na hora, mesmo que vários entrem juntos. Se o nome na tela disser outra coisa, vale o nome. Buff que acende mais de um ícone igual, como o Momentous Bond, aparece uma vez para cada um.
 

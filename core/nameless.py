@@ -78,7 +78,7 @@ class NamelessBuffs:
             np.savez_compressed(
                 body,
                 ids=np.array([one.id for one in items]),
-                looks=np.stack([one.look for one in items]).round().astype(np.uint8),
+                looks=np.stack([one.look for one in items]).round().astype(np.int16),
                 badges=np.array([one.badge for one in items]),
                 values=np.array([one.value for one in items]),
                 names=np.array([one.name for one in items]),

@@ -23,12 +23,13 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from core.buff_look import portrait
+from core.buff_look import MIN_INK, is_debuff, portrait, red_ink
 from core.hud_color import Color, recolor
 from core.ocr import LineReader
 from core.screen import Image
 
 MIN_PITCH, MAX_PITCH = 29, 58  # distância entre ícones vizinhos: ~43 do jogador, ~35 do companheiro
+PITCH = 43  # a do jogador, quando a linha tem um ícone só
 TEAM_PITCH_MAX = 38.5
 VALUE_DY = 22  # do centro do ícone ao centro do número
 BADGE_DY = -11  # e ao do selo
@@ -111,7 +112,7 @@ class HudSlot:
     value: str = ""
     badge: str = ""
     row: int = 0
-    look: Image | None = None  # o que há de ciano ali, para reconhecer o ícone depois
+    look: Image | None = None  # o desenho em ciano, ou em vermelho, para reconhecer o ícone depois
 
 
 @dataclass(frozen=True, eq=False)
@@ -466,7 +467,8 @@ def _numbers_only(
     """
     import cv2
 
-    ink = white_mask(to_reference(image, scale)).astype(np.uint8)
+    reference = to_reference(image, scale)
+    ink = white_mask(reference).astype(np.uint8)
     # Junta os algarismos de um número, mas não números vizinhos.
     count, _, stats, _ = cv2.connectedComponentsWithStats(cv2.dilate(ink, np.ones((1, 7), np.uint8)))
     slots: list[HudSlot] = []
@@ -484,7 +486,8 @@ def _numbers_only(
         if not value:
             continue
         icon = Icon(cx, cy - VALUE_DY, ICON_WIDTH, ICON_WIDTH)
-        slots.append(HudSlot(cx, icon.y, ICON_WIDTH, None, value, "", len(rows)))
+        look = portrait(reference, cx, icon.y)
+        slots.append(HudSlot(cx, icon.y, ICON_WIDTH, None, value, "", len(rows), look if is_debuff(look) else None))
         rows.append(Row((icon,), 0.0, 0.0))
     if slots and max(s.y for s in slots) - min(s.y for s in slots) <= 2 * VALUE_DY:  # uma linha só
         rows = [Row(tuple(row.icons[0] for row in rows), 0.0, 0.0)]
@@ -503,6 +506,23 @@ def _explained(slots: list[HudSlot]) -> tuple[int, int]:
     return sum(is_buff_value(value) for value in values), len(values)
 
 
+def _beyond(small: Image, row: Row, end: float, side: int) -> list[float]:
+    """Lugares da fila depois da ponta (side: -1 = esquerda, 1 = direita): o vizinho, que a cor pode
+    não ter achado, e mais um enquanto houver um debuff. Com um ícone só, a distância não foi medida:
+    vale apenas o que é um debuff."""
+    found: list[float] = []
+    for n in range(1, MAX_GAP):
+        x = end + side * n * (row.pitch or PITCH)
+        if x + 10 > small.shape[1]:
+            break
+        debuff = is_debuff(portrait(small, x, row.y_at(x)))
+        if debuff or n == 1 and row.pitch:
+            found.append(x)
+        if not debuff:
+            break
+    return found
+
+
 def _row_slots(
     engine: LineReader, image: Image, scale: float, found: HudReading, drawn: Image, white_icons: bool = False
 ) -> list[HudSlot]:
@@ -517,10 +537,9 @@ def _row_slots(
                 steps = _steps(icon.x - previous, row.pitch)
                 places += [(previous + (icon.x - previous) * n / steps, None) for n in range(1, steps)]
             places.append((icon.x, icon))
-        if row.pitch:
-            places.insert(0, (places[0][0] - row.pitch, None))
-            if places[-1][0] + row.pitch + 10 <= image.shape[1] / scale:
-                places.append((places[-1][0] + row.pitch, None))
+        first, last = places[0][0], places[-1][0]
+        places[:0] = [(x, None) for x in reversed(_beyond(small, row, first, -1))]
+        places += [(x, None) for x in _beyond(small, row, last, 1)]
         for x, icon in places:
             y = row.y_at(x) if len(row.icons) > 1 else row.icons[0].y
             if icon is None:
@@ -617,6 +636,30 @@ def name_strip(
     size = (round((x1 - x0) * scale), round((NAME_BOTTOM - NAME_TOP) * scale))
     strip = cv2.warpAffine(image, origin, size, flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
     return (strip, x0) if _written(to_reference(strip, scale)) else None
+
+
+def debuff_strip(
+    image: Image, scale: float, reading: HudReading, row_index: int
+) -> tuple[Image, Image, float, float, float] | None:
+    """O nome de um debuff: a faixa e o recorte do texto, em cinza, onde ele começa e termina na
+    faixa e o x dela, em 1440x900. None = nada escrito em vermelho.
+
+    Com outra linha embaixo, o jogo desenha os ícones dela por cima do nome. Só o vermelho da
+    imagem deixa o nome sozinho.
+    """
+    found = name_strip(np.repeat(red_ink(image)[:, :, None].astype(np.uint8), 3, axis=2), scale, reading, row_index)
+    if found is None:
+        return None
+    strip, strip_x = found
+    top = round(ARROW_ROWS[1] * scale)
+    ys, xs = np.nonzero(strip[top:, :, 0] > MIN_INK)
+    if xs.size < NAME_INK * scale:
+        return None
+    margin = round(4 * scale)
+    text = strip[max(0, top + ys.min() - margin) : top + ys.max() + margin + 1,
+                 max(0, xs.min() - margin) : xs.max() + margin + 1]
+    light = np.clip(text * (255 / float(np.percentile(text[text > MIN_INK], 80))), 0, 255)  # o nome some aos poucos
+    return strip, light.astype(np.uint8), xs.min() / scale, (xs.max() + 1) / scale, strip_x
 
 
 def pointer(strip: Image, scale: float, left: float, right: float) -> float | None:

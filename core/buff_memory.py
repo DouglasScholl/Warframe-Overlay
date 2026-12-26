@@ -112,7 +112,7 @@ class LookMemory:
             self._path.unlink(missing_ok=True)
             return
         body = io.BytesIO()
-        looks = np.stack([known for known, _ in self._looks.values()]).round().astype(np.uint8)
+        looks = np.stack([known for known, _ in self._looks.values()]).round().astype(np.int16)
         kinds = np.array([kind for _, kind in self._looks.values()])
         np.savez_compressed(body, names=np.array(list(self._looks)), looks=looks, badges=kinds, version=VERSION)
         try:

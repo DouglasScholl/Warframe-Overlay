@@ -16,11 +16,11 @@ from core.buffs import (
     total_bonus,
 )
 from core.buff_icons import IconBank, reference_print
-from core.buff_look import SAME, likeness, portrait
+from core.buff_look import SAME, is_debuff, likeness, portrait
 from core.buff_memory import LookMemory
 from core.game_window import Rect
 from core.nameless import NamelessBuffs
-from tests.hud_scene import WIDTH, Y, Engine, Scene, blank, shape_of
+from tests.hud_scene import RED, WIDTH, Y, Engine, Scene, blank, shape_of
 
 GAME = Rect(0, 0, 1440, 900)
 LEFT = 200  # posição, na área capturada, do x = 0 dos testes
@@ -230,9 +230,90 @@ def test_lone_debuff_is_tracked_by_its_name() -> None:
     assert [(v.name, v.duration) for v in h.shown[-1]] == [("Cat's Eye", "6,0s")]
 
 
-def test_debuff_comes_only_from_the_registry() -> None:
-    assert not describe("Roar", Effect("dano"), "19,3", "", True).debuff  # cor vermelha do cenário
+def test_the_registry_has_the_last_word_on_what_is_a_debuff() -> None:
+    assert describe("Slash", Effect("vida"), "6,0", "", True).debuff  # em "automático", a cor do ícone decide
+    assert not describe("Slash", Effect("vida", False), "6,0", "", True).debuff
     assert describe("Corrosivo", Effect("armadura", True), "6,0", "", False).debuff
+
+
+DEBUFFS = Registry([(name, Effect()) for name in ("Slash", "Heat", "Slash Dash", "Wellspring", "Inner Might", "Roar")])
+
+
+def bleeding(value: str, *, below: bool = True, name: str = "", hidden: bool = True) -> Scene:
+    """Dois buffs, o Slash no fim da fila e, embaixo dele, um ícone da segunda linha."""
+    scene = Scene().row([(LEFT + 100, "cross", "60%"), (LEFT + 143, "grid", "x18")])
+    scene.icon(LEFT + 186, Y, "diag", value, color=RED)
+    if name:
+        scene.write_name(name, LEFT + 186, last=True, color=RED, arrow=not hidden)
+    if below:  # desenhado por cima do nome
+        scene.icon(LEFT + 186, Y + 48, "box", "149%")
+    return scene
+
+
+def test_a_debuff_has_its_name_even_behind_the_second_row() -> None:
+    """Gravação de 2026-12-25: o "Slash" ficava atrás do ícone de baixo, e ele virava "Sem nome"."""
+    h = Harness(DEBUFFS, nameless=NamelessBuffs(None))
+    h.show(bleeding("9,9"))
+    views = h.show(bleeding("9,0", name="Slash"))
+    assert [(v.name, v.duration, v.debuff) for v in views] == [("Slash", "9,0s", True)]
+    for left in ("8,0", "7,0", "6,0", "5,0"):
+        views = h.show(bleeding(left))
+    assert [(v.name, v.duration) for v in views if v.debuff] == [("Slash", "5,0s")]
+
+
+def test_a_debuff_that_was_cured_does_not_wait_for_its_time() -> None:
+    """Na gravação, o Slash saiu da tela com 5 s, e o painel continuou contando."""
+    h = Harness(DEBUFFS)
+    h.show(bleeding("9,9", name="Slash"), after=0.5)
+    clean = [(100, "cross", "60%"), (143, "grid", "x18")]
+    for _ in range(4):  # clarão: nada foi lido, e não dá para saber
+        assert [v.active for v in h.show(Scene(), after=0.5) if v.name == "Slash"] == [True]
+    assert [v.active for v in h.frame(clean, after=0.5) if v.name == "Slash"] == [True]  # pode estar tapado
+    for _ in range(3):
+        views = h.frame(clean, after=0.5)
+    assert [(v.active, v.debuff) for v in views if v.name == "Slash"] == [(False, True)]
+
+
+def test_a_debuff_is_remembered_in_the_next_mission() -> None:
+    memory = LookMemory()
+    h = Harness(DEBUFFS, memory=memory)
+    h.show(bleeding("9,9", name="Slash"))
+    h.show(bleeding("9,0"))
+    h = Harness(DEBUFFS, memory=memory)
+    assert [(v.name, v.debuff) for v in h.show(bleeding("9,9"))] == [("Slash", True)]
+
+
+def test_with_two_debuffs_the_hidden_name_is_of_the_one_above_it() -> None:
+    h = Harness(DEBUFFS)
+    scene = bleeding("9,9", name="Slash")
+    scene.icon(LEFT + 57, Y, "blob", "6,0", color=RED)
+    assert [(v.name, v.duration) for v in h.show(scene)] == [("Slash", "9,9s")]
+    h = Harness(DEBUFFS)  # os dois em cima do nome, e nenhuma seta: não dá para saber
+    scene = Scene().row([(LEFT + 57, "cross", "60%"), (LEFT + 100, "grid", "x18")])
+    scene.row([(LEFT + 143, "blob", "6,0"), (LEFT + 186, "diag", "9,9")], color=RED)
+    scene.write_name("Heat", LEFT + 164, color=RED, arrow=False)
+    assert h.show(scene) == []
+
+
+def test_a_nameless_debuff_can_be_named_by_the_player() -> None:
+    store = NamelessBuffs(None)
+    h = Harness(DEBUFFS, nameless=store)
+    for left in ("9,0", "8,0", "7,0", "6,0", "5,0", "4,0"):
+        views = h.show(bleeding(left, below=False))
+    assert ("Sem nome", True) in [(v.name, v.debuff) for v in views]
+    red = [one for one in store.waiting() if is_debuff(one.look)]
+    assert len(red) == 1
+    store.give(red[0].id, "Slash")
+    h.reader.reload(DEBUFFS)
+    assert ("Slash", True) in [(v.name, v.debuff) for v in h.show(bleeding("3,0", below=False))]
+
+
+def test_a_lone_debuff_does_not_teach_that_the_hud_is_red() -> None:
+    h = Harness(DEBUFFS)
+    h.frame([(100, "cross", "60%")], name="Inner Might", under=100)
+    for left in ("9,0", "8,0", "7,0", "6,0", "5,0"):  # um clarão esconde os buffs
+        h.show(Scene().row([(LEFT + 186, "diag", left), (LEFT + 143, "blob", left)], color=RED))
+    assert h.reader._hud.color is None
 
 
 def test_list_order_is_fixed_and_ended_buff_comes_back_in_place() -> None:

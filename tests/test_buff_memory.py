@@ -7,7 +7,7 @@ import numpy as np
 
 from core.buff_look import portrait
 from core.buff_memory import LookMemory
-from tests.hud_scene import CYAN, blank
+from tests.hud_scene import CYAN, RED, Y, Scene, blank
 from tests.test_buffs import badged_look, scene_look
 
 
@@ -67,6 +67,14 @@ def test_a_broken_file_starts_empty(tmp_path: Path) -> None:
     assert memory.recall(scene_look("box"), badge="") is None
     memory.learn("Wellspring", scene_look("box"))
     assert LookMemory(file).recall(scene_look("box"), badge="") == "Wellspring"
+
+
+def test_the_drawing_of_a_debuff_survives_the_file(tmp_path: Path) -> None:
+    red, cyan = (portrait(Scene().row([(300, "box", "")], color=color).image, 300, Y) for color in (RED, CYAN))
+    LookMemory(tmp_path / "d.npz").learn("Slash", red)
+    memory = LookMemory(tmp_path / "d.npz")
+    assert memory.recall(red, "") == "Slash"
+    assert memory.recall(cyan, "") is None
 
 
 def test_a_thin_drawing_half_a_pixel_away_is_the_same() -> None:
