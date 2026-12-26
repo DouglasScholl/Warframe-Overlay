@@ -31,22 +31,47 @@ from core.screen import Image
 MIN_PITCH, MAX_PITCH = 29, 58  # distância entre ícones vizinhos: ~43 do jogador, ~35 do companheiro
 TEAM_PITCH_MAX = 38.5
 VALUE_DY = 22  # do centro do ícone ao centro do número
+BADGE_DY = -11  # e ao do selo
+BADGE_CLEAR = 6  # px entre os centros do selo e do número da linha de cima: menos que isso é ele que está ali
 TEAM_VALUE_MAX = 18  # número mais perto que isso do ícone = linha do companheiro
+ROW_GAP, ROW_SLACK = 43, 8  # px entre as linhas do jogador (42 a 43,3 no print), com folga para o selo
 # Tamanho de um ícone. O do Molt Augmented tem 40 px de largura (visto em 2026-12-25), mais a
 # folga da escala medida e do balanço do HUD.
 MIN_W, MAX_W, MIN_H, MAX_H = 9, 46, 8, 42
 STROKE = 15  # px: maior espessura de um traço de ícone
 ICON_WIDTH = 24  # px: ícone típico
 JOIN = 2  # px: partes do mesmo ícone separadas por até o dobro disso
+WHOLE = 18  # px: menos que isso, ao lado de um ícone cortado pela borda, é só um pedaço dele
 NAME_TOP, NAME_BOTTOM = 32, 70  # do centro dos ícones ao nome (visto a 35-62)
 NAME_SIDE = 90  # px: o nome pode passar dos ícones das pontas
+# A seta entre o número e o nome, em pixels de 1440x900. Nos 43 nomes com ela, da gravação de
+# 2026-12-25 e dos prints: nota de 0,72 ou mais, contraste de 0,37 ou mais, e a até 1,5 px do
+# ícone. Apagada a seta, o que sobra tem nota de até 0,55, ou contraste de até 0,10.
+ARROW = np.float32([
+    [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 1, 0, 0, 0, 0],
+    [0, 0, 0, 1, 1, 1, 0, 0, 0],
+    [0, 0, 1, 1, 1, 1, 1, 0, 0],
+    [0, 0, 1, 1, 1, 1, 1, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0],
+])
+ARROW_SCORE = 0.65
+ARROW_CONTRAST = 0.2  # quanto ela se parece com a cor do texto mais que o que está em volta
+ARROW_ROWS = 2, 15  # linhas da faixa onde ela aparece; o texto vem logo abaixo
+ARROW_SIDE = 8  # px que ela pode passar das pontas do texto
+ARROW_COLOR = 110  # diferença até a cor do texto que ainda conta
+SAME_LINE = 20  # px de altura entre dois pedaços da mesma fila; a linha de baixo fica a uns 48
 NAME_INK = 40  # px de texto: menos que isso não é um nome
+NAME_LIGHT, NAME_DETAIL = 95, 40  # brilho do traço do nome, em qualquer cor, e quanto ele se destaca
 LINE_TOLERANCE = 5  # px: os desenhos têm alturas diferentes, o centro varia
 MAX_SLOPE = 0.16
 MAX_GAP = 3  # passos: até 2 ícones seguidos que a cor não achou (ex.: debuff)
 NUMBER_TOP, NUMBER_BOTTOM = 55, 100  # altura dos números do jogador (1ª linha), com folga
 MAX_NUMBERS = 12  # números lidos quando não há ícone ciano
 MIN_SCORE = 0.6  # confiança mínima do OCR de um número
+BADGE_COLOR = 60  # diferença entre os canais: mais que isso não é o texto nem o fundo do selo
+SURE_SCORE = 0.8  # e daqui para cima não há dúvida
 TEXT_LEVEL = 150  # texto do HUD: branco, bem mais claro que o cenário
 INFINITE = "∞"  # buff sem prazo (ex.: perto dos motes da Wisp)
 LOOKS_INFINITE = {"8", "0", "00", "oo", "co", "o0", "0o", "c0", "o", "∞"}
@@ -128,16 +153,54 @@ def find_icons(image: Image) -> list[Icon]:
     import cv2
 
     kernel = np.ones((2 * JOIN + 1, 2 * JOIN + 1), np.uint8)
-    joined = cv2.dilate(icon_mask(image).astype(np.uint8), kernel)
-    count, _, stats, _ = cv2.connectedComponentsWithStats(joined)
+    mask = icon_mask(image).astype(np.uint8)
+    joined = cv2.dilate(mask, kernel)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(joined)
     icons = []
-    for x, y, w, h, _ in stats[1:count]:
+    for label, (x, y, w, h, _) in enumerate(stats[1:count], 1):
         if x + w >= image.shape[1]:
-            continue  # cortado pela borda: é o número do escudo, não um buff
-        w, h = w - 2 * JOIN, h - 2 * JOIN
-        if MIN_W <= w <= MAX_W and MIN_H <= h <= MAX_H:
-            icons.append(Icon(x + JOIN + w / 2, y + JOIN + h / 2, float(w), float(h)))
+            if mask[y : y + h, -1].any():  # cortado pela borda: é o número do escudo, não um buff
+                if w <= 2 * MAX_W and h <= 2 * MAX_H:
+                    icons += _beside_cut(mask * (labels == label))
+                continue
+            w = int(np.flatnonzero(mask[y : y + h, x:].any(axis=0))[-1]) + 1 + JOIN  # a folga é que foi cortada
+        x, y, w, h = x + JOIN, y + JOIN, w - 2 * JOIN, h - 2 * JOIN
+        if w > MAX_W and MIN_H <= h <= MAX_H:
+            parts = _part(mask[y : y + h, x : x + w].sum(axis=0))
+        else:
+            parts = [(0, w)] if w >= MIN_W else []
+        if MIN_H <= h <= MAX_H:
+            icons += [Icon(x + (a + b) / 2, y + h / 2, float(b - a), float(h)) for a, b in parts]
     return sorted(icons, key=lambda icon: icon.x)
+
+
+def _beside_cut(mask: np.ndarray) -> list[Icon]:
+    """Ícones inteiros que só encostam no que a borda cortou (ex.: na segunda linha, a 3 px do
+    ícone do companheiro). Com metade da junta eles se separam."""
+    import cv2
+
+    count, _, stats, _ = cv2.connectedComponentsWithStats(cv2.dilate(mask, np.ones((JOIN + 1, JOIN + 1), np.uint8)))
+    found = []
+    for x, y, w, h, _ in stats[1:count].tolist():
+        w, h = w - JOIN, h - JOIN
+        if x + w + JOIN < mask.shape[1] and WHOLE <= w <= MAX_W and WHOLE <= h <= MAX_H:
+            found.append(Icon(x + JOIN / 2 + w / 2, y + JOIN / 2 + h / 2, float(w), float(h)))
+    return found
+
+
+def _part(ink: np.ndarray) -> list[tuple[int, int]]:
+    """Dois ícones largos encostados (ex.: Molt Augmented e o vizinho): onde cada um começa e acaba.
+
+    ink: traços em cada coluna da mancha. Sem uma coluna vazia no meio é um desenho só,
+    largo demais para ser um ícone: nada.
+    """
+    width = len(ink)
+    cuts = [n for n in range(max(MIN_W, width - MAX_W), min(MAX_W, width - MIN_W) + 1) if not ink[n]]
+    if not cuts:
+        return []
+    cut = min(cuts, key=lambda n: abs(n - width / 2))
+    left, right = np.flatnonzero(ink[:cut]), np.flatnonzero(ink[cut:])
+    return [(0, int(left[-1]) + 1), (cut + int(right[0]), width)]
 
 
 def _steps(distance: float, pitch: float) -> int:
@@ -269,15 +332,73 @@ def _crop(image: Image, scale: float, x0: float, y0: float, x1: float, y1: float
 
 def read_number(engine: LineReader, cell: Image, scale: float) -> str:
     """Número de uma célula, no formato do HUD ("19,3", "x22", "60%", "244", "∞"), ou ""."""
+    return _scored_number(engine, cell, scale)[0]
+
+
+def _scored_number(engine: LineReader, cell: Image, scale: float) -> tuple[str, float]:
+    """O número e a confiança do OCR nele."""
     if min(cell.shape[:2]) < 6 or white_mask(cell).sum() < 6:
-        return ""  # nada escrito: nem chama o OCR
-    if is_infinite(cell, scale):
-        return INFINITE
+        return "", 0.0  # nada escrito: nem chama o OCR
     text, score = engine.read_line(cell)
     text = text.replace(" ", "").replace("X", "x").replace("×", "x").replace(".", ",").replace(",,", ",")
+    if is_infinite(cell, scale) and not (score >= SURE_SCORE and len(text) > 2 and VALUE.fullmatch(text)):
+        return INFINITE, 1.0  # a forma só perde para um número lido sem dúvida: uma lâmpada atrás a imita
     if text.lower() in LOOKS_INFINITE and _is_wide(cell, scale):
-        return INFINITE  # com o traço falhado, a forma não fecha, mas um "8" nunca é deitado
-    return text if score >= MIN_SCORE and VALUE.fullmatch(text) else ""
+        return INFINITE, score  # com o traço falhado, a forma não fecha, mas um "8" nunca é deitado
+    text = re.sub(r"^.(?=x\d)", "", text)  # "Cx1", "0x1": um traço do ícone antes do selo
+    return (text, score) if score >= MIN_SCORE and VALUE.fullmatch(text) else ("", score)
+
+
+def _read_value(engine: LineReader, image: Image, scale: float, x: float, y: float) -> str:
+    """Número embaixo do ícone. 1 px para o lado errado já basta para o OCR não ver: tenta em volta."""
+    for off in (0, -2, 2):
+        cell = _crop(image, scale, x - 20, y + off + VALUE_DY - 9, x + 20, y + off + VALUE_DY + 9)
+        if value := read_number(engine, cell, scale):
+            if value.isdigit():  # a ponta do ícone do companheiro, ao lado do "1", vira um "0"
+                clean = read_number(engine, _without_drawing(cell, scale), scale)
+                return clean if clean and value.startswith(clean) else value
+            return value
+    return ""
+
+
+def _without_drawing(cell: Image, scale: float) -> Image:
+    """O selo é branco sobre cinza: o que há de colorido é a ponta do desenho do ícone, que o OCR
+    lia junto ("15" no lugar de "5")."""
+    import cv2
+
+    colored = (np.ptp(cell, axis=2) > BADGE_COLOR).astype(np.uint8)
+    grow = max(2, round(2 * scale))  # e a borda suavizada do traço
+    colored = cv2.dilate(colored, np.ones((grow, grow), np.uint8)) > 0
+    if not colored.any() or colored.all():
+        return cell
+    clean = cell.copy()
+    clean[colored] = np.median(cell[~colored], axis=0)
+    return clean
+
+
+def _read_badge(engine: LineReader, image: Image, scale: float, x: float, y: float) -> str:
+    """Selo em cima do ícone. O recorte é justo, para o desenho não atrapalhar; o "120%" não cabe nele."""
+
+    def read(left: int, clean: bool = True) -> tuple[str, float]:
+        cell = _crop(image, scale, x - left, y - 19, x + 22, y - 3)
+        return _scored_number(engine, _without_drawing(cell, scale) if clean else cell, scale)
+
+    badge, score = read(7)
+    if badge.isdigit() or not badge and score:  # o desenho pode encostar no "x" e levá-lo junto
+        whole = read(7, clean=False)[0]
+        if re.fullmatch(r"x\d+", whole) and whole.endswith(badge):
+            return whole
+    if not badge and score:  # leu e não era um selo: "↑5", a ponta do desenho antes do "5"
+        tight, tight_score = read(4)
+        return tight if tight_score >= SURE_SCORE else ""
+    if badge.endswith("%") and white_mask(_crop(image, scale, x - 13, y - 19, x - 7, y - 3)).sum() >= 3 * scale:
+        longer = read(13)[0]  # sobrou texto para fora do recorte, que pode ter partido um algarismo
+        return longer if longer.endswith(badge[1:]) and len(longer) >= len(badge) else badge
+    if badge.isdigit() and score < SURE_SCORE:  # "72": um traço do ícone antes do "2"
+        tight, tight_score = read(4)
+        if tight and badge.endswith(tight) and tight_score >= SURE_SCORE:
+            return tight
+    return badge
 
 
 def _value_offset(reference: Image, icon: Icon, start: float = 8) -> float | None:
@@ -305,6 +426,18 @@ def row_offset(reference: Image, row: Row, white_icons: bool = False) -> float |
     return float(np.median(offsets)) if 2 * len(offsets) >= len(row.icons) and offsets else None
 
 
+def _is_players_place(icon: Icon, offset: float, mine: list[Row]) -> bool:
+    """Ícone sozinho onde ficam os buffs do jogador: na primeira linha dele, ou logo abaixo dela.
+
+    O selo tapa o topo do desenho e o centro achado desce; o número fica tão perto quanto
+    no companheiro. Sozinho na linha não há o passo para desempatar, só o lugar.
+    """
+    if not mine:
+        return NUMBER_TOP <= icon.y + offset <= NUMBER_BOTTOM
+    first = min(row.y_at(icon.x) for row in mine)
+    return abs(icon.y - first - ROW_GAP) <= ROW_SLACK
+
+
 def locate(reference: Image, painted: Image | None = None, white_icons: bool = False) -> HudReading:
     """Linhas do jogador e do companheiro numa imagem no tamanho de 1440x900.
 
@@ -315,7 +448,10 @@ def locate(reference: Image, painted: Image | None = None, white_icons: bool = F
         offset = row_offset(reference, row, white_icons)
         if offset is None:
             continue  # cenário azul: buff sempre tem algo escrito embaixo
-        close = offset <= TEAM_VALUE_MAX if not row.pitch else offset + row.pitch * 0.5 <= TEAM_VALUE_MAX + TEAM_PITCH_MAX * 0.5
+        if row.pitch:
+            close = offset + row.pitch * 0.5 <= TEAM_VALUE_MAX + TEAM_PITCH_MAX * 0.5
+        else:
+            close = offset <= TEAM_VALUE_MAX and not _is_players_place(row.icons[0], offset, mine)
         (team if close else mine).append(row)
     mine.sort(key=lambda row: row.icons[0].y)
     return HudReading(rows=mine, team=team)
@@ -387,14 +523,19 @@ def _row_slots(
                 places.append((places[-1][0] + row.pitch, None))
         for x, icon in places:
             y = row.y_at(x) if len(row.icons) > 1 else row.icons[0].y
-            cell = _crop(image, scale, x - 20, y + VALUE_DY - 9, x + 20, y + VALUE_DY + 9)
-            value = read_number(engine, cell, scale)
             if icon is None:
-                if value:
+                cell = _crop(image, scale, x - 20, y + VALUE_DY - 9, x + 20, y + VALUE_DY + 9)
+                if value := read_number(engine, cell, scale):
                     slots.append(HudSlot(x, y, ICON_WIDTH, None, value, "", index, portrait(small, x, y)))
                 continue
             # Com ícones brancos o desenho se mistura ao selo: melhor sem selo do que errado.
-            badge = "" if white_icons else read_number(engine, _crop(image, scale, x - 7, y - 19, x + 22, y - 3), scale)
+            # Ao entrar, o ícone sobe até o lugar dele e passa por cima do número da linha de cima.
+            covered = any(
+                abs(x - up.x) < ICON_WIDTH and abs(y + BADGE_DY - (up.y + VALUE_DY)) < BADGE_CLEAR
+                for above in found.rows[:index] for up in above.icons
+            )
+            badge = "" if white_icons or covered else _read_badge(engine, image, scale, x, y)
+            value = _read_value(engine, image, scale, x, y)
             drawing = _crop(drawn, scale, icon.x - icon.w / 2 - 1, icon.y - icon.h / 2 - 1,
                             icon.x + icon.w / 2 + 1, icon.y + icon.h / 2 + 1)
             slots.append(HudSlot(x, icon.y, icon.w, drawing, value, badge, index, portrait(small, x, icon.y)))
@@ -441,20 +582,75 @@ def icon_cell(image: Image, scale: float, slot: HudSlot) -> Image:
     return _crop(image, scale, slot.x - 17, slot.y - 16, slot.x + 17, slot.y + 13)
 
 
-def name_strip(image: Image, scale: float, reading: HudReading) -> tuple[Image, float] | None:
+def name_lines(reading: HudReading) -> list[tuple[int, ...]]:
+    """As linhas (de baixo para cima) em que pode haver nomes. A fila com um buraco no meio vira
+    duas na mesma altura, e o nome embaixo dela é um só: elas vêm juntas, a mais comprida antes."""
+    lines: list[list[int]] = []
+    for index in sorted({slot.row for slot in reading.slots}, reverse=True):
+        row = reading.rows[index]
+        for line in lines:
+            if abs(reading.rows[line[0]].y_at(row.icons[0].x) - row.icons[0].y) <= SAME_LINE:
+                line.append(index)
+                break
+        else:
+            lines.append([index])
+    return [tuple(sorted(line, key=lambda index: -len(reading.rows[index].icons))) for line in lines]
+
+
+def name_strip(
+    image: Image, scale: float, reading: HudReading, row_index: int | None = None
+) -> tuple[Image, float] | None:
     """Faixa do nome, desentortada, e o x dela em 1440x900. None = nada escrito ali.
 
-    O nome do buff que entrou aparece por alguns segundos embaixo dos números.
+    O nome do buff que entrou aparece por alguns segundos embaixo dos números da linha
+    dele, mesmo que haja outra linha embaixo. row_index: qual linha; None = a última.
     """
     import cv2
 
     if not reading.slots:
         return None
-    row = reading.rows[max(slot.row for slot in reading.slots)]
+    row = reading.rows[max(slot.row for slot in reading.slots) if row_index is None else row_index]
     x0 = max(0.0, min(r.icons[0].x for r in reading.rows) - NAME_SIDE)
     x1 = min(image.shape[1] / scale, max(r.icons[-1].x for r in reading.rows) + NAME_SIDE)
     # Origem de cada ponto da faixa: acompanha a inclinação da linha.
     origin = np.float32([[1, 0, x0 * scale], [row.slope, 1, (row.y_at(x0) + NAME_TOP) * scale]])
     size = (round((x1 - x0) * scale), round((NAME_BOTTOM - NAME_TOP) * scale))
     strip = cv2.warpAffine(image, origin, size, flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
-    return (strip, x0) if white_mask(strip).sum() >= NAME_INK * scale * scale else None
+    return (strip, x0) if _written(to_reference(strip, scale)) else None
+
+
+def pointer(strip: Image, scale: float, left: float, right: float) -> float | None:
+    """Onde está, na faixa, a seta que aponta o ícone do nome escrito de left a right.
+
+    É ela que diz de quem é o nome: o texto fica centrado embaixo do ícone, menos o do último
+    da fila, que termina junto com ele e cai mais perto do vizinho (gravação de 2026-12-25).
+    Tudo em pixels de 1440x900.
+    """
+    import cv2
+
+    strip = to_reference(strip, scale)
+    x0, x1 = max(0, round(left) - ARROW_SIDE), min(strip.shape[1], round(right) + ARROW_SIDE)
+    if x1 - x0 < 2 * ARROW_SIDE:
+        return None
+    text = strip[ARROW_ROWS[1] : NAME_BOTTOM - NAME_TOP - 10, x0:x1].astype(np.float32)
+    light = text.max(axis=2)
+    detail = light - cv2.blur(light, (9, 9))  # traço fino: o cenário claro atrás dele não conta
+    color = np.median(text[detail >= np.percentile(detail, 88)], axis=0)  # a seta é da cor do texto
+    away = np.abs(strip[slice(*ARROW_ROWS), x0:x1].astype(np.float32) - color).max(axis=2)
+    near = 1 - np.minimum(away / ARROW_COLOR, 1)
+    match = cv2.matchTemplate(near, ARROW, cv2.TM_CCOEFF_NORMED)
+    # A nota só mede a forma: um borrão quase da cor do cenário também a teria.
+    inside, outside = ARROW / ARROW.sum(), (1 - ARROW) / (1 - ARROW).sum()
+    match[cv2.matchTemplate(near, inside - outside, cv2.TM_CCORR) < ARROW_CONTRAST] = 0
+    _, score, _, (x, _) = cv2.minMaxLoc(match)
+    return float(x0 + x + ARROW.shape[1] // 2) if score >= ARROW_SCORE else None
+
+
+def _written(strip: Image) -> bool:
+    """Há texto na faixa? O nome vem na cor do ícone: ciano, vermelho, amarelo ou a que o
+    jogador escolheu. Vale qualquer traço claro e fino; o OCR diz se é um nome."""
+    import cv2
+
+    light = strip.max(axis=2)
+    detail = cv2.morphologyEx(light, cv2.MORPH_TOPHAT, np.ones((STROKE, STROKE), np.uint8))
+    return int(((light > NAME_LIGHT) & (detail > NAME_DETAIL)).sum()) >= NAME_INK

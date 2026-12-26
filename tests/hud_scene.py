@@ -10,12 +10,12 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-from core.buff_hud import white_mask
 from core.game_window import Rect
 from core.ocr import Preprocess, TextLine
 
 CYAN = (230, 210, 60)
 RED = (40, 40, 225)
+YELLOW = (40, 190, 220)  # buffs do Tauron
 BACK = (40, 45, 50)
 WIDTH, HEIGHT = 640, 200
 Y = 50  # centro dos ícones da primeira linha
@@ -60,7 +60,7 @@ class Scene:
     def __init__(self, image: np.ndarray | None = None) -> None:
         self.image = blank() if image is None else image
         self.texts: dict[int, str] = {}
-        self.name = ""
+        self.names: dict[tuple[int, int, int], str] = {}  # cor do texto -> nome
 
     def icon(self, x: float, y: float, kind: str, value: str = "", *, color=CYAN, gap: int = 22, half: int = 20) -> None:
         """Ícone com centro em (x, y) e o número `gap` px abaixo dele."""
@@ -79,14 +79,25 @@ class Scene:
             self.icon(x, y + slope * (x - WIDTH), kind, value, **options)
         return self
 
-    def write_name(self, text: str, x: float, y: float = Y) -> None:
-        """Nome do buff centrado em x, embaixo da linha com ícones em y."""
-        self.name = text
-        self.image[round(y) + 40 : round(y) + 48, round(x) - 20 : round(x) + 20] = 250
+    def write_name(self, text: str, x: float, y: float = Y, color=CYAN, *, last: bool = False, arrow: bool = True) -> None:
+        """Nome do buff cujo ícone está em (x, y), como na gravação de 2026-12-25.
+
+        Uma seta aponta o ícone. O texto fica centrado nela, menos o do último ícone da fila
+        (last), que termina junto com ele. Vem na cor do ícone, e não em branco como os números.
+        """
+        tone = list(color)
+        tone[tone.index(min(tone))] += 12 * len(self.names)  # diz ao Engine qual é qual
+        self.names[tuple(tone)] = text
+        x, y = round(x), round(y)
+        left = x - 36 if last else x - 20
+        self.image[y + 46 : y + 54, left : left + 40] = tone
+        if arrow:
+            for dy, half in ((38, 0), (39, 1), (40, 2), (41, 2)):
+                self.image[y + dy, x - half : x + half + 1] = tone
 
 
 class Engine:
-    """Lê a cena: o tom de vermelho da célula diz o número; o branco da faixa, onde está o nome."""
+    """Lê a cena: o tom de vermelho da célula diz o número; a cor do bloco comprido, o nome."""
 
     settings = Preprocess()
 
@@ -103,10 +114,17 @@ class Engine:
         return self.text
 
     def read_preprocessed(self, image: np.ndarray) -> list[TextLine]:
-        ys, xs = np.nonzero(white_mask(image)) if image.ndim == 3 else ([], [])
-        if not len(xs) or not self.scene.name:
+        if image.ndim != 3 or not self.scene.names:
             return []
-        return [TextLine(self.scene.name, 0.99, Rect(int(xs.min()), int(ys.min()), int(np.ptp(xs)), int(np.ptp(ys))))]
+        count, _, stats, _ = cv2.connectedComponentsWithStats((image.max(axis=2) > 180).astype(np.uint8))
+        lines = []
+        for x, y, w, h, _ in stats[1:count].tolist():
+            if w < 3.5 * h:
+                continue  # seta, número ou ícone da linha de baixo
+            seen = image[y + h // 2, x + w // 2].astype(int)
+            tone = min(self.scene.names, key=lambda color: np.abs(seen - color).sum())
+            lines.append(TextLine(self.scene.names[tone], 0.99 - len(lines) / 100, Rect(x, y, w, h)))
+        return lines
 
 
 def put(screen: np.ndarray, scene: Scene, left: float, top: float, scale: float) -> None:

@@ -143,8 +143,9 @@ def test_names_do_not_repeat_or_collide() -> None:
     "Arcane Investment", "Arcane Rapport", "Arcane Thermodynamic", "Arcane Transposition", "Magus Phase", "Melee Scourge",
     "Primary Darkshot", "Secondary Dauntless", "Secondary Targe", "Shotgun Chipflip", "Evasive Recovery",
     # nomes que o WFCD não lista como buff
+    "Topaz Archon Shard",
     "Critical Chance", "Corrosive", "Magnetic", "Financial Stress", "Hoplite", "Geoluminesence", "Heavenly Cloak", "Vivace",
-    "Thorns", "Smoke Shadow", "Energy Conversion", "Tripled Affinity", "Justice", "Gale Force", "Evensong Devotion",
+    "Thorns", "Smoke Shadow", "Energy Conversion", "Tripled Affinity", "Shared Affinity", "Tauron Boost", "Justice", "Gale Force", "Evensong Devotion",
     "Reaper's Plenty", "Ready Retaliation", "Tamm's Fortune", "Void Stalker",
     # saíram do WFCD, mas continuam no jogo ou no cadastro de alguém
     "Combat Reload", "Metamorphic Magazine", "Shock Mote", "Haste Mote", "Vitality Mote",
@@ -239,7 +240,7 @@ def test_update_brings_only_what_is_new_and_removed_buffs_stay_removed(tmp_path:
     old = [(name, e) for name, e in of_edition(1) if name != "Roar"]
     assert len(old) == 649
     save_effects(tmp_path / EFFECTS_FILE, [("Meu Buff", Effect("meu texto")), *old])
-    assert sync_catalog(tmp_path) == len(of_edition(2)) == 374
+    assert sync_catalog(tmp_path) == len(load_catalog()) - 650 >= 374  # todas as edições depois da primeira
     names = names_in(tmp_path)
     assert "Roar" not in names and "Kill Joy" in names and names[0] == "Meu Buff"
 

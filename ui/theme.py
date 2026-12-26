@@ -136,6 +136,16 @@ QToolTip {{ background: {FIELD}; color: {LIGHT}; border: 1px solid {LINE}; paddi
 """
 
 
+def suggestions_style(k: float) -> str:
+    """Lista de sugestões embaixo de um campo: é uma janela à parte, não herda o estilo da outra."""
+    return f"""
+QListView {{ background: {FIELD}; color: {LIGHT}; border: 1px solid {LINE}; outline: none;
+    font-family: '{BODY}', '{FALLBACK}'; font-size: {round(16 * k)}px; }}
+QListView::item {{ min-height: {round(32 * k)}px; padding: 0 {round(14 * k)}px; }}
+QListView::item:selected {{ background: {LIGHT}; color: {VOID}; }}
+"""
+
+
 def menu_style(k: float) -> str:
     def px(value: float) -> str:
         return f"{round(value * k)}px"

@@ -3291,6 +3291,10 @@
  "Shadows Of The Dead": {
   "attribute": "Mortos lutam por você"
  },
+ "Shared Affinity": {
+  "attribute": "Affinity das mortes dos aliados",
+  "since": 3
+ },
  "Sharpened Bullets": {
   "attribute": "Critical Damage"
  },
@@ -3728,6 +3732,10 @@
   "attribute": "Você pega status mais fácil",
   "since": 2
  },
+ "Tauron Boost": {
+  "attribute": "Focus e cargas de Tauron Strike a mais",
+  "since": 4
+ },
  "Tear Gas": {
   "attribute": "Smoke Screen cega em volta"
  },
@@ -3871,6 +3879,10 @@
  },
  "Tidal Surge": {
   "attribute": "Onda que arrasta inimigos"
+ },
+ "Topaz Archon Shard": {
+  "attribute": "Critical Chance da secundária",
+  "since": 5
  },
  "Tornado": {
   "attribute": "Tornados que prendem inimigos"

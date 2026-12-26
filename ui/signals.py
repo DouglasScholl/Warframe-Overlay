@@ -27,6 +27,7 @@ class OverlaySignals(QObject):
     buffs_changed = Signal(list)  # list[BuffView]: vazio esconde o painel
     buffs_unnamed_changed = Signal(int)  # buffs na tela sem nenhum reconhecido; 0 = nada a avisar
     message = Signal(str)  # aviso para mostrar na bandeja (ex.: diagnóstico salvo)
+    recording_changed = Signal(bool, str, str)  # gravando os buffs?, aviso, pasta da gravação ("" = nenhuma)
     combat_changed = Signal(bool)  # EE.log: entrou (True) ou saiu (False) de combate
     codex_index_changed = Signal(object, str)  # CodexIndex | None, aviso curto
     codex_card_changed = Signal(object)  # CardResult

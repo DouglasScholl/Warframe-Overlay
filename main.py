@@ -414,6 +414,18 @@ def start_screen_reading(
     return worker
 
 
+def start_recording(
+    signals: OverlaySignals, tray: TrayIcon, set_recording: Callable[[bool, Callable[[bool, str, Path | None], None]], None]
+) -> None:
+    """Gravar buffs, na bandeja. O leitor responde na thread dele: a volta passa pelo sinal."""
+
+    def tell(on: bool, text: str, folder: Path | None) -> None:
+        signals.recording_changed.emit(on, text, str(folder or ""))
+
+    signals.recording_changed.connect(tray.show_recording)
+    tray.recording_requested.connect(lambda on: set_recording(on, tell))
+
+
 def start_trade(
     config: Config, signals: OverlaySignals, app: QApplication, client: MarketClient, images: ImageStore
 ) -> TradeWindow:
@@ -735,6 +747,7 @@ def main(argv: list[str] | None = None) -> int:
             screen.request_diagnostic(signals.message.emit)
 
         tray.diagnostic_requested.connect(diagnostic)
+        start_recording(signals, tray, screen.set_recording)
         start_mission_tracking(
             config, signals, tray, app, mission_window, screen.set_reward_screen, screen.reset_buffs,
             game_open=game_open, monitor=monitor,

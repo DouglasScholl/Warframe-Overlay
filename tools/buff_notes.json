@@ -509,8 +509,11 @@
   "Movement Speed": "Você anda mais rápido",
   "Range": "Golpes alcançam mais longe",
   "Scorn": "Armor",
+  "Shared Affinity": "Affinity das mortes dos aliados",
   "Status Chance": "Mais chance de status",
-  "Tenno Affinity": "Affinity do time por perto"
+  "Tauron Boost": "Focus e cargas de Tauron Strike a mais",
+  "Tenno Affinity": "Affinity do time por perto",
+  "Topaz Archon Shard": "Critical Chance da secundária"
  },
  "status e penalidades": {
   "Bind": "Morto puxa os inimigos perto",

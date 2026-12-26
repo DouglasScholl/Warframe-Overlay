@@ -253,6 +253,30 @@ def test_tray_requests_mission_pick(qapp) -> None:
     assert requests == [True]
 
 
+def test_tray_turns_the_recording_on_and_off(qapp, monkeypatch) -> None:
+    tray = TrayIcon(OverlayWindow())
+    asked: list[bool] = []
+    told: list[str] = []
+    opened: list[str] = []
+    monkeypatch.setattr(tray, "showMessage", lambda title, text, *rest: told.append(text))
+    monkeypatch.setattr("ui.tray.QDesktopServices.openUrl", lambda url: opened.append(url.toLocalFile()))
+    tray.recording_requested.connect(asked.append)
+    assert tray.record_action.text() == "Gravar buffs"
+    tray.record_action.trigger()
+    assert tray.record_action.text() == "Gravar buffs"  # só muda quando o leitor confirma
+    tray.show_recording(True, "", "")
+    assert tray.record_action.text() == "Parar gravação" and "5 minutos" in told[-1]
+    tray.record_action.trigger()
+    tray.show_recording(False, "Gravação salva: 12s, 1 MB.", "/pasta/gravacoes/1")
+    assert tray.record_action.text() == "Gravar buffs" and told[-1].startswith("Gravação salva: 12s, 1 MB.")
+    assert asked == [True, False]
+    tray.messageClicked.emit()
+    assert opened == ["/pasta/gravacoes/1"]
+    tray.show_recording(False, "Nada foi gravado.", "")  # sem pasta, clicar não abre nada
+    tray.messageClicked.emit()
+    assert told[-1] == "Nada foi gravado." and len(opened) == 1
+
+
 def test_tracker_emits_only_on_change(qapp) -> None:
     rects = [Rect(0, 0, 800, 600), Rect(0, 0, 800, 600), None, None, Rect(5, 5, 800, 600)]
     tracker = GameWindowTracker(lambda: rects.pop(0), 500)
