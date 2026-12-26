@@ -143,6 +143,7 @@ def test_names_do_not_repeat_or_collide() -> None:
     "Arcane Investment", "Arcane Rapport", "Arcane Thermodynamic", "Arcane Transposition", "Magus Phase", "Melee Scourge",
     "Primary Darkshot", "Secondary Dauntless", "Secondary Targe", "Shotgun Chipflip", "Evasive Recovery",
     # nomes que o WFCD não lista como buff
+    "Topaz Archon Shard",
     "Critical Chance", "Corrosive", "Magnetic", "Financial Stress", "Hoplite", "Geoluminesence", "Heavenly Cloak", "Vivace",
     "Thorns", "Smoke Shadow", "Energy Conversion", "Tripled Affinity", "Shared Affinity", "Tauron Boost", "Justice", "Gale Force", "Evensong Devotion",
     "Reaper's Plenty", "Ready Retaliation", "Tamm's Fortune", "Void Stalker",

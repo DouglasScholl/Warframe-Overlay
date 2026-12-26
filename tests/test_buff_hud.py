@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
-from core.buff_hud import INFINITE, find_icons, icon_mask, is_infinite, name_strip, read_hud, read_number
+from core.buff_hud import INFINITE, find_icons, icon_mask, is_infinite, name_strip, pointer, read_hud, read_number
 from tests.hud_scene import BACK, CYAN, RED, YELLOW, Engine, Scene, Y, blank
 
 SHAPES = ("box", "cross", "diag", "blob")
@@ -205,6 +205,32 @@ def test_a_wide_badge_is_not_cut_in_half() -> None:
     assert found.slots[0].badge == "20%"
 
 
+def badge_read(clean: str, whole: str, color=CYAN) -> str:
+    """O selo lido quando o OCR vê `clean` sem nada colorido no recorte, e `whole` com o desenho junto."""
+
+    class Looks(Engine):
+        def read_line(self, image) -> tuple[str, float]:
+            if image.shape[0] != 16:
+                return "3,7", 0.99
+            return whole if np.ptp(image, axis=2).max() > 60 else clean, 0.99
+
+    scene = Scene().row([(400, "box", "3,7"), (443, "cross", "9,0")], color=color)
+    scene.image[Y - 17 : Y - 7, 412:418] = 250
+    return read_hud(Looks(), scene.image, 1.0, color).slots[0].badge
+
+
+@pytest.mark.parametrize("color", [CYAN, YELLOW])
+def test_the_drawing_is_erased_from_the_badge(color) -> None:
+    """Gravação de 2026-12-25: o arco do Wellspring, lido junto, virava "15" ou "05" no lugar de "5"."""
+    assert badge_read("5", "15", color) == "5"
+
+
+def test_a_drawing_that_touches_the_x_of_the_badge_does_not_eat_it() -> None:
+    """Num print de 2026-12-25 a ponta do ícone encosta no "x": apagada, "x3" virava "3"."""
+    assert badge_read("3", "x3") == "x3"
+    assert badge_read("3", "x8") == "3"  # não é o mesmo número: não ajuda
+
+
 def test_a_number_the_ocr_missed_is_tried_a_little_higher_and_lower() -> None:
     """No mesmo print, "5,0" sumia com o recorte 1 px abaixo do lugar."""
     scene = Scene().row([(400, "box", "5,0"), (443, "cross", "5,0")])
@@ -221,6 +247,37 @@ def test_the_name_comes_in_the_color_of_its_icon(color) -> None:
     assert name_strip(scene.image, 1.0, read(scene)) is None
     scene.write_name("Wellspring", 567, color=color)
     assert name_strip(scene.image, 1.0, read(scene)) is not None
+
+
+@pytest.mark.parametrize("scale", [1.0, 0.75, 4 / 3, 1.6])
+@pytest.mark.parametrize("last", [False, True])
+@pytest.mark.parametrize("color", [CYAN, YELLOW, RED])
+def test_the_arrow_tells_whose_name_it_is(color, last: bool, scale: float) -> None:
+    """O nome do último ícone termina junto com ele: o meio do texto cai no vizinho."""
+    scene = Scene().row(buffs(["19,3", "x22", "7,8"]))
+    scene.write_name("Wellspring", 567, color=color, last=last)
+    strip, x0 = name_strip(scene.image, 1.0, read(scene))
+    left = 567 - x0 - (36 if last else 20)
+    size = (round(strip.shape[1] * scale), round(strip.shape[0] * scale))
+    assert x0 + pointer(cv2.resize(strip, size), scale, left, left + 40) == pytest.approx(567, abs=1)
+
+
+def test_a_name_without_the_arrow_points_at_nothing() -> None:
+    scene = Scene().row(buffs(["19,3", "x22", "7,8"]))
+    scene.write_name("Wellspring", 567, arrow=False)
+    scene.image[Y + 36 : Y + 42, 560:580] = CYAN  # um pedaço de cenário da mesma cor
+    strip, x0 = name_strip(scene.image, 1.0, read(scene))
+    assert pointer(strip, 1.0, 547 - x0, 587 - x0) is None
+
+
+def test_each_row_has_its_own_name() -> None:
+    scene = Scene().row([(400, "box", "60%"), (443, "cross", "9,0"), (486, "diag", "x2")])
+    scene.row([(486, "cross", "5,0")], y=Y + 48)
+    scene.write_name("Cat's Eye", 400, Y)
+    reading = read(scene)
+    assert name_strip(scene.image, 1.0, reading) is None  # embaixo da segunda não há nada
+    strip, x0 = name_strip(scene.image, 1.0, reading, 0)
+    assert x0 + pointer(strip, 1.0, 380 - x0, 420 - x0) == pytest.approx(400, abs=1)
 
 
 def test_smooth_scenery_below_the_icons_is_not_a_name() -> None:

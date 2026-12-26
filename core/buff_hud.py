@@ -41,6 +41,22 @@ ICON_WIDTH = 24  # px: ícone típico
 JOIN = 2  # px: partes do mesmo ícone separadas por até o dobro disso
 NAME_TOP, NAME_BOTTOM = 32, 70  # do centro dos ícones ao nome (visto a 35-62)
 NAME_SIDE = 90  # px: o nome pode passar dos ícones das pontas
+# A seta entre o número e o nome, em pixels de 1440x900. Nos 30 nomes inteiros da gravação de
+# 2026-12-25 e dos prints ela deu 0,79 ou mais, a até 1 px do ícone; sem ela, até 0,56.
+ARROW = np.float32([
+    [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 1, 0, 0, 0, 0],
+    [0, 0, 0, 1, 1, 1, 0, 0, 0],
+    [0, 0, 1, 1, 1, 1, 1, 0, 0],
+    [0, 0, 1, 1, 1, 1, 1, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0],
+])
+ARROW_SCORE = 0.68
+ARROW_ROWS = 2, 15  # linhas da faixa onde ela aparece; o texto vem logo abaixo
+ARROW_SIDE = 8  # px que ela pode passar das pontas do texto
+ARROW_COLOR = 110  # diferença até a cor do texto que ainda conta
+SAME_LINE = 20  # px de altura entre dois pedaços da mesma fila; a linha de baixo fica a uns 48
 NAME_INK = 40  # px de texto: menos que isso não é um nome
 NAME_LIGHT, NAME_DETAIL = 95, 40  # brilho do traço do nome, em qualquer cor, e quanto ele se destaca
 LINE_TOLERANCE = 5  # px: os desenhos têm alturas diferentes, o centro varia
@@ -49,6 +65,7 @@ MAX_GAP = 3  # passos: até 2 ícones seguidos que a cor não achou (ex.: debuff
 NUMBER_TOP, NUMBER_BOTTOM = 55, 100  # altura dos números do jogador (1ª linha), com folga
 MAX_NUMBERS = 12  # números lidos quando não há ícone ciano
 MIN_SCORE = 0.6  # confiança mínima do OCR de um número
+BADGE_COLOR = 60  # diferença entre os canais: mais que isso não é o texto nem o fundo do selo
 SURE_SCORE = 0.8  # e daqui para cima não há dúvida
 TEXT_LEVEL = 150  # texto do HUD: branco, bem mais claro que o cenário
 INFINITE = "∞"  # buff sem prazo (ex.: perto dos motes da Wisp)
@@ -320,13 +337,33 @@ def _read_value(engine: LineReader, image: Image, scale: float, x: float, y: flo
     return ""
 
 
+def _without_drawing(cell: Image, scale: float) -> Image:
+    """O selo é branco sobre cinza: o que há de colorido é a ponta do desenho do ícone, que o OCR
+    lia junto ("15" no lugar de "5")."""
+    import cv2
+
+    colored = (np.ptp(cell, axis=2) > BADGE_COLOR).astype(np.uint8)
+    grow = max(2, round(2 * scale))  # e a borda suavizada do traço
+    colored = cv2.dilate(colored, np.ones((grow, grow), np.uint8)) > 0
+    if not colored.any() or colored.all():
+        return cell
+    clean = cell.copy()
+    clean[colored] = np.median(cell[~colored], axis=0)
+    return clean
+
+
 def _read_badge(engine: LineReader, image: Image, scale: float, x: float, y: float) -> str:
     """Selo em cima do ícone. O recorte é justo, para o desenho não atrapalhar; o "120%" não cabe nele."""
 
-    def read(left: int) -> tuple[str, float]:
-        return _scored_number(engine, _crop(image, scale, x - left, y - 19, x + 22, y - 3), scale)
+    def read(left: int, clean: bool = True) -> tuple[str, float]:
+        cell = _crop(image, scale, x - left, y - 19, x + 22, y - 3)
+        return _scored_number(engine, _without_drawing(cell, scale) if clean else cell, scale)
 
     badge, score = read(7)
+    if badge.isdigit() or not badge and score:  # o desenho pode encostar no "x" e levá-lo junto
+        whole = read(7, clean=False)[0]
+        if re.fullmatch(r"x\d+", whole) and whole.endswith(badge):
+            return whole
     if not badge and score:  # leu e não era um selo: "↑5", a ponta do desenho antes do "5"
         tight, tight_score = read(4)
         return tight if tight_score >= SURE_SCORE else ""
@@ -516,16 +553,34 @@ def icon_cell(image: Image, scale: float, slot: HudSlot) -> Image:
     return _crop(image, scale, slot.x - 17, slot.y - 16, slot.x + 17, slot.y + 13)
 
 
-def name_strip(image: Image, scale: float, reading: HudReading) -> tuple[Image, float] | None:
+def name_lines(reading: HudReading) -> list[tuple[int, ...]]:
+    """As linhas (de baixo para cima) em que pode haver nomes. A fila com um buraco no meio vira
+    duas na mesma altura, e o nome embaixo dela é um só: elas vêm juntas, a mais comprida antes."""
+    lines: list[list[int]] = []
+    for index in sorted({slot.row for slot in reading.slots}, reverse=True):
+        row = reading.rows[index]
+        for line in lines:
+            if abs(reading.rows[line[0]].y_at(row.icons[0].x) - row.icons[0].y) <= SAME_LINE:
+                line.append(index)
+                break
+        else:
+            lines.append([index])
+    return [tuple(sorted(line, key=lambda index: -len(reading.rows[index].icons))) for line in lines]
+
+
+def name_strip(
+    image: Image, scale: float, reading: HudReading, row_index: int | None = None
+) -> tuple[Image, float] | None:
     """Faixa do nome, desentortada, e o x dela em 1440x900. None = nada escrito ali.
 
-    O nome do buff que entrou aparece por alguns segundos embaixo dos números.
+    O nome do buff que entrou aparece por alguns segundos embaixo dos números da linha
+    dele, mesmo que haja outra linha embaixo. row_index: qual linha; None = a última.
     """
     import cv2
 
     if not reading.slots:
         return None
-    row = reading.rows[max(slot.row for slot in reading.slots)]
+    row = reading.rows[max(slot.row for slot in reading.slots) if row_index is None else row_index]
     x0 = max(0.0, min(r.icons[0].x for r in reading.rows) - NAME_SIDE)
     x1 = min(image.shape[1] / scale, max(r.icons[-1].x for r in reading.rows) + NAME_SIDE)
     # Origem de cada ponto da faixa: acompanha a inclinação da linha.
@@ -533,6 +588,28 @@ def name_strip(image: Image, scale: float, reading: HudReading) -> tuple[Image, 
     size = (round((x1 - x0) * scale), round((NAME_BOTTOM - NAME_TOP) * scale))
     strip = cv2.warpAffine(image, origin, size, flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
     return (strip, x0) if _written(to_reference(strip, scale)) else None
+
+
+def pointer(strip: Image, scale: float, left: float, right: float) -> float | None:
+    """Onde está, na faixa, a seta que aponta o ícone do nome escrito de left a right.
+
+    É ela que diz de quem é o nome: o texto fica centrado embaixo do ícone, menos o do último
+    da fila, que termina junto com ele e cai mais perto do vizinho (gravação de 2026-12-25).
+    Tudo em pixels de 1440x900.
+    """
+    import cv2
+
+    strip = to_reference(strip, scale)
+    x0, x1 = max(0, round(left) - ARROW_SIDE), min(strip.shape[1], round(right) + ARROW_SIDE)
+    if x1 - x0 < 2 * ARROW_SIDE:
+        return None
+    text = strip[ARROW_ROWS[1] : NAME_BOTTOM - NAME_TOP - 10, x0:x1].reshape(-1, 3).astype(np.float32)
+    light = text.max(axis=1)
+    color = np.median(text[light >= np.percentile(light, 88)], axis=0)  # a seta é da cor do texto
+    away = np.abs(strip[slice(*ARROW_ROWS), x0:x1].astype(np.float32) - color).max(axis=2)
+    match = cv2.matchTemplate(1 - np.minimum(away / ARROW_COLOR, 1), ARROW, cv2.TM_CCOEFF_NORMED)
+    _, score, _, (x, _) = cv2.minMaxLoc(match)
+    return float(x0 + x + ARROW.shape[1] // 2) if score >= ARROW_SCORE else None
 
 
 def _written(strip: Image) -> bool:

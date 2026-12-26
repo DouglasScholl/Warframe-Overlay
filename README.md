@@ -206,7 +206,7 @@ O painel dá nome aos buffs cadastrados na janela **Meus buffs** (menu da bandej
 
 Quando o overlay atualiza, os buffs novos do catálogo entram sozinhos. Os que você removeu não voltam, a menos que você clique em **Trazer do catálogo**. Os campos que você preencheu não mudam, e os vazios são completados pelo catálogo. A busca procura pelo nome e pelo que o buff faz. Só aparece na cor de alerta, além do que está acabando, o que estiver marcado como debuff.
 
-O jogo só escreve o nome quando o buff entra. O overlay lê esse nome uma vez e guarda o desenho do buff: nas próximas missões ele é reconhecido na hora, mesmo que vários entrem juntos. Se o nome na tela disser outra coisa, vale o nome.
+O jogo só escreve o nome quando o buff entra. O overlay lê esse nome uma vez e guarda o desenho do buff: nas próximas missões ele é reconhecido na hora, mesmo que vários entrem juntos. Se o nome na tela disser outra coisa, vale o nome. Buff que acende mais de um ícone igual, como o Momentous Bond, aparece uma vez para cada um.
 
 Quando o nome não deu para ler, o buff aparece no painel como **Sem nome**, com o número e o tempo dele, depois de alguns segundos na tela. A janela mostra o desenho e pergunta qual é: escreva o nome, clique em **Dar nome**, e dali em diante ele é reconhecido, inclusive nas próximas missões. Se o painel deu esse nome a outro buff por engano, ele sai do errado e vai para o certo. Se for só um pedaço do cenário, clique em **Não são buffs**.
 

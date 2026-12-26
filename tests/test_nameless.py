@@ -125,6 +125,32 @@ def test_the_name_takes_the_place_of_the_nameless() -> None:
     assert store.waiting() == []  # já se sabe quem é
 
 
+def test_the_same_buff_twice_on_screen_has_the_same_name() -> None:
+    """Gravação de 2026-12-25: o Momentous Bond acende um ícone por elemento, com o mesmo número e o
+    mesmo tempo. O segundo aparecia como "Sem nome"."""
+    store = NamelessBuffs(None)
+    h = Harness(nameless=store)
+    for n in range(WAIT):
+        scene = badged(badged(Scene(), 300, "box", "120%", f"{20 - n},0"), 386, "box", "120%", f"{20 - n},0")
+        if not n:
+            scene.write_name("Wellspring", 300)
+        h.show(scene)
+    assert shown(h) == [("Wellspring", "15,0s", None, "120%")] * 2
+    assert len({v.nameless for v in h.shown[-1]}) == 2  # cada um com o seu anel
+    assert store.waiting() == []  # não há o que perguntar
+
+
+def test_a_lookalike_with_other_numbers_stays_without_a_name() -> None:
+    """Buffs diferentes podem ter o mesmo desenho: só com tudo igual se diz que é o mesmo."""
+    h = Harness(nameless=NamelessBuffs(None))
+    for n in range(WAIT):
+        scene = badged(badged(Scene(), 300, "box", "120%", f"{20 - n},0"), 386, "box", "120%", f"{12 - n},0")
+        if not n:
+            scene.write_name("Wellspring", 300)
+        h.show(scene)
+    assert shown(h) == [("Wellspring", "15,0s", None, "120%"), (NO_NAME, "7,0s", None, "120%")]
+
+
 def test_the_name_given_by_the_player_is_used_at_once_and_in_the_next_missions() -> None:
     store = NamelessBuffs(None)
     h = Harness(nameless=store)
@@ -214,11 +240,7 @@ def test_the_badge_is_kept_with_the_drawing() -> None:
     store = NamelessBuffs(None)
     h = Harness(nameless=store)
     for n in range(WAIT):
-        scene = badged(Scene(), LEFT + 100, "box", "5")
-        h.now += 1
-        scene.image[0, 0] = n
-        h.engine.scene, h.grabber.image = scene, scene.image
-        h.reader.step(GAME)
+        h.show(badged(Scene(), LEFT + 100, "box", "5"))
     assert [(one.badge, one.value) for one in store.waiting()] == [("5", "12,5")]
 
 

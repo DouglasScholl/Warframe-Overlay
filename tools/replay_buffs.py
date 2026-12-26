@@ -15,7 +15,7 @@ import shutil
 import sys
 import tempfile
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from pathlib import Path
 
 import cv2
@@ -34,6 +34,7 @@ from core.nameless import NAMELESS_FILE, NamelessBuffs  # noqa: E402
 from core.ocr import LineReader, OcrEngine  # noqa: E402
 from core.screen import Image, region_to_pixels  # noqa: E402
 
+CLOCK_SLACK = 1.5  # s
 FIELDS = {field.name for field in fields(BuffView)}
 
 
@@ -110,8 +111,8 @@ def replay(
         for i, note in enumerate(notes):
             if note.get("clear"):
                 reader.clear()
-            if "image" not in note:
-                continue
+            if "image" not in note or not (folder / note["image"]).is_file():
+                continue  # gravação que perdeu imagens: segue com as que há
             following = next((n for n in notes[i + 1 :] if "buffs" in n or "image" in n), {})
             then = [view_from(view) for view in following["buffs"]] if "buffs" in following else None
             game = Rect(*note["game"])
@@ -121,6 +122,22 @@ def replay(
             before()
             reader.step(game)
             yield Step(note["t"], note["image"], then, list(shown[-1]), names.read)
+
+
+def same(then: list[BuffView] | None, now: list[BuffView]) -> bool:
+    """O painel mostrou o mesmo? O tempo desconta o que a leitura demorou, e isso muda com o PC."""
+    if then is None or len(then) != len(now):
+        return False
+    return all(
+        replace(a, duration="", nameless=0) == replace(b, duration="", nameless=0)
+        and (a.duration == b.duration or abs(_seconds(a) - _seconds(b)) <= CLOCK_SLACK)
+        for a, b in zip(then, now)
+    )
+
+
+def _seconds(view: BuffView) -> float:
+    text = view.duration.removesuffix("s").replace(",", ".")
+    return float(text) if text.replace(".", "").isdigit() else float("inf")
 
 
 def describe(views: list[BuffView] | None) -> str:
@@ -145,13 +162,13 @@ def main() -> int:
     last: list[tuple[str, bool]] = []
     for step in replay(args.folder, OcrEngine()):
         total += 1
-        same = step.then == step.now
-        different += not same
+        equal = same(step.then, step.now)
+        different += not equal
         line_up = [(view.name, view.active) for view in step.now]
-        if args.all or not same or step.names or line_up != last:
+        if args.all or not equal or step.names or line_up != last:
             read = f"  nome na tela: {', '.join(step.names)}" if step.names else ""
-            print(f"{step.t:7.1f}s {step.image} {'=' if same else '≠'} {describe(step.now)}{read}")
-            if not same:
+            print(f"{step.t:7.1f}s {step.image} {'=' if equal else '≠'} {describe(step.now)}{read}")
+            if not equal:
                 print(f"{'':20}no jogo: {describe(step.then)}")
         last = line_up
     print(f"{total} leituras, {different} diferentes do que o painel mostrou no jogo.")

@@ -125,6 +125,28 @@ def test_the_recording_replays_the_same_mission(tmp_path: Path) -> None:
     assert [(b.name, b.duration) for b in steps[3].now] == [("Momentous Bulwark", "8,0s")]
 
 
+def test_a_recording_without_some_of_its_images_replays_the_rest(tmp_path: Path) -> None:
+    """A que chegou em 2026-12-25 tinha 87 notas e 81 imagens."""
+    from tools.replay_buffs import replay
+
+    h, recorder = recorded(tmp_path)
+    for value in ("25,8", "24,8", "23,8"):
+        h.frame([(300, "box", value)])
+    (recorder.folder / "0002.jpg").unlink()
+    assert [step.image for step in replay(recorder.folder, Engine(), REGISTRY)] == ["0001.jpg", "0003.jpg"]
+
+
+def test_the_clock_of_another_computer_is_not_a_difference() -> None:
+    """O tempo mostrado desconta o que a leitura demorou, e isso muda de um PC para outro."""
+    from tools.replay_buffs import same
+
+    before = [BuffView("Wellspring", duration="12,8s"), BuffView("Roar", stacks=3)]
+    assert same(before, [BuffView("Wellspring", duration="13,3s"), BuffView("Roar", stacks=3)])
+    assert not same(before, [BuffView("Wellspring", duration="16,8s"), BuffView("Roar", stacks=3)])
+    assert not same(before, [BuffView("Wellspring", duration="12,8s"), BuffView("Roar", stacks=4)])
+    assert not same(before, before[:1]) and not same(None, before)
+
+
 def test_a_recording_cut_in_the_middle_still_opens(tmp_path: Path) -> None:
     h, recorder = recorded(tmp_path)
     h.frame([(300, "box", "25,8")])

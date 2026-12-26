@@ -70,14 +70,21 @@ class Harness:
         self, icons: list[tuple[int, str, str]], name: str = "", under: int | None = None,
         below: list[tuple[int, str, str]] | None = None, after: float = 1.0,
         names: list[tuple[str, int]] = [],  # noqa: B006 (só é lido)
+        arrow: bool = True,
     ) -> list[BuffView]:
         """icons: (x, desenho, número embaixo). name escrito embaixo do ícone em x=under; names: vários.
-        below: segunda linha. after: segundos desde a leitura anterior."""
+        below: segunda linha; se as duas têm um ícone em x=under, o nome é do de baixo.
+        after: segundos desde a leitura anterior. arrow: com a seta que aponta o ícone."""
         scene = Scene()
         for y, row in ((Y, icons), (Y + 48, below or [])):
             scene.row([(LEFT + x, kind, value) for x, kind, value in row], y=y)
         for text, x in [(name, under)] if name and under is not None else names:
-            scene.write_name(text, LEFT + x, Y + 48 if below else Y)
+            rows = [(row, y) for row, y in ((below or [], Y + 48), (icons, Y)) if x in [icon[0] for icon in row]]
+            row, y = rows[0] if rows else ([], Y)
+            scene.write_name(text, LEFT + x, y, last=bool(row) and x == max(icon[0] for icon in row), arrow=arrow)
+        return self.show(scene, after)
+
+    def show(self, scene: Scene, after: float = 1.0) -> list[BuffView]:
         self.now += after
         scene.image[0, 0] = int(self.now * 2) % 250  # o cenário muda sempre
         self.engine.scene, self.grabber.image = scene, scene.image
@@ -397,19 +404,43 @@ def test_ended_buff_leaves_the_list_after_ten_seconds() -> None:
     assert [(v.name, v.active) for v in h.shown[-1]] == [("Cat's Eye", True), ("Wellspring", True)]
 
 
-def test_the_name_belongs_to_the_icon_that_just_arrived() -> None:
-    """Com duas linhas há um ícone embaixo do outro: o nome é do que entrou agora."""
-    for arrives_below in (True, False):
-        h = Harness()
-        row = [(100, "cross", "60%"), (143, "diag", "x2")]
-        if arrives_below:
-            before, after = (row, []), (row, [(143, "box", "9,0")])
-        else:
-            before, after = ([(100, "cross", "60%")], [(143, "diag", "x2")]), ([(100, "cross", "60%"), (143, "box", "9,0")], [(143, "diag", "x2")])
-        for _ in range(12):
-            h.frame(before[0], below=before[1], after=0.5)
-        h.frame(after[0], below=after[1], name="Cat's Eye", under=143)
-        assert [(v.name, v.duration) for v in h.shown[-1]] == [("Cat's Eye", "9,0s")]
+def test_a_name_belongs_to_the_row_it_is_written_under() -> None:
+    """Visto em 2026-12-25: "Galvanized Shot" embaixo da primeira linha, com a segunda na tela,
+    nem era lido."""
+    h = Harness()
+    top = [(100, "cross", "x3"), (143, "box", "14,0"), (186, "diag", "60%"), (229, "blob", "x2")]
+    h.frame(top, below=[(229, "grid", "9,0")], name="Galvanized Chamber", under=100)
+    assert [(v.name, v.stacks) for v in h.shown[-1]] == [("Galvanized Chamber", 3)]
+    h.frame(top, below=[(229, "grid", "8,0")], name="Cat's Eye", under=229)  # na mesma coluna: é o de baixo
+    assert [(v.name, v.duration) for v in h.shown[-1]][1:] == [("Cat's Eye", "8,0s")]
+
+
+def test_the_name_of_the_last_icon_ends_with_it() -> None:
+    """Relato e gravação de 2026-12-25: o meio de "Inner Might", o último da fila, cai embaixo do
+    vizinho, e o painel mostrava "Inner Might +60%". Quem diz de quem é o nome é a seta."""
+    memory = LookMemory()
+    h = Harness(memory=memory)
+    h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Cat's Eye", under=143, after=0.5)
+    assert owners(h) == {"Cat's Eye": ("", 1)}
+    h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Wellspring", under=100, after=0.5)
+    assert owners(h) == {"Cat's Eye": ("", 1), "Wellspring": ("60%", None)}
+    h.frame([(100, "box", "60%"), (143, "cross", "1")], after=0.5)
+    assert memory.recall(scene_look("box"), badge="") == "Wellspring"
+    assert memory.recall(scene_look("cross"), badge="") == "Cat's Eye"
+
+
+def test_a_name_without_its_arrow_is_not_given_to_anyone() -> None:
+    h = Harness()
+    h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Cat's Eye", under=100, arrow=False)
+    assert h.shown == [] and h.lost == ["Cat's Eye"]
+
+
+def test_the_arrow_corrects_a_name_at_once() -> None:
+    h = Harness()
+    h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Cat's Eye", under=100, after=0.5)
+    assert owners(h) == {"Cat's Eye": ("60%", None)}
+    h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Cat's Eye", under=143, after=0.5)
+    assert owners(h) == {"Cat's Eye": ("", 1)}
 
 
 def test_the_name_on_screen_corrects_a_buff_recognized_by_its_drawing() -> None:
@@ -483,17 +514,26 @@ def test_names_written_at_the_same_time_are_all_read() -> None:
     """No começo da missão entram vários buffs juntos: só o nome mais nítido era lido."""
     h = Harness()
     h.frame(
-        [(60, "box", "12,3"), (120, "grid", "5,0"), (180, "cross", "x18")],
-        names=[("Wellspring", 60), ("Inner Might", 120), ("Cat's Eye", 180)],
+        [(60, "box", "12,3"), (125, "grid", "5,0"), (207, "cross", "x18")],
+        names=[("Wellspring", 60), ("Inner Might", 125), ("Cat's Eye", 207)],
     )
     assert [(v.name, v.stacks) for v in h.shown[-1]] == [("Wellspring", None), ("Cat's Eye", 18)]
+    assert h.unknown == ["Inner Might"]
+
+
+def test_a_row_with_a_hole_in_it_is_still_one_row() -> None:
+    """Sem achar três ícones do meio, a fila vira duas na mesma altura: o nome é um só."""
+    h = Harness()
+    icons = [(60, "box", "12,3"), (103, "cross", "x18"), (275, "diag", "60%"), (318, "grid", "5,0")]
+    h.frame(icons, names=[("Cat's Eye", 60), ("Wellspring", 275), ("Inner Might", 146)])
+    assert owners(h) == {"Cat's Eye": ("", None), "Wellspring": ("60%", None)}
     assert h.unknown == ["Inner Might"]
 
 
 def test_names_side_by_side_are_told_apart() -> None:
     """Com menos de 20 px entre eles, dois nomes pareciam um só, que não existe."""
     h = Harness()
-    icons = [(100, "box", "12,3"), (155, "cross", "x18")]  # os nomes ficam a 15 px um do outro
+    icons = [(100, "box", "12,3"), (155, "cross", "x18"), (198, "diag", "60%")]  # os nomes ficam a 15 px um do outro
     h.frame(icons, names=[("Wellspring", 100), ("Cat's Eye", 155)])
     assert [v.name for v in h.shown[-1]] == ["Wellspring", "Cat's Eye"]
     assert h.unknown == []
@@ -502,7 +542,8 @@ def test_names_side_by_side_are_told_apart() -> None:
 def test_words_of_an_unknown_name_are_not_buffs() -> None:
     """"Wellspring" é um buff e "Mote" não: "Wellspring Mote" é outro, que falta no cadastro."""
     h = Harness()
-    h.frame([(100, "box", "12,3"), (155, "cross", "x18")], names=[("Wellspring", 100), ("Mote", 155)])
+    icons = [(100, "box", "12,3"), (155, "cross", "x18"), (198, "diag", "60%")]
+    h.frame(icons, names=[("Wellspring", 100), ("Mote", 155)])
     assert h.unknown == ["Wellspring Mote"]
     assert h.shown == [] or h.shown[-1] == []
 
@@ -515,16 +556,6 @@ def test_a_whole_name_is_not_given_to_the_icon_beside_it() -> None:
     assert h.shown == [] and h.lost == ["Wellspring"]
     h.frame([(100, "box", "60%")], name="Cat's Eye", under=100)
     assert [v.name for v in h.shown[-1]] == ["Cat's Eye"]
-
-
-def test_the_name_right_below_the_icon_beats_the_one_that_was_off() -> None:
-    h = Harness()
-    h.frame([(100, "box", "60%")], name="Wellspri", under=122)  # cortado: o centro é uma estimativa
-    assert [v.name for v in h.shown[-1]] == ["Wellspring"]
-    for _ in range(6):
-        h.frame([(100, "box", "60%")])
-    h.frame([(100, "box", "60%")], name="Cat's Eye", under=100)
-    assert [v.name for v in h.shown[-1] if v.active] == ["Cat's Eye"]
 
 
 def test_time_shown_does_not_lag_behind_the_reading() -> None:
@@ -598,83 +629,6 @@ def owners(h: Harness) -> dict[str, tuple[str, int | None]]:
     return {view.name: (view.amount, view.stacks) for view in h.shown[-1] if view.active} if h.shown else {}
 
 
-@pytest.mark.parametrize("late", [143, 130])
-def test_a_name_read_while_the_row_moves_does_not_stick_to_the_neighbor(late: int) -> None:
-    """O "60%" ainda estava no lugar que o outro ia ocupar quando o nome do outro apareceu."""
-    memory = LookMemory()
-    h = Harness(memory=memory)
-    h.frame([(late, "box", "60%")], name="Cat's Eye", under=143, after=0.5)
-    for _ in range(5):
-        h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Cat's Eye", under=143, after=0.5)
-    assert owners(h) == {"Cat's Eye": ("", 1)}  # o "60%" fica sem nome: não há certeza de quem é
-    for _ in range(5):
-        h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Wellspring", under=100, after=0.5)
-    assert owners(h) == {"Cat's Eye": ("", 1), "Wellspring": ("60%", None)}
-    assert memory.recall(scene_look("box"), badge="") == "Wellspring"
-    assert memory.recall(scene_look("cross"), badge="") == "Cat's Eye"
-
-
-def test_a_name_seen_once_is_not_remembered_if_the_row_moved_right_after() -> None:
-    """Pode ser o certo, com outro buff entrando, ou o do vizinho: não vale para as outras missões."""
-    memory = LookMemory()
-    h = Harness(memory=memory)
-    h.frame([(143, "box", "60%")], name="Cat's Eye", under=143, after=0.5)
-    for _ in range(3):  # o nome não foi mais lido
-        h.frame([(100, "box", "60%"), (143, "cross", "1")], after=0.5)
-    assert memory.recall(scene_look("box"), badge="") is None
-    h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Wellspring", under=100, after=0.5)
-    assert owners(h) == {"Wellspring": ("60%", None)}  # e um nome embaixo dele resolve na hora
-
-
-def test_remembered_buffs_survive_the_same_rush_in_the_next_mission() -> None:
-    memory = LookMemory()
-    memory.learn("Cat's Eye", scene_look("cross"))
-    memory.learn("Wellspring", scene_look("box"))
-    h = Harness(memory=memory)
-    h.frame([(143, "box", "60%")], name="Cat's Eye", under=143, after=0.5)
-    for _ in range(3):
-        h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Cat's Eye", under=143, after=0.5)
-    for _ in range(3):
-        h.frame([(100, "box", "60%"), (143, "cross", "1")], after=0.5)
-    assert owners(h) == {"Cat's Eye": ("", 1), "Wellspring": ("60%", None)}
-    assert memory.recall(scene_look("box"), badge="") == "Wellspring"
-
-
-def test_two_readings_under_another_icon_correct_the_name() -> None:
-    """Seja qual for o motivo da primeira ter saído errada."""
-    h = Harness()
-    h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Cat's Eye", under=100, after=0.5)
-    h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Cat's Eye", under=143, after=0.5)
-    assert owners(h) == {"Cat's Eye": ("60%", None)}
-    h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Cat's Eye", under=143, after=0.5)
-    assert owners(h) == {"Cat's Eye": ("", 1)}
-
-
-def test_a_stray_reading_does_not_move_a_name() -> None:
-    h = Harness()
-    for under in (143, 143, 100, 143, 143):
-        h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Cat's Eye", under=under, after=0.5)
-        assert owners(h) == {"Cat's Eye": ("", 1)}
-
-
-def test_a_name_seen_once_gives_way_to_one_seen_twice() -> None:
-    h = Harness()
-    h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Cat's Eye", under=100, after=0.5)
-    for _ in range(2):
-        h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Wellspring", under=100, after=0.5)
-    assert owners(h) == {"Wellspring": ("60%", None)}
-
-
-def test_a_name_seen_twice_keeps_its_icon() -> None:
-    """O nome da segunda linha fica embaixo da mesma coluna: se o ícone dele não foi achado, não é o de cima."""
-    h = Harness()
-    for _ in range(2):
-        h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Cat's Eye", under=100, after=0.5)
-    for _ in range(4):
-        h.frame([(100, "box", "60%"), (143, "cross", "1")], name="Wellspring", under=100, after=0.5)
-    assert owners(h) == {"Cat's Eye": ("60%", None)}
-
-
 def test_the_name_moves_a_remembered_buff_to_the_right_icon() -> None:
     """O desenho guardado apontava o ícone errado: o nome escrito embaixo de outro resolve."""
     memory = LookMemory()
@@ -694,7 +648,7 @@ def test_the_name_confirms_a_remembered_buff_in_any_row(row: str) -> None:
     memory = LookMemory()
     memory.learn("Wellspring", scene_look("box"))
     h = Harness(memory=memory)
-    rows = [(100, "box", "60%"), (250, "diag", "x3")], [(100, "cross", "x18"), (250, "grid", "5,0")]
+    rows = [(100, "box", "60%"), (250, "diag", "x3")], [(207, "cross", "x18"), (250, "grid", "5,0")]
     icons, below = rows if row == "em cima" else rows[::-1]
     h.frame(icons, below=below)
     assert [(v.name, v.amount) for v in h.shown[-1]] == [("Wellspring", "60%")]
@@ -707,9 +661,9 @@ def badged_look(kind: str, text: str = "x3") -> np.ndarray:
     return portrait(badged(Scene(), 300, kind, text).image, 300, Y)
 
 
-def badged(scene: Scene, x: float, kind: str, text: str) -> Scene:
+def badged(scene: Scene, x: float, kind: str, text: str, value: str = "12,5") -> Scene:
     """Ícone com o selo do jogo por cima do canto direito."""
-    scene.row([(x, kind, "12,5")])
+    scene.row([(x, kind, value)])
     tone = 100 + len(scene.texts)
     scene.texts[tone] = text
     scene.image[Y - 19 : Y - 3, x - 7 : x + 22] = (60, 60, tone)
@@ -736,16 +690,52 @@ def test_a_buff_with_a_badge_named_once_is_known_in_the_next_mission() -> None:
         scene = badged(Scene().row([(500, "blob", "60%")]), 400, kind, badge)
         if name:
             scene.write_name(name, 400)
-        h.now += 1
-        scene.image[0, 0] = int(h.now) % 250
-        h.engine.scene, h.grabber.image = scene, scene.image
-        h.reader.step(GAME)
+        h.show(scene)
 
     frame("box", "x3", "Wellspring")
     frame("box", "x3")
     h.reader.reset()
     frame("box", "x5")
     assert [(v.name, v.stacks) for v in h.shown[-1]] == [("Wellspring", 5)]
+
+
+def test_a_buff_that_ended_does_not_come_back_under_another_kind_of_badge() -> None:
+    """Gravação de 2026-12-25: o Virtuos Fury ("30%") e o Galvanized Shot ("x1") têm o mesmo
+    desenho. O primeiro acabou, o segundo entrou, e o painel dizia que o primeiro tinha voltado."""
+    h = Harness()
+    scene = badged(Scene(), 400, "box", "30%", "1,0")
+    scene.write_name("Wellspring", 400)
+    assert [(v.name, v.amount) for v in h.show(scene)] == [("Wellspring", "30%")]
+    for _ in range(3):
+        h.show(Scene())
+    for badge in ("", "x1"):  # o selo pode não ser lido na primeira vez
+        scene = badged(Scene(), 400, "box", badge, "13,4")
+        assert [v.name for v in h.show(scene) if v.active] == []
+    assert [(v.name, v.amount) for v in h.show(badged(Scene(), 400, "box", "30%", "9,0")) if v.active] == [
+        ("Wellspring", "30%")  # e este é ele mesmo
+    ]
+
+
+def test_a_buff_with_time_left_does_not_take_an_icon_with_another_kind_of_badge() -> None:
+    """Na mesma gravação: ao deixar o operador, a fila do Warframe volta antes de o buff dele acabar."""
+    h = Harness()
+    scene = badged(Scene(), 400, "box", "30%", "1,9")
+    scene.write_name("Wellspring", 400)
+    h.show(scene)
+    views = h.show(badged(Scene(), 300, "box", "x3", "9,3"), after=0.5)
+    assert [(v.name, v.stacks, v.duration) for v in views if v.active] == [("Wellspring", None, "1,4s")]
+    views = h.show(badged(Scene(), 300, "box", "x3", "7,3"), after=2)
+    assert [v.name for v in views if v.active] == []
+
+
+def test_it_reads_at_every_turn_of_the_clock() -> None:
+    """Gravação de 2026-12-25: a vez de ler chegava uns milésimos antes de 0,5 s e era pulada; a
+    leitura, de 2 por segundo, caía para 1."""
+    h = Harness()
+    for value in ("12,0", "11,5", "11,0", "10,5"):
+        reads = h.engine.reads
+        h.frame([(100, "box", value)], after=0.495)
+        assert h.engine.reads > reads
 
 
 def test_a_name_that_could_not_be_used_leaves_a_sample() -> None:
